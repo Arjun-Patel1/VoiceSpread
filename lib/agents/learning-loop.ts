@@ -1,5 +1,5 @@
-import { GoogleGenAI } from '@google/genai';
 import { prisma } from '@/lib/prisma';
+import { executeWithGeminiFallback } from '@/lib/ai-providers';
 
 /**
  * Computes Levenshtein edit distance between two strings with O(min(N, M)) space complexity.
@@ -58,7 +58,6 @@ export async function extractStyleRuleWithGemini(
     return 'Use punchy, direct verbs instead of passive explanations.';
   }
 
-  const ai = new GoogleGenAI();
   const prompt = `You are a style learning engine analyzing a founder's edits to an AI-generated post.
 Analyze what the founder changed:
 ORIGINAL DRAFT:
@@ -81,11 +80,13 @@ Examples:
 Output ONLY the raw rule text with no extra commentary:`;
 
   try {
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: prompt,
+    return await executeWithGeminiFallback(async (ai) => {
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: prompt,
+      });
+      return (response.text || '').trim();
     });
-    return (response.text || '').trim();
   } catch (err) {
     console.warn('Gemini style rule extraction error:', err);
     return 'Prefer concise, active voice sentences.';

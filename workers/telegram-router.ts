@@ -1,7 +1,7 @@
-import OpenAI from 'openai';
 import { prisma } from '@/lib/prisma';
 import { tgApi } from '@/lib/telegram';
 import { runFullDraftAndApprovalPipeline } from '@/lib/agents/writer';
+import { executeWithGroqFallback } from '@/lib/ai-providers';
 
 export interface TelegramUpdate {
   update_id: number;
@@ -34,23 +34,19 @@ export async function transcribeVoiceWithGroq(fileUrlOrBuffer: string | Buffer):
     return 'Premature abstraction kills velocity. Founders should write raw SQL and build monolithic workflows before touching Kubernetes.';
   }
 
-  const groq = new OpenAI({
-    apiKey,
-    baseURL: 'https://api.groq.com/openai/v1',
-  });
-
   // Convert buffer to Blob/File for OpenAI SDK
   const file = Buffer.isBuffer(fileUrlOrBuffer)
     ? new File([new Uint8Array(fileUrlOrBuffer)], 'voice.ogg', { type: 'audio/ogg' })
     : (await fetch(fileUrlOrBuffer).then((r) => r.blob())) as unknown as File;
 
-  const transcription = await groq.audio.transcriptions.create({
-    file,
-    model: 'whisper-large-v3-turbo',
-    temperature: 0,
+  return await executeWithGroqFallback(async (groq) => {
+    const transcription = await groq.audio.transcriptions.create({
+      file,
+      model: 'whisper-large-v3-turbo',
+      temperature: 0,
+    });
+    return transcription.text;
   });
-
-  return transcription.text;
 }
 
 /**

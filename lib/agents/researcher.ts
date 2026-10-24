@@ -1,6 +1,6 @@
-import { GoogleGenAI } from '@google/genai';
 import { prisma } from '@/lib/prisma';
 import { tgApi, escapeHtml } from '@/lib/telegram';
+import { executeWithGeminiFallback } from '@/lib/ai-providers';
 
 export interface RawScrapedItem {
   source: 'HN' | 'REDDIT' | 'GOOGLE_NEWS';
@@ -95,7 +95,6 @@ export async function filterAndClassifyWithGemini(
     return { passed: true, matchedPillar: pillar };
   }
 
-  const ai = new GoogleGenAI();
   const prompt = `You are a strict brand safety and content alignment auditor for a B2B startup founder.
 Core Content Pillars:
 ${corePillars.map((p, idx) => `${idx + 1}. ${p}`).join('\n')}
@@ -112,12 +111,14 @@ Output valid JSON only:
 {"passed": true|false, "matchedPillar": "name of pillar or null", "reason": "concise explanation"}`;
 
   try {
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: prompt,
+    return await executeWithGeminiFallback(async (ai) => {
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: prompt,
+      });
+      const cleaned = (response.text || '').replace(/```json|```/g, '').trim();
+      return JSON.parse(cleaned) as PillarFilterResult;
     });
-    const cleaned = (response.text || '').replace(/```json|```/g, '').trim();
-    return JSON.parse(cleaned) as PillarFilterResult;
   } catch (err) {
     console.warn('Gemini filter error:', err);
     return { passed: false, reason: 'AI filter error' };

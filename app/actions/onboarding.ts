@@ -1,6 +1,6 @@
 import crypto from 'crypto';
-import { GoogleGenAI } from '@google/genai';
 import { prisma } from '@/lib/prisma';
+import { executeWithGeminiFallback } from '@/lib/ai-providers';
 
 export interface AuditResult {
   headlineScore: number;
@@ -38,7 +38,6 @@ export async function auditLinkedInProfileAndHeadline(
     };
   }
 
-  const ai = new GoogleGenAI();
   const prompt = `You are an elite B2B Founder Voice and Positioning Strategist.
 Audit the following founder's profile and headline:
 
@@ -63,12 +62,14 @@ Return strictly valid JSON:
 }`;
 
   try {
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: prompt,
+    return await executeWithGeminiFallback(async (ai) => {
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: prompt,
+      });
+      const cleaned = (response.text || '').replace(/```json|```/g, '').trim();
+      return JSON.parse(cleaned) as AuditResult;
     });
-    const cleaned = (response.text || '').replace(/```json|```/g, '').trim();
-    return JSON.parse(cleaned) as AuditResult;
   } catch (err) {
     console.warn('Gemini 360Brew audit error:', err);
     return {

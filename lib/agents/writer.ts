@@ -1,8 +1,8 @@
-import Anthropic from '@anthropic-ai/sdk';
 import { prisma } from '@/lib/prisma';
 import { buildSaveMagnetCarousel, CarouselData } from '@/lib/visual-engine';
 import { uploadToR2 } from '@/lib/r2';
 import { sendUnifiedApprovalToTelegram } from '@/lib/telegram';
+import { executeWithGroqFallback } from '@/lib/ai-providers';
 
 export interface WriterOutput {
   versionA: string; // Contrarian Take
@@ -100,9 +100,7 @@ export async function generateThreeArchetypesAndCarousel(params: {
     };
   }
 
-  const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-  const model = process.env.AI_DRAFT_MODEL || 'claude-sonnet-4-6';
-
+  // Use Groq LLM with multi-key fallback
   const systemPrompt = `You are a world-class B2B ghostwriter for startup founders.
 You turn founder voice notes and industry trends into high-status, anti-slop LinkedIn posts and a 5-slide PDF carousel.
 
@@ -114,7 +112,7 @@ FOUNDER BRAIN:
 - ${styleRules}
 
 STRICT INSTRUCTIONS:
-Generate valid JSON matching this schema:
+Generate valid JSON only matching this schema:
 {
   "versionA": "Contrarian Take Post (Hook + punchy body + call-to-action)",
   "versionB": "Personal / Vulnerable Story Post",
@@ -135,23 +133,23 @@ Generate valid JSON matching this schema:
   }
 }`;
 
-  const message = await anthropic.messages.create({
-    model,
-    max_tokens: 4000,
-    system: systemPrompt,
-    messages: [
-      {
-        role: 'user',
-        content: `Voice Transcription:\n"${transcription}"\n\nAssociated Trend:\n"${trendHeadline || 'None'}"`,
-      },
-    ],
+  return await executeWithGroqFallback(async (groq) => {
+    const chatCompletion = await groq.chat.completions.create({
+      model: process.env.GROQ_WRITER_MODEL || 'llama-3.3-70b-versatile',
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: systemPrompt },
+        {
+          role: 'user',
+          content: `Voice Transcription:\n"${transcription}"\n\nAssociated Trend:\n"${trendHeadline || 'None'}"`,
+        },
+      ],
+      temperature: 0.7,
+    });
+
+    const responseText = chatCompletion.choices[0]?.message?.content || '{}';
+    return JSON.parse(responseText) as WriterOutput;
   });
-
-  const contentBlock = message.content[0];
-  const responseText = contentBlock.type === 'text' ? contentBlock.text : '';
-  const cleaned = responseText.replace(/```json|```/g, '').trim();
-
-  return JSON.parse(cleaned) as WriterOutput;
 }
 
 /**
