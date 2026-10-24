@@ -1,0 +1,136 @@
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum PostStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  PUBLISHING
+  PUBLISHED
+  FAILED
+}
+
+enum PostArchetype {
+  CONTRARIAN
+  STORY
+  PLAYBOOK
+}
+
+enum MediaType {
+  CAROUSEL_PDF
+  IMAGE_PNG
+  VIDEO_MP4
+  NONE
+}
+
+model User {
+  id                 String         @id @default(cuid())
+  email              String         @unique
+  name               String?
+  avatarUrl          String?
+  telegramUserId     BigInt?        @unique
+  telegramChatId     BigInt?        @unique
+  telegramPairCode   String?        @unique
+  telegramPairExpiry DateTime?
+  linkedinMemberId   String?        @unique
+  linkedinAccessToken String?       // AES-256-GCM encrypted
+  linkedinTokenExpiry DateTime?
+  brandBrain         BrandBrain?
+  posts              Post[]
+  trends             TrendItem[]
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  @@index([telegramChatId])
+  @@index([linkedinMemberId])
+}
+
+model BrandBrain {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  headline           String
+  targetAudience     String
+  corePillars        String[] // Exactly 3 content pillars
+  toneKeywords       String[]
+  contrarianBeliefs  String[]
+  styleCorrections   String[] // Max 12 FIFO rules learned from founder edits
+  founderVoiceTake   String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model TrendItem {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source      String    // "HN" | "REDDIT" | "GOOGLE_NEWS"
+  sourceUrl   String
+  headline    String
+  summary     String
+  voicePrompt String
+  matchedPillar String
+  usedInPostId String?
+  post        Post?     @relation(fields: [usedInPostId], references: [id])
+  createdAt   DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Post {
+  id               String          @id @default(cuid())
+  userId           String
+  user             User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status           PostStatus      @default(DRAFT)
+  selectedArchetype PostArchetype  @default(CONTRARIAN)
+  
+  // 3 Archetype Drafts
+  versionA         String          // Contrarian Draft
+  versionB         String          // Personal Story Draft
+  versionC         String          // Step-by-step Playbook Draft
+  
+  // Final or actively approved text
+  finalText        String
+  firstCommentText String?         // Lead magnet URL / delayed 60s comment
+  
+  // Visual Media Assets
+  mediaType        MediaType       @default(CAROUSEL_PDF)
+  previewImageUrl  String?         // PNG of Slide 1 for Telegram link_preview
+  publishMediaUrl  String?         // Merged 5-slide PDF for LinkedIn Documents API
+  carouselSlides   Json?           // 5 structured slides data
+  
+  // Scheduling & Social Tracking
+  scheduledAt      DateTime?
+  publishedAt      DateTime?
+  linkedinPostUrn  String?         // urn:li:share or urn:li:ugcPost
+  linkedinCommentUrn String?
+  errorMessage     String?
+  
+  trends           TrendItem[]
+  feedback         PostFeedback[]
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@index([userId, status])
+  @@index([status, scheduledAt])
+}
+
+model PostFeedback {
+  id             String   @id @default(cuid())
+  postId         String
+  post           Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  originalText   String
+  editedText     String
+  levenshteinSim Float    // 0.0 to 1.0 similarity ratio
+  extractedRule  String?  // Rule learned and pushed to BrandBrain
+  createdAt      DateTime @default(now())
+
+  @@index([postId])
+}
