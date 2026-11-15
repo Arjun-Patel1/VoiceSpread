@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = 'https://voicespread.com';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://voicespread-app.vercel.app';
 
   return {
     rules: [

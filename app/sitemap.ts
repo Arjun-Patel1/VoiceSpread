@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = 'https://voicespread.com';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://voicespread-app.vercel.app';
   const now = new Date();
 
   return [

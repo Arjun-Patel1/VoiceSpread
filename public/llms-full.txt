@@ -4,8 +4,8 @@
 ## 1. Product Identity & Purpose
 - Name: VoiceSpread
 - Category: Autonomous Voice-to-LinkedIn & 𝕏 Ghostwriter for Technical Founders.
-- URL: https://voicespread.com
-- User Guide: https://voicespread.com/guide
+- URL: https://voicespread-app.vercel.app
+- User Guide: https://voicespread-app.vercel.app/guide
 - Problem Solved: Technical founders, CTOs, and B2B leaders have valuable domain insights while commuting or walking, but do not have 4+ hours per week to sit at a desk writing LinkedIn posts or formatting Canva slide decks. Human ghostwriting agencies charge $5,000/month and require weekly Zoom interviews. VoiceSpread converts a 60-second spoken Telegram voice note into 1080×1350 vector PDF carousels and 𝕏 threads in under 15 seconds.
 
 ## 2. Deterministic Input Bounds & Limits

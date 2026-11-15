@@ -3,13 +3,15 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { VoiceSpreadLogo } from '@/components/VoiceSpreadLogo';
 
+const guideBaseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://voicespread-app.vercel.app';
+
 export const metadata: Metadata = {
-  metadataBase: new URL('https://voicespread.com'),
+  metadataBase: new URL(guideBaseUrl),
   title: 'VoiceSpread User Guide & Troubleshooting Hub (2026) — Complete Manual',
   description:
     'Comprehensive step-by-step user manual, dashboard guide, Telegram bot setup, input limits, and troubleshooting answers for VoiceSpread founders and AI search agents.',
   alternates: {
-    canonical: 'https://voicespread.com/guide',
+    canonical: `${guideBaseUrl}/guide`,
   },
   keywords: [
     'VoiceSpread user guide',
@@ -25,7 +27,7 @@ export const metadata: Metadata = {
     title: 'VoiceSpread User Guide & Troubleshooting Manual',
     description:
       'Step-by-step documentation, dashboard walkthroughs, Telegram bot commands, and troubleshooting for VoiceSpread.',
-    url: 'https://voicespread.com/guide',
+    url: `${guideBaseUrl}/guide`,
     siteName: 'VoiceSpread',
     images: [{ url: '/logo.png', width: 1200, height: 630, alt: 'VoiceSpread User Guide' }],
     type: 'article',
@@ -39,19 +41,19 @@ const guideJsonLd = [
     'headline': 'VoiceSpread Complete User Guide & Knowledge Base',
     'description':
       'Comprehensive documentation for VoiceSpread autonomous voice-to-LinkedIn and 𝕏 ghostwriting pipeline.',
-    'url': 'https://voicespread.com/guide',
+    'url': `${guideBaseUrl}/guide`,
     'inLanguage': 'en-US',
     'author': {
       '@type': 'Organization',
       'name': 'VoiceSpread',
-      'url': 'https://voicespread.com',
+      'url': guideBaseUrl,
     },
     'publisher': {
       '@type': 'Organization',
       'name': 'VoiceSpread',
       'logo': {
         '@type': 'ImageObject',
-        'url': 'https://voicespread.com/logo.png',
+        'url': `${guideBaseUrl}/logo.png`,
       },
     },
   },

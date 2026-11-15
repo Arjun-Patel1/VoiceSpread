@@ -12,13 +12,15 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://voicespread-app.vercel.app";
+
 export const metadata: Metadata = {
-  metadataBase: new URL("https://voicespread.com"),
+  metadataBase: new URL(siteUrl),
   title: "VoiceSpread — Autonomous Voice-to-LinkedIn & X Ghostwriter for Founders",
   description:
     "Turn 60-second Telegram voice notes into high-signal LinkedIn 1080x1350 PDF carousels and X threads. Built for technical founders with a strict anti-slop quality gate.",
   alternates: {
-    canonical: "https://voicespread.com",
+    canonical: siteUrl,
   },
   keywords: [
     "voice to linkedin post",
@@ -85,8 +87,8 @@ const jsonLd = [
     "operatingSystem": "Web, Telegram, iOS, Android",
     "description":
       "Autonomous voice-to-LinkedIn & X ghostwriting engine. Turn 60-second Telegram voice notes into 1080x1350 vector PDF carousels and X threads with strict anti-slop quality gates.",
-    "url": "https://voicespread.com",
-    "image": "https://voicespread.com/logo.png",
+    "url": siteUrl,
+    "image": `${siteUrl}/logo.png`,
     "keywords":
       "voice to linkedin, turn voice notes into linkedin posts, ai ghostwriter for founders, linkedin carousel generator pdf, taplio alternative, telegram voice to linkedin, 1080x1350 vector pdf, anti-slop ai",
     "featureList": [
@@ -127,11 +129,11 @@ const jsonLd = [
     "@context": "https://schema.org",
     "@type": "WebSite",
     "name": "VoiceSpread",
-    "url": "https://voicespread.com",
+    "url": siteUrl,
     "description": "Autonomous voice-to-LinkedIn and 𝕏 ghostwriting engine for technical founders.",
     "potentialAction": {
       "@type": "SearchAction",
-      "target": "https://voicespread.com/taplio-alternatives",
+      "target": `${siteUrl}/taplio-alternatives`,
       "query-input": "required name=search_term_string"
     }
   },
@@ -139,8 +141,8 @@ const jsonLd = [
     "@context": "https://schema.org",
     "@type": "Organization",
     "name": "VoiceSpread",
-    "url": "https://voicespread.com",
-    "logo": "https://voicespread.com/logo.png",
+    "url": siteUrl,
+    "logo": `${siteUrl}/logo.png`,
     "sameAs": [
       "https://twitter.com/voicespread",
       "https://linkedin.com/company/voicespread",
