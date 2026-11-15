@@ -122,7 +122,7 @@ export async function tgSendFile(
     const candidatePaths = [
       path.isAbsolute(fileSource) ? fileSource : null,
       path.join(process.cwd(), 'public', cleanPath),
-      path.join(process.cwd(), cleanPath),
+      path.join(/*turbopackIgnore: true*/ process.cwd(), cleanPath),
     ].filter(Boolean) as string[];
 
     for (const p of candidatePaths) {

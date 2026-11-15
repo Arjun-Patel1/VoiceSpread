@@ -34,7 +34,7 @@ async function resolveMediaBuffer(mediaUrl: string): Promise<Buffer> {
   const candidatePaths = [
     path.isAbsolute(mediaUrl) ? mediaUrl : null,
     path.join(process.cwd(), 'public', cleanPath),
-    path.join(process.cwd(), cleanPath),
+    path.join(/*turbopackIgnore: true*/ process.cwd(), cleanPath),
   ].filter(Boolean) as string[];
 
   for (const p of candidatePaths) {
