@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { prisma, sanitizeDbError } from '@/lib/prisma';
 import { getStorageCapacityMetrics, runStoragePruner, pruneAbandonedDraftMedia } from '@/workers/storage-pruner';
 import { runLinkedInTokenWatchdog } from '@/workers/token-watchdog';
 import { runExecutiveDigestCycle } from '@/workers/executive-digest';
@@ -116,7 +116,7 @@ export async function GET(req: NextRequest) {
   } catch (error: any) {
     console.error('[Admin System API] Error:', error);
     return NextResponse.json(
-      { success: false, error: error.message || 'Failed to inspect system infrastructure' },
+      { success: false, error: sanitizeDbError(error, 'Failed to inspect system infrastructure') },
       { status: 500 }
     );
   }
@@ -208,7 +208,7 @@ export async function POST(request: NextRequest) {
   } catch (error: any) {
     console.error('[Admin System API Action] Error:', error);
     return NextResponse.json(
-      { success: false, error: error.message || 'Operation failed' },
+      { success: false, error: sanitizeDbError(error, 'Operation failed') },
       { status: 500 }
     );
   }

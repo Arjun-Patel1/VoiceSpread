@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { prisma, sanitizeDbError } from '@/lib/prisma';
 import { deleteUserStorageFolder, deleteFromStorage, extractStoragePath } from '@/lib/storage';
 import { isAdminAuthorized } from '@/lib/admin-auth';
 
@@ -47,7 +47,7 @@ export async function GET(
     return NextResponse.json({ success: true, user });
   } catch (error: any) {
     console.error('[Admin] Error fetching user details:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: sanitizeDbError(error, 'Failed to fetch user details') }, { status: 500 });
   }
 }
 
@@ -184,7 +184,7 @@ export async function DELETE(
     });
   } catch (error: any) {
     console.error('[Admin] Error deleting user:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: sanitizeDbError(error, 'Failed to delete user') }, { status: 500 });
   }
 }
 

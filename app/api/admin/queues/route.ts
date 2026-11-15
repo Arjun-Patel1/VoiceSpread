@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { prisma, sanitizeDbError } from '@/lib/prisma';
 import { publishApprovedPostToLinkedIn } from '@/workers/linkedin-publisher';
 import { isAdminAuthorized } from '@/lib/admin-auth';
 
@@ -120,7 +120,7 @@ export async function GET(req: NextRequest) {
   } catch (error: any) {
     console.error('[Admin Queues API] Error:', error);
     return NextResponse.json(
-      { success: false, error: error.message || 'Failed to inspect worker queues' },
+      { success: false, error: sanitizeDbError(error, 'Failed to inspect worker queues') },
       { status: 500 }
     );
   }
@@ -171,7 +171,7 @@ export async function POST(request: NextRequest) {
   } catch (error: any) {
     console.error('[Admin Queues Action] Error:', error);
     return NextResponse.json(
-      { success: false, error: error.message || 'Queue operation failed' },
+      { success: false, error: sanitizeDbError(error, 'Queue operation failed') },
       { status: 500 }
     );
   }

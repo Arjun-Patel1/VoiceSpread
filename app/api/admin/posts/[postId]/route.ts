@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { prisma, sanitizeDbError } from '@/lib/prisma';
 import { deleteFromStorage, extractStoragePath } from '@/lib/storage';
 import { isAdminAuthorized } from '@/lib/admin-auth';
 
@@ -46,7 +46,7 @@ export async function GET(
     return NextResponse.json({ success: true, post });
   } catch (error: any) {
     console.error('[Admin] Error fetching post:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: sanitizeDbError(error, 'Failed to fetch post') }, { status: 500 });
   }
 }
 
@@ -111,7 +111,7 @@ export async function DELETE(
     });
   } catch (error: any) {
     console.error('[Admin] Error deleting post:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: sanitizeDbError(error, 'Failed to delete post') }, { status: 500 });
   }
 }
 

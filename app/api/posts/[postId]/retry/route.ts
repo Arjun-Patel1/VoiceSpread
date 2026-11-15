@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { prisma, sanitizeDbError } from '@/lib/prisma';
 import { publishApprovedPostToLinkedIn } from '@/workers/linkedin-publisher';
 import { publishXPostOrThread } from '@/workers/x-publisher';
 
@@ -73,7 +73,7 @@ export async function POST(
     });
   } catch (error: any) {
     console.error('[Post Retry] Failed to retry publish:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: sanitizeDbError(error, 'Failed to retry publishing post') }, { status: 500 });
   }
 }
 

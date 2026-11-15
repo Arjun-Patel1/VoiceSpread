@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { prisma, sanitizeDbError } from '@/lib/prisma';
 import { deleteUserStorageFolder, deleteFromStorage, extractStoragePath } from '@/lib/storage';
 
 /**
@@ -145,7 +145,7 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json(result);
   } catch (error: any) {
     console.error('[User Cascade Delete] Error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: sanitizeDbError(error, 'Account deletion request failed') }, { status: 500 });
   }
 }
 
@@ -181,7 +181,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(result);
   } catch (error: any) {
     console.error('[User Cascade Delete] Error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: sanitizeDbError(error, 'Account deletion request failed') }, { status: 500 });
   }
 }
 

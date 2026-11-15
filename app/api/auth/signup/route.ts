@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { prisma, sanitizeDbError } from '@/lib/prisma';
 import { getSupabaseClient } from '@/lib/storage';
 
 export const dynamic = 'force-dynamic';
@@ -247,7 +247,8 @@ export async function POST(req: NextRequest) {
     });
   } catch (error: any) {
     console.error('[Signup API Error]:', error);
-    return NextResponse.json({ error: error.message || 'Signup failed' }, { status: 500 });
+    const safeError = sanitizeDbError(error, 'Signup failed. Please check your information and try again.');
+    return NextResponse.json({ error: safeError }, { status: 500 });
   }
 }
 

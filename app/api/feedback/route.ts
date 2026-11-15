@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { prisma, sanitizeDbError } from '@/lib/prisma';
 
 // In-memory rate limiting to prevent spam
 const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
   } catch (error: any) {
     console.error('[Feedback API POST Error]:', error);
     return NextResponse.json(
-      { success: false, error: error.message || 'Failed to submit feedback' },
+      { success: false, error: sanitizeDbError(error, 'Failed to submit feedback. Please try again.') },
       { status: 500 }
     );
   }
@@ -170,7 +170,7 @@ export async function GET(req: NextRequest) {
   } catch (error: any) {
     console.error('[Feedback API GET Error]:', error);
     return NextResponse.json(
-      { success: false, error: error.message || 'Failed to fetch feedback' },
+      { success: false, error: sanitizeDbError(error, 'Failed to fetch feedback') },
       { status: 500 }
     );
   }
@@ -206,7 +206,7 @@ export async function PATCH(req: NextRequest) {
   } catch (error: any) {
     console.error('[Feedback API PATCH Error]:', error);
     return NextResponse.json(
-      { success: false, error: error.message || 'Failed to update feedback' },
+      { success: false, error: sanitizeDbError(error, 'Failed to update feedback') },
       { status: 500 }
     );
   }

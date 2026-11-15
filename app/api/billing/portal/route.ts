@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { prisma, sanitizeDbError } from '@/lib/prisma';
 
 declare const __non_webpack_require__: any;
 
@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (error: any) {
     console.error('[Billing Portal Error]:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: sanitizeDbError(error, 'Billing portal request failed. Please try again.') }, { status: 500 });
   }
 }
 

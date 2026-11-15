@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { prisma, sanitizeDbError } from '@/lib/prisma';
 
 // Simple in-memory rate-limiter to prevent flood attacks
 const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
@@ -244,7 +244,7 @@ export async function POST(req: NextRequest) {
   } catch (error: any) {
     console.error('[PreBook API] Error recording lead demand:', error);
     return NextResponse.json(
-      { success: false, error: error.message || 'Internal error' },
+      { success: false, error: sanitizeDbError(error, 'Failed to record plan reservation') },
       { status: 500 }
     );
   }
@@ -296,7 +296,7 @@ export async function PATCH(req: NextRequest) {
   } catch (error: any) {
     console.error('[PreBook API PATCH] Error updating lead:', error);
     return NextResponse.json(
-      { success: false, error: error.message || 'Internal error' },
+      { success: false, error: sanitizeDbError(error, 'Failed to update lead') },
       { status: 500 }
     );
   }
@@ -483,7 +483,7 @@ export async function GET(req: NextRequest) {
   } catch (error: any) {
     console.error('[PreBook API] Error fetching demand stats:', error);
     return NextResponse.json(
-      { success: false, error: error.message || 'Internal error' },
+      { success: false, error: sanitizeDbError(error, 'Failed to fetch demand statistics') },
       { status: 500 }
     );
   }

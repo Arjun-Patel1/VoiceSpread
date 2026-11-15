@@ -74,7 +74,16 @@ export default function LoginPage() {
         saveClientSession(data.user);
         router.push('/dashboard');
       } else {
-        setErrorMessage(data.error || 'Invalid credentials. Please try again.');
+        const rawErr = data?.error;
+        let displayError = 'Invalid credentials. Please verify your email and password, or create an account.';
+        if (rawErr && typeof rawErr === 'string') {
+          if (rawErr.includes('prisma') || rawErr.includes('invocation') || rawErr.includes('database') || rawErr.includes('supabase.co')) {
+            displayError = 'Our authentication service is undergoing brief maintenance. Please try again shortly.';
+          } else {
+            displayError = rawErr;
+          }
+        }
+        setErrorMessage(displayError);
       }
     } catch {
       setErrorMessage('Network error during login. Please check your connection.');

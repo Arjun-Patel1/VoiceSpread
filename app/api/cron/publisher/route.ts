@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { prisma, sanitizeDbError } from '@/lib/prisma';
 import { publishApprovedPostToLinkedIn } from '@/workers/linkedin-publisher';
 import { publishXPostOrThread } from '@/workers/x-publisher';
 
@@ -83,7 +83,7 @@ async function handleScheduledDispatch(req: NextRequest) {
     });
   } catch (error: any) {
     console.error('[Scheduled Dispatch Error]:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: sanitizeDbError(error, 'Scheduled post dispatch failed') }, { status: 500 });
   }
 }
 

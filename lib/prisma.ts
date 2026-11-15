@@ -12,4 +12,6 @@ export const prisma =
 
 globalForPrisma.prisma = prisma;
 
+export { sanitizeDbError } from './errors';
+
 export default prisma;

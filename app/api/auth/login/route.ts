@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { prisma, sanitizeDbError } from '@/lib/prisma';
 import { getSupabaseClient } from '@/lib/storage';
 
 export const dynamic = 'force-dynamic';
@@ -28,22 +28,29 @@ export async function POST(req: NextRequest) {
     const trimmedInput = email.trim().toLowerCase();
 
     // 1. Locate user in PostgreSQL
-    const user = await prisma.user.findFirst({
-      where: {
-        OR: [
-          { email: trimmedInput },
-          { username: trimmedInput },
-        ],
-      },
-      include: {
-        brandBrain: true,
-      },
-    });
+    let user;
+    try {
+      user = await prisma.user.findFirst({
+        where: {
+          OR: [
+            { email: trimmedInput },
+            { username: trimmedInput },
+          ],
+        },
+        include: {
+          brandBrain: true,
+        },
+      });
+    } catch (dbErr: any) {
+      console.error('[Login DB Lookup Error]:', dbErr);
+      const safeError = sanitizeDbError(dbErr, 'Authentication service is temporarily unavailable. Please try again in a moment.');
+      return NextResponse.json({ error: safeError }, { status: 503 });
+    }
 
     if (!user) {
       return NextResponse.json(
-        { error: `No account found for "${trimmedInput}". Please create an account on the sign-up page.` },
-        { status: 404 }
+        { error: 'Invalid email or password. If you don’t have an account, please sign up.' },
+        { status: 401 }
       );
     }
 
@@ -86,15 +93,19 @@ export async function POST(req: NextRequest) {
       console.error('[Supabase Auth Login Exception]:', e);
       return NextResponse.json(
         { error: 'Authentication service temporarily unavailable. Please try again.' },
-        { status: 500 }
+        { status: 503 }
       );
     }
 
-    // 3. Update last active timestamp
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { updatedAt: new Date() },
-    });
+    // 3. Update last active timestamp (non-blocking)
+    try {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { updatedAt: new Date() },
+      });
+    } catch (updateErr) {
+      console.warn('[Login Notice] Non-critical user update error:', updateErr);
+    }
 
     const response = NextResponse.json({
       success: true,
@@ -140,7 +151,8 @@ export async function POST(req: NextRequest) {
     return response;
   } catch (error: any) {
     console.error('[Login API Error]:', error);
-    return NextResponse.json({ error: error.message || 'Login failed.' }, { status: 500 });
+    const safeError = sanitizeDbError(error, 'Login failed. Please verify your credentials and try again.');
+    return NextResponse.json({ error: safeError }, { status: 500 });
   }
 }
 

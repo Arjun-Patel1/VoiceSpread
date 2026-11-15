@@ -188,7 +188,16 @@ function SignupContent() {
 
         setStep(2); // Transition directly to Success / Email Confirmation screen
       } else {
-        setErrorMessage(data.error || 'Registration failed. Please check your inputs.');
+        const rawErr = data?.error;
+        let displayError = 'Registration failed. Please check your inputs.';
+        if (rawErr && typeof rawErr === 'string') {
+          if (rawErr.includes('prisma') || rawErr.includes('invocation') || rawErr.includes('database') || rawErr.includes('supabase.co')) {
+            displayError = 'Our service is undergoing brief maintenance. Please try again in a few moments.';
+          } else {
+            displayError = rawErr;
+          }
+        }
+        setErrorMessage(displayError);
       }
     } catch {
       setErrorMessage('Network error during registration. Please try again.');

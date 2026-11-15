@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { prisma, sanitizeDbError } from '@/lib/prisma';
 import { runStaticSafetyCheck } from '@/lib/agents/critic';
 import { isAdminAuthorized } from '@/lib/admin-auth';
 
@@ -121,7 +121,7 @@ export async function GET(req: NextRequest) {
   } catch (error: any) {
     console.error('[Admin Safety API] Error:', error);
     return NextResponse.json(
-      { success: false, error: error.message || 'Failed to inspect critic safety logs' },
+      { success: false, error: sanitizeDbError(error, 'Failed to inspect critic safety logs') },
       { status: 500 }
     );
   }

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { prisma, sanitizeDbError } from '@/lib/prisma';
 import { executeMode2AutopilotCycle } from '@/lib/agents/autopilot';
 import { isAdminAuthorized } from '@/lib/admin-auth';
 import { getUserTierConfig } from '@/lib/tier-limits';
@@ -133,7 +133,7 @@ export async function GET(req: NextRequest) {
   } catch (error: any) {
     console.error('[Admin Users API] Error:', error);
     return NextResponse.json(
-      { success: false, error: error.message || 'Failed to retrieve tenants' },
+      { success: false, error: sanitizeDbError(error, 'Failed to retrieve tenants') },
       { status: 500 }
     );
   }
@@ -193,7 +193,7 @@ export async function PATCH(request: NextRequest) {
   } catch (error: any) {
     console.error('[Admin Users API] Update error:', error);
     return NextResponse.json(
-      { success: false, error: error.message || 'Failed to update tenant' },
+      { success: false, error: sanitizeDbError(error, 'Failed to update tenant') },
       { status: 500 }
     );
   }
@@ -226,7 +226,7 @@ export async function POST(request: NextRequest) {
   } catch (error: any) {
     console.error('[Admin Users API] Trigger error:', error);
     return NextResponse.json(
-      { success: false, error: error.message || 'Failed to trigger autopilot cycle' },
+      { success: false, error: sanitizeDbError(error, 'Failed to trigger autopilot cycle') },
       { status: 500 }
     );
   }

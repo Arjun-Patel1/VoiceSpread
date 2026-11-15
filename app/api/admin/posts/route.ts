@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { prisma, sanitizeDbError } from '@/lib/prisma';
 import { PostStatus, PostArchetype } from '@prisma/client';
 import { isAdminAuthorized } from '@/lib/admin-auth';
 
@@ -195,7 +195,7 @@ export async function GET(req: NextRequest) {
     });
   } catch (error: any) {
     console.error('[Admin Data Lake] Posts fetch error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: sanitizeDbError(error, 'Failed to fetch posts') }, { status: 500 });
   }
 }
 

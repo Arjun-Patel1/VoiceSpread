@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '@/lib/prisma';
+import { prisma, sanitizeDbError } from '@/lib/prisma';
 import { TIER_LIMITS, SubscriptionTier } from '@/lib/quota';
 
 declare const __non_webpack_require__: any;
@@ -100,7 +100,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (error: any) {
     console.error('[Billing Checkout Error]:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: sanitizeDbError(error, 'Checkout session failed. Please try again.') }, { status: 500 });
   }
 }
 
