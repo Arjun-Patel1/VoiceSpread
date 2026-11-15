@@ -44,8 +44,12 @@ export const metadata: Metadata = {
     "audio to linkedin post generator",
   ],
   icons: {
-    icon: "/logo.png",
-    apple: "/logo.png",
+    icon: [
+      { url: "/favicon.ico" },
+      { url: "/icon.png", type: "image/png" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: "/apple-icon.png",
   },
   openGraph: {
     title: "VoiceSpread — Talk for 60 Seconds. Post Everywhere.",

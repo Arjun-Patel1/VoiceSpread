@@ -52,6 +52,10 @@ public/media/
 scratch/
 test_audio/
 *.png
+!app/icon.png
+!app/apple-icon.png
+!public/icon.png
+!public/apple-icon.png
 !public/logo.png
 !public/bot-companion-clean.png
 !public/bot-companion.png
