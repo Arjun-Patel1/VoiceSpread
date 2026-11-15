@@ -2,11 +2,11 @@
   "crons": [
     {
       "path": "/api/cron/autopilot",
-      "schedule": "*/10 * * * *"
+      "schedule": "0 9 * * *"
     },
     {
       "path": "/api/cron/publisher",
-      "schedule": "*/5 * * * *"
+      "schedule": "0 17 * * *"
     }
   ]
 }
