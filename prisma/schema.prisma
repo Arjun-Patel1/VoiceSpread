@@ -15,12 +15,17 @@ enum PostStatus {
   PUBLISHING
   PUBLISHED
   FAILED
+  REJECTED
+  DISCARDED
 }
 
 enum PostArchetype {
   CONTRARIAN
   STORY
   PLAYBOOK
+  PURPLE_COW
+  CASE_STUDY
+  BUILDING_IN_PUBLIC
 }
 
 enum MediaType {
@@ -30,11 +35,25 @@ enum MediaType {
   NONE
 }
 
+enum FunnelStage {
+  TOF // Top of Funnel: Reach, Contrarian Lessons, Founder Vulnerability
+  MOF // Middle of Funnel: Authority, Saves, 5-Slide PDF Carousel, SOP
+  BOF // Bottom of Funnel: Pipeline, Inbounds, Case Studies, Product Teardowns
+}
+
 model User {
   id                 String         @id @default(cuid())
   email              String         @unique
+  username           String?        @unique
+  phoneNumber        String?
   name               String?
   avatarUrl          String?
+  companyName        String?
+  companyWebsite     String?
+  industry           String?
+  companyStage       String?        @default("BOOTSTRAPPED") // "BOOTSTRAPPED" | "SEED" | "SERIES_A" | "GROWTH" | "SOLO" | "AGENCY"
+  signupSource       String?        @default("WEB_LANDING")  // "WEB_LANDING" | "SANDBOX_AUDIT" | "TELEGRAM_DIRECT" | "REFERRAL"
+  onboardingCompleted Boolean       @default(false)
   telegramUserId     BigInt?        @unique
   telegramChatId     BigInt?        @unique
   telegramPairCode   String?        @unique
@@ -42,14 +61,104 @@ model User {
   linkedinMemberId   String?        @unique
   linkedinAccessToken String?       // AES-256-GCM encrypted
   linkedinTokenExpiry DateTime?
+  
+  // LinkedIn Organization / Company Page Configuration
+  linkedinOrgId       String?        // e.g. "105849204" or "urn:li:organization:105849204"
+  linkedinOrgName     String?        // e.g. "VoiceSpread"
+  linkedinOrgVanity   String?        // e.g. "voicespread"
+  linkedinOrgLogoUrl  String?
+  linkedinTargetMode  String?        @default("PERSONAL") // "PERSONAL" | "ORGANIZATION" | "BOTH"
+  
+  // X (Twitter) OAuth 2.0 PKCE Credentials
+  xMemberId           String?        @unique
+  xUsername           String?
+  xAccessToken        String?        // AES-256-GCM encrypted
+  xRefreshToken       String?        // AES-256-GCM encrypted
+  xTokenExpiry        DateTime?
+  xConnected          Boolean        @default(false)
+  defaultPlatform     String         @default("LINKEDIN") // "LINKEDIN" | "X_TWITTER" | "BOTH"
+
+  companyLogoUrl     String?        // 1:1 Company Logo URL or Base64
+  logoPlacement      String?        @default("TOP_LEFT") // "TOP_LEFT" | "TOP_RIGHT" | "BOTTOM_RIGHT" | "NONE"
+  targetCountry      String?        @default("GLOBAL") // "INDIA" | "USA" | "CANADA" | "UK" | "GLOBAL"
+  festiveHolidays    Json?          // Array of { id: string, name: string, date: string, region: string, enabled: boolean, promptHint?: string }
+  autopilotConfig    Json?          // { enabled: boolean, approvalMode: 'HIL' | 'AUTONOMOUS', cadence: string, ... }
+  role               String?        @default("USER") // "USER" | "SUPER_ADMIN"
+  tier               String?        @default("PRO")  // "STARTER" | "PRO" | "SCALE"
+  trialEndsAt        DateTime?      // 14-day trial expiration timestamp
+  
+  // Inactivity & Retention Heartbeat
+  lastVoiceTakeAt          DateTime?
+  lastEngagementAt         DateTime?      @default(now())
+  consecutiveInactiveDays  Int            @default(0)
+  inactivityAlertSentAt    DateTime?
+  
+  // Weekly Executive Digest
+  lastWeeklyDigestSentAt   DateTime?
+
+  preBookingLeads    PlanPreBookingLead[]
+  feedbacks          UserFeedback[]
   brandBrain         BrandBrain?
   posts              Post[]
+  postEvents         PostEventLog[]
   trends             TrendItem[]
+  milestones         BrandMilestone[]
+  featureInputs      FeatureInput[]
+  systemAlerts       SystemAlert[]
+  webSessions        WebSession[]
+  isDeleted          Boolean        @default(false)
+  deletedAt          DateTime?
   createdAt          DateTime       @default(now())
   updatedAt          DateTime       @updatedAt
 
   @@index([telegramChatId])
   @@index([linkedinMemberId])
+  @@index([username])
+}
+
+model BrandMilestone {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String   // e.g. "Company Launch Day", "Series A Anniversary", "10k Users"
+  eventType   String   // "FOUNDING_DATE" | "ANNIVERSARY" | "MILESTONE" | "AQUISITION"
+  date        DateTime // Month/Day or specific historic date
+  description String?
+  postPrompt  String?  // Suggested hook for anniversary or special day posts
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  @@index([userId, date])
+}
+
+model FeatureInput {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sourceType  String   // "CHAT" | "DOCUMENT" | "URL" | "VOICE"
+  title       String
+  rawContent  String   // Extracted text, markdown, or chat text
+  sourceUrl   String?
+  status      String   @default("PROCESSED") // "RAW" | "PROCESSED" | "CONVERTED_TO_POST"
+  keyBenefits String[] // Extracted value propositions for content generation
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model SystemAlert {
+  id          String   @id @default(cuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  service     String   // "TELEGRAM_WEBHOOK" | "LINKEDIN_API" | "DATABASE" | "AI_PROVIDER" | "STORAGE_R2"
+  severity    String   // "INFO" | "WARNING" | "CRITICAL"
+  message     String
+  stackTrace  String?
+  resolved    Boolean  @default(false)
+  notifiedAt  DateTime?
+  createdAt   DateTime @default(now())
+
+  @@index([severity, resolved])
 }
 
 model BrandBrain {
@@ -61,8 +170,20 @@ model BrandBrain {
   corePillars        String[] // Exactly 3 content pillars
   toneKeywords       String[]
   contrarianBeliefs  String[]
-  styleCorrections   String[] // Max 12 FIFO rules learned from founder edits
+  styleCorrections   String[] // FIFO rules learned from founder edits
   founderVoiceTake   String?
+  
+  // Deep Context Extraction Fields
+  websiteUrl         String?
+  blogUrl            String?
+  productContext     String?  // Dense summary of company mechanism, metrics, and customer pain points
+  writingDna         String?  // Sentence length, cadence, vocabulary, and signature opening style
+  goldenSamples      String[] @default([]) // Verbatim past posts for few-shot prompting
+  companyLogoUrl     String?  // 1:1 Company Logo URL or Base64 Data URI
+  logoPlacement      String?  @default("TOP_LEFT") // "TOP_LEFT" | "TOP_RIGHT" | "BOTTOM_RIGHT" | "NONE"
+  targetCountry      String?  @default("GLOBAL") // "INDIA" | "USA" | "CANADA" | "UK" | "GLOBAL"
+  festiveHolidays    Json?    // Array of { id: string, name: string, date: string, region: string, enabled: boolean, promptHint?: string }
+
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 }
@@ -91,6 +212,14 @@ model Post {
   status           PostStatus      @default(DRAFT)
   selectedArchetype PostArchetype  @default(CONTRARIAN)
   
+  // 40-40-20 Content Funnel Tagging
+  funnelStage      FunnelStage?    @default(TOF)
+  
+  // Golden 60-Minute Engagement Coach Tracking
+  coachNotifiedPreDropAt    DateTime?       // T-10m alert sent
+  coachNotifiedLiveAt       DateTime?       // T+0m live link & 60m prompt sent
+  coachReactivatedEveningAt DateTime?       // T+8h follow-up comment sent
+  
   // 3 Archetype Drafts
   versionA         String          // Contrarian Draft
   versionB         String          // Personal Story Draft
@@ -105,16 +234,62 @@ model Post {
   previewImageUrl  String?         // PNG of Slide 1 for Telegram link_preview
   publishMediaUrl  String?         // Merged 5-slide PDF for LinkedIn Documents API
   carouselSlides   Json?           // 5 structured slides data
+  selectedThemeId  String?         // Satori Palette Theme ID (e.g. THEME_GLASS_VIOLET_01)
+  rerollCount      Int             @default(0)     // Count of palette/copy rerolls
+  
+  // Critic Quality Gate & Safety Audit
+  criticScore      Float?          // Quality score 1.0 to 10.0
+  criticBreakdown  Json?           // { hook, cadence, specificity, engagement }
+  criticFeedback   String[]        @default([])
+  safetyPassed     Boolean         @default(true)
+  
+  // Post Lifecycle, Rejection & Generation Telemetry
+  rejectionReason  String?         // "TOO_GENERIC" | "WRONG_TONE" | "HALLUCINATION" | "DISCARDED" | "CRITIC_GATE_FAILED"
+  rejectionFeedback String?        // Specific founder note or critique
+  generationLatencyMs Int?         // End-to-end model latency in ms
+  aiProviderUsed   String?         // "GROQ_LLAMA33" | "GEMINI_25_FLASH" | "GROQ_WHISPER"
+  promptTokens     Int?
+  completionTokens Int?
+  generationCostUsd Float?
+  viewedAt         DateTime?
+  approvedAt       DateTime?
+  rejectedAt       DateTime?
   
   // Scheduling & Social Tracking
   scheduledAt      DateTime?
   publishedAt      DateTime?
   linkedinPostUrn  String?         // urn:li:share or urn:li:ugcPost
   linkedinCommentUrn String?
+  linkedinTargetType String?       @default("PERSONAL") // "PERSONAL" | "ORGANIZATION" | "BOTH"
+  linkedinOrgId      String?       // Organization ID
+  linkedinOrgPostUrn String?       // Published URN on Company Page
+  targetPersona      String?       @default("GENERAL")  // "AI_ML_ENGINEER" | "SAAS_GROWTH_FOUNDER" | "GENERAL"
   errorMessage     String?
+  
+  // Omnichannel Platform Routing & X (Twitter) Payloads
+  targetPlatform   String          @default("LINKEDIN") // "LINKEDIN" | "X_TWITTER" | "BOTH"
+  xPostType        String?         @default("SINGLE_TWEET") // "SINGLE_TWEET" | "THREAD"
+  xRootTweet       String?         // Standalone tweet or Thread Root (<280 weighted chars)
+  xThreadPosts     Json?           // Array of { index: number, content: string, tweetId?: string, status: string }
+  xMediaUrl        String?         // 16:9 Satori PNG card URL (1200x675)
+  xMediaId         String?         // Uploaded X media ID (Twitter API v1.1)
+  xPublishedTweetId String?        // Root Tweet ID returned by X API v2
+  xPublishedUrl    String?         // https://x.com/username/status/...
+  xCriticScore     Float?          // Quality score 1.0 to 10.0
+  xCriticRoasts    Json?           // { hookRoast, densityRoast, replyRoast }
+  xWeightedChars   Int?            // Calculated via twitter-text
+  
+  // Closed-Loop LinkedIn Analytics & Depth Score
+  depthScore       Float?          // (linkedinSaves / linkedinImpressions) * 100
+  linkedinImpressions Int          @default(0)
+  linkedinLikes       Int          @default(0)
+  linkedinComments    Int          @default(0)
+  linkedinShares      Int          @default(0)
+  linkedinSaves       Int          @default(0)
   
   trends           TrendItem[]
   feedback         PostFeedback[]
+  eventLogs        PostEventLog[]
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
 
@@ -134,3 +309,136 @@ model PostFeedback {
 
   @@index([postId])
 }
+
+model PostEventLog {
+  id          String   @id @default(cuid())
+  postId      String
+  post        Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  eventType   String   // "GENERATED" | "VIEWED" | "ARCHETYPE_SELECTED" | "THEME_REROLLED" | "EDITED" | "APPROVED" | "REJECTED" | "SCHEDULED" | "PUBLISHED" | "FAILED"
+  eventData   Json?    // Detailed event metadata
+  createdAt   DateTime @default(now())
+
+  @@index([postId, createdAt])
+  @@index([userId, eventType])
+  @@index([eventType, createdAt])
+}
+
+model WebSession {
+  id                    String              @id @default(cuid())
+  sessionId             String              @unique
+  visitorId             String
+  userId                String?
+  user                  User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  referrer              String?
+  utmSource             String?
+  utmMedium             String?
+  utmCampaign           String?
+  deviceType            String?             @default("DESKTOP") // "DESKTOP" | "MOBILE" | "TABLET"
+  browser               String?
+  os                    String?
+  screenResolution      String?
+  homepageDwellSeconds  Int                 @default(0)
+  appDwellSeconds       Int                 @default(0)
+  totalDwellSeconds     Int                 @default(0)
+  pageViewsCount        Int                 @default(1)
+  ctaClicksCount        Int                 @default(0)
+  hasBounced            Boolean             @default(false)
+  converted             Boolean             @default(false)
+  events                WebTelemetryEvent[]
+  firstPage             String?             @default("/")
+  lastPage              String?             @default("/")
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
+  lastActiveAt          DateTime            @default(now())
+
+  @@index([visitorId])
+  @@index([userId])
+  @@index([createdAt])
+  @@index([converted])
+}
+
+model WebTelemetryEvent {
+  id           String      @id @default(cuid())
+  sessionId    String
+  session      WebSession  @relation(fields: [sessionId], references: [sessionId], onDelete: Cascade)
+  visitorId    String?
+  userId       String?
+  eventType    String      // "PAGE_VIEW" | "PAGE_DWELL" | "CTA_CLICK" | "SCROLL_DEPTH" | "SANDBOX_EXPERIMENT" | "TAB_SWITCH"
+  page         String      // "/" | "/dashboard" | "/signup" | "/editor" | etc.
+  elementId    String?     // e.g. "cta_buy_pro", "cta_signup_hero", "cta_try_now"
+  elementText  String?     // e.g. "Get Started with Founder Pro ⚡"
+  dwellSeconds Int?        @default(0)
+  scrollDepth  Int?        // e.g. 25, 50, 75, 100
+  metadata     Json?       // Arbitrary event payload
+  createdAt    DateTime    @default(now())
+
+  @@index([sessionId, createdAt])
+  @@index([eventType, page])
+  @@index([elementId])
+  @@index([createdAt])
+}
+
+model PlanPreBookingLead {
+  id              String      @id @default(cuid())
+  name            String?
+  email           String?
+  planTier        String      // "STARTER" | "PRO" | "SCALE"
+  billingInterval String      @default("MONTHLY") // "MONTHLY" | "ANNUAL"
+  priceUsd        Int         @default(149)
+  status          String      @default("CLICKED_ONLY") // "CLICKED_ONLY" | "PREBOOKED" | "TRIAL_STARTED" | "CONVERTED"
+  
+  // Direct Link to Registered User Account
+  userId          String?
+  user            User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  // Tracking & Attribution Context
+  visitorId       String?
+  sessionId       String?
+  sourceUrl       String?     @default("/")
+  referrer        String?
+  utmSource       String?
+  utmMedium       String?
+  utmCampaign     String?
+  deviceType      String?     @default("DESKTOP")
+  browser         String?
+  os              String?
+  ipAddress       String?
+  userAgent       String?
+
+  // Notifications & Admin
+  isNotified      Boolean     @default(false)
+  notifiedAt      DateTime?
+  notes           String?
+
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@index([planTier, status])
+  @@index([email])
+  @@index([sessionId])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model UserFeedback {
+  id          String   @id @default(cuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  email       String?
+  category    String   @default("GENERAL") // "FEATURE_REQUEST" | "BUG" | "CONTENT_QUALITY" | "GENERAL"
+  rating      Int?     // 1 to 5
+  message     String
+  sourceUrl   String?  @default("/")
+  deviceInfo  String?
+  status      String   @default("NEW")     // "NEW" | "REVIEWED" | "RESOLVED"
+  adminNotes  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([category, status])
+  @@index([createdAt])
+}
+
+

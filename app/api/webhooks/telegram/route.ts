@@ -3,8 +3,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { tgApi } from '@/lib/telegram';
 import { enqueueJob } from '@/lib/queue-boss';
 
-export const runtime = 'nodejs';
-
 /**
  * Enterprise Telegram Webhook Handler
  * - Must respond in <250ms
@@ -32,6 +30,13 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  // 2. Anti-DDoS Rate Limiting on Webhook endpoint (allows bursts of up to 40 updates/sec)
+  const { checkRateLimit } = await import('@/lib/rate-limiter');
+  const rateCheck = checkRateLimit('tg-webhook-global', 60, 20);
+  if (!rateCheck.allowed) {
+    return NextResponse.json({ ok: false, error: 'Too many updates, throttling' }, { status: 429 });
+  }
+
   try {
     const bodyText = await req.text();
     const update = JSON.parse(bodyText);
@@ -55,6 +60,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error('Webhook error:', err);
-    return NextResponse.json({ ok: false, error: 'Invalid payload' }, { status: 400 });
+    // Dispatch alert to admin
+    const { dispatchAdminOutageAlert } = await import('@/lib/alerts');
+    await dispatchAdminOutageAlert({
+      service: 'TELEGRAM_WEBHOOK',
+      severity: 'CRITICAL',
+      message: 'Failed to ingest or enqueue Telegram webhook update',
+      error: err,
+    }).catch((e) => console.error('Alert dispatch error:', e));
+
+    return NextResponse.json({ ok: false, error: 'Internal system error' }, { status: 500 });
   }
 }

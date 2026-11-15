@@ -1,21 +1,221 @@
+import fs from 'fs';
+import path from 'path';
 import { prisma } from '@/lib/prisma';
 import { decryptToken } from '@/lib/crypto';
 import { enqueueJob } from '@/lib/queue-boss';
+import { notifyPublishFailureAlert } from '@/lib/alerts';
+import { buildSaveMagnetCarousel } from '@/lib/visual-engine';
+import { uploadToR2 } from '@/lib/r2';
+import { dispatchLiveDropCoachPing } from './engagement-coach';
 
 export interface LinkedInPublishResult {
   success: boolean;
   postUrn?: string;
+  orgPostUrn?: string;
   commentUrn?: string;
   error?: string;
 }
 
 /**
+ * Robust helper to load binary buffers from remote HTTPS URLs, local disk paths, or base64 data URIs.
+ */
+async function resolveMediaBuffer(mediaUrl: string): Promise<Buffer> {
+  if (mediaUrl.startsWith('http://') || mediaUrl.startsWith('https://')) {
+    const res = await fetch(mediaUrl);
+    if (!res.ok) throw new Error(`Failed to fetch media from URL (${res.status}): ${mediaUrl}`);
+    const arrayBuf = await res.arrayBuffer();
+    return Buffer.from(arrayBuf);
+  }
+  if (mediaUrl.startsWith('data:')) {
+    const base64Data = mediaUrl.split(',')[1];
+    return Buffer.from(base64Data, 'base64');
+  }
+  const cleanPath = mediaUrl.replace(/^\/+/, '');
+  const candidatePaths = [
+    path.isAbsolute(mediaUrl) ? mediaUrl : null,
+    path.join(process.cwd(), 'public', cleanPath),
+    path.join(process.cwd(), cleanPath),
+  ].filter(Boolean) as string[];
+
+  for (const p of candidatePaths) {
+    if (fs.existsSync(p)) {
+      return fs.readFileSync(p);
+    }
+  }
+  throw new Error(`Local media file not found: ${mediaUrl}`);
+}
+
+/**
+ * Uploads media (PDF Carousel or Image) to LinkedIn REST API for a specific author owner URN.
+ */
+async function uploadMediaForAuthor(params: {
+  accessToken: string;
+  ownerUrn: string;
+  isCarouselPdf: boolean;
+  pdfBuffer: Buffer | null;
+  imgBuffer: Buffer | null;
+}): Promise<string> {
+  const { accessToken, ownerUrn, isCarouselPdf, pdfBuffer, imgBuffer } = params;
+
+  if (isCarouselPdf) {
+    if (!pdfBuffer) {
+      throw new Error('Cannot upload document: Missing PDF buffer.');
+    }
+
+    const initRes = await fetch('https://api.linkedin.com/rest/documents?action=initializeUpload', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'LinkedIn-Version': '202604',
+        'X-Restli-Protocol-Version': '2.0.0',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        initializeUploadRequest: { owner: ownerUrn },
+      }),
+    });
+
+    if (!initRes.ok) {
+      const errBody = await initRes.text();
+      if (initRes.status === 403 && ownerUrn.startsWith('urn:li:organization:')) {
+        throw new Error(
+          `LinkedIn Company Page Permission Required (403): Your account does not have permission to upload documents to ${ownerUrn}. LinkedIn requires 'w_organization_social' permission and Organization Administrator access. You can copy this post and download the PDF carousel for 1-click manual upload, or publish to your Personal Profile.`
+        );
+      }
+      throw new Error(`LinkedIn documents initializeUpload failed (${initRes.status}) for ${ownerUrn}: ${errBody}`);
+    }
+
+    const initData = await initRes.json();
+    const uploadUrl = initData.value?.uploadUrl;
+    const documentUrn = initData.value?.document;
+
+    if (!uploadUrl || !documentUrn) {
+      throw new Error('LinkedIn initializeUpload response missing uploadUrl or document URN.');
+    }
+
+    // Pre-signed PUT: NEVER pass Authorization header!
+    const putRes = await fetch(uploadUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/pdf' },
+      body: new Uint8Array(pdfBuffer),
+    });
+
+    if (!putRes.ok) {
+      throw new Error(`Pre-signed PUT document upload failed (${putRes.status}): ${await putRes.text()}`);
+    }
+
+    return documentUrn;
+  } else {
+    if (!imgBuffer) {
+      throw new Error('Cannot upload image: Missing image buffer.');
+    }
+
+    const initRes = await fetch('https://api.linkedin.com/rest/images?action=initializeUpload', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'LinkedIn-Version': '202604',
+        'X-Restli-Protocol-Version': '2.0.0',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        initializeUploadRequest: { owner: ownerUrn },
+      }),
+    });
+
+    if (!initRes.ok) {
+      throw new Error(`LinkedIn image initializeUpload failed: ${await initRes.text()}`);
+    }
+
+    const initData = await initRes.json();
+    const uploadUrl = initData.value?.uploadUrl;
+    const imageUrn = initData.value?.image;
+
+    if (!uploadUrl || !imageUrn) {
+      throw new Error('LinkedIn image initializeUpload response missing uploadUrl or image URN.');
+    }
+
+    const putRes = await fetch(uploadUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'image/png' },
+      body: new Uint8Array(imgBuffer),
+    });
+
+    if (!putRes.ok) {
+      throw new Error(`Pre-signed image PUT upload failed (${putRes.status}): ${await putRes.text()}`);
+    }
+
+    return imageUrn;
+  }
+}
+
+/**
+ * Creates a LinkedIn Post for an author URN (Personal Profile or Company Page).
+ */
+async function createLinkedInPostForAuthor(params: {
+  accessToken: string;
+  authorUrn: string;
+  commentary: string;
+  mediaUrn?: string;
+  isCarouselPdf: boolean;
+}): Promise<string> {
+  const { accessToken, authorUrn, commentary, mediaUrn, isCarouselPdf } = params;
+
+  const postPayload = {
+    author: authorUrn,
+    commentary,
+    visibility: 'PUBLIC',
+    distribution: {
+      feedDistribution: 'MAIN_FEED',
+      targetEntities: [],
+      thirdPartyDistributionChannels: [],
+    },
+    content: mediaUrn
+      ? {
+          media: {
+            id: mediaUrn,
+            title: isCarouselPdf ? 'Swipe to read →' : 'Editorial Illustration',
+          },
+        }
+      : undefined,
+    lifecycleState: 'PUBLISHED',
+    isReshareDisabledByAuthor: false,
+  };
+
+  const createPostRes = await fetch('https://api.linkedin.com/rest/posts', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'LinkedIn-Version': '202604',
+      'X-Restli-Protocol-Version': '2.0.0',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(postPayload),
+  });
+
+  if (!createPostRes.ok) {
+    const errText = await createPostRes.text();
+    if (createPostRes.status === 403 && authorUrn.startsWith('urn:li:organization:')) {
+      throw new Error(
+        `LinkedIn Company Page Permission Required (403): Your account lacks direct publish permission for ${authorUrn}. LinkedIn requires 'w_organization_social' scope and Organization Administrator rights.`
+      );
+    }
+    throw new Error(`LinkedIn /rest/posts failed (${createPostRes.status}) for ${authorUrn}: ${errText}`);
+  }
+
+  const postUrn = createPostRes.headers.get('x-restli-id') || `urn:li:share:${Date.now()}`;
+  return postUrn;
+}
+
+/**
  * Publishes an approved post to LinkedIn REST API:
- * 1. Checks atomic APPROVED -> PUBLISHING lock
- * 2. Uploads binary media (PDF Carousel via /rest/documents or Image via /rest/images)
- *    CRITICAL: Never sends Bearer token on pre-signed PUT URLs!
- * 3. Creates the post via /rest/posts
- * 4. Schedules 60-second delayed First Comment via pg-boss
+ * Supports Dual-Engine Destination Routing:
+ * - PERSONAL: Publishes to Personal Profile (urn:li:person:...)
+ * - ORGANIZATION: Publishes to Company Page (urn:li:organization:...)
+ * - BOTH: Publishes to Company Page first, then Personal Profile
+ *
+ * Enforces Zero-Failure Self-Healing & Strict Brand Protection Gate:
+ * Never silently degrades a Carousel PDF post into a naked text-only post!
  */
 export async function publishApprovedPostToLinkedIn(postId: string): Promise<LinkedInPublishResult> {
   // 1. Atomic state transition to prevent double publishing
@@ -49,8 +249,46 @@ export async function publishApprovedPostToLinkedIn(postId: string): Promise<Lin
     return { success: false, error: 'User has no LinkedIn Access Token linked.' };
   }
 
+  // Check token expiration
+  if (post.user.linkedinTokenExpiry && new Date(post.user.linkedinTokenExpiry) < new Date()) {
+    const expiredMsg = 'LinkedIn Access Token has expired. Please re-authenticate your LinkedIn account.';
+    await prisma.post.update({
+      where: { id: postId },
+      data: { status: 'FAILED', errorMessage: expiredMsg },
+    });
+    return { success: false, error: expiredMsg };
+  }
+
   const accessToken = decryptToken(post.user.linkedinAccessToken);
-  const authorUrn = `urn:li:person:${post.user.linkedinMemberId || 'dummy_member'}`;
+  const memberId = post.user.linkedinMemberId || 'dummy_member';
+  const personAuthorUrn = `urn:li:person:${memberId}`;
+
+  // Destination Resolution: PERSONAL, ORGANIZATION, or BOTH
+  const targetType: 'PERSONAL' | 'ORGANIZATION' | 'BOTH' =
+    ((post as any).linkedinTargetType as any) ||
+    ((post.user as any).linkedinTargetMode as any) ||
+    'PERSONAL';
+
+  const rawOrgId =
+    (post as any).linkedinOrgId ||
+    (post.user as any).linkedinOrgId ||
+    null;
+
+  const cleanOrgId = rawOrgId
+    ? String(rawOrgId).replace(/^urn:li:organization:/i, '').replace(/https?:\/\/(?:www\.)?linkedin\.com\/company\/([^\/?#]+).*/i, '$1').trim()
+    : null;
+
+  const orgAuthorUrn = cleanOrgId ? `urn:li:organization:${cleanOrgId}` : null;
+
+  // Validate Organization ID requirement
+  if ((targetType === 'ORGANIZATION' || targetType === 'BOTH') && !orgAuthorUrn) {
+    const err = 'LinkedIn Company Page publish failed: No Organization ID is configured for this post or user profile. Please specify your LinkedIn Organization ID in Autopilot Settings.';
+    await prisma.post.update({
+      where: { id: postId },
+      data: { status: 'FAILED', errorMessage: err },
+    });
+    return { success: false, error: err };
+  }
 
   // Check for dummy credentials for safe testing/offline development
   const isDummy =
@@ -59,130 +297,273 @@ export async function publishApprovedPostToLinkedIn(postId: string): Promise<Lin
     post.user.linkedinAccessToken.includes('dummy');
 
   if (isDummy) {
-    const mockPostUrn = `urn:li:share:dummy_${Date.now()}`;
+    const mockPersonalPostUrn = `urn:li:share:dummy_person_${Date.now()}`;
+    const mockOrgPostUrn = `urn:li:share:dummy_org_${Date.now()}`;
+
+    const finalPersonalUrn = targetType === 'ORGANIZATION' ? null : mockPersonalPostUrn;
+    const finalOrgUrn = (targetType === 'ORGANIZATION' || targetType === 'BOTH') ? mockOrgPostUrn : null;
+
     await prisma.post.update({
       where: { id: postId },
       data: {
         status: 'PUBLISHED',
         publishedAt: new Date(),
-        linkedinPostUrn: mockPostUrn,
-      },
+        linkedinPostUrn: finalPersonalUrn || finalOrgUrn,
+        linkedinOrgPostUrn: finalOrgUrn,
+      } as any,
     });
 
-    // Schedule 60-second delayed First Comment
     if (post.firstCommentText) {
       await enqueueJob(
         'publish-first-comment',
-        { postId, postUrn: mockPostUrn, commentText: post.firstCommentText },
+        { postId, postUrn: finalPersonalUrn || finalOrgUrn, commentText: post.firstCommentText },
         { startAfter: 60, singletonKey: `comment-${postId}` }
       );
     }
 
-    return { success: true, postUrn: mockPostUrn };
+    return {
+      success: true,
+      postUrn: finalPersonalUrn || undefined,
+      orgPostUrn: finalOrgUrn || undefined,
+    };
   }
 
   try {
-    let documentUrn: string | undefined;
+    const isCarouselPdf =
+      post.mediaType === 'CAROUSEL_PDF' ||
+      (post.carouselSlides && post.mediaType !== 'IMAGE_PNG' && post.mediaType !== 'NONE');
 
-    // 2. Binary Media Upload (if Carousel PDF is present)
-    if (post.publishMediaUrl && post.mediaType === 'CAROUSEL_PDF') {
-      // Step A: Initialize upload
-      const initRes = await fetch('https://api.linkedin.com/rest/documents?action=initializeUpload', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          'LinkedIn-Version': '202604',
-          'X-Restli-Protocol-Version': '2.0.0',
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          initializeUploadRequest: { owner: authorUrn },
-        }),
-      });
+    let pdfBuffer: Buffer | null = null;
+    let imgBuffer: Buffer | null = null;
 
-      if (!initRes.ok) {
-        throw new Error(`LinkedIn initializeUpload failed: ${await initRes.text()}`);
+    // 2. Binary Media Preparation (PDF Carousel)
+    if (isCarouselPdf) {
+      // Step A: Attempt to load from existing publishMediaUrl
+      if (post.publishMediaUrl) {
+        try {
+          pdfBuffer = await resolveMediaBuffer(post.publishMediaUrl);
+        } catch (bufErr) {
+          console.warn(`[LinkedIn Publisher] Could not resolve existing publishMediaUrl (${post.publishMediaUrl}):`, bufErr);
+        }
       }
 
-      const initData = await initRes.json();
-      const uploadUrl = initData.value.uploadUrl;
-      documentUrn = initData.value.document;
+      // Step B: Zero-failure self-healing: If buffer is missing but carouselSlides exist, render on-the-fly!
+      if (!pdfBuffer && post.carouselSlides) {
+        try {
+          console.log(`[LinkedIn Publisher] On-the-fly self-healing: Rendering 5-slide PDF carousel for post ${postId}...`);
+          const rawSlides = post.carouselSlides;
+          const slidesArray = Array.isArray(rawSlides)
+            ? rawSlides
+            : Array.isArray((rawSlides as any).slides)
+            ? (rawSlides as any).slides
+            : [];
 
-      // Step B: Fetch PDF buffer and upload to pre-signed URL
-      // RULE: NEVER send Authorization Bearer header to the pre-signed S3/Azure PUT URL!
-      const pdfBuffer = await fetch(post.publishMediaUrl).then((r) => r.arrayBuffer());
-      const putRes = await fetch(uploadUrl, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/pdf',
-        },
-        body: pdfBuffer,
-      });
+          if (slidesArray.length > 0) {
+            const carouselPayload = {
+              title: (rawSlides as any).title || post.finalText.slice(0, 60),
+              authorName: post.user.name || 'Founder',
+              authorHandle: post.user.xUsername ? `@${post.user.xUsername}` : '@founder',
+              authorAvatarUrl: post.user.avatarUrl || (post.user as any).image || undefined,
+              companyLogoUrl: post.user.companyLogoUrl || undefined,
+              logoPlacement: post.user.logoPlacement || 'TOP_LEFT',
+              slides: slidesArray,
+              themeId: (rawSlides as any).themeId || 'THEME_SLATE_DEFAULT',
+              themeColor: (rawSlides as any).themeColor || '#0A66C2',
+              coverBackgroundImageUrl: (rawSlides as any).coverBackgroundImageUrl || undefined,
+            };
 
-      if (!putRes.ok) {
-        throw new Error(`Pre-signed PUT upload failed (${putRes.status}): ${await putRes.text()}`);
-      }
-    }
+            const { coverPng, carouselPdf } = await buildSaveMagnetCarousel(carouselPayload);
+            pdfBuffer = carouselPdf;
 
-    // 3. Create LinkedIn Post via /rest/posts
-    const postPayload = {
-      author: authorUrn,
-      commentary: post.finalText,
-      visibility: 'PUBLIC',
-      distribution: {
-        feedDistribution: 'MAIN_FEED',
-        targetEntities: [],
-        thirdPartyDistributionChannels: [],
-      },
-      content: documentUrn
-        ? {
-            media: {
-              id: documentUrn,
-              title: 'Swipe to read →',
-            },
+            // Persist back to storage so the post record is healed permanently in DB
+            const timestamp = Date.now();
+            const coverKey = `posts/${post.userId}/${timestamp}_healed_cover.png`;
+            const pdfKey = `posts/${post.userId}/${timestamp}_healed_carousel.pdf`;
+            const healedCoverUrl = await uploadToR2(coverKey, coverPng, 'image/png');
+            const healedPdfUrl = await uploadToR2(pdfKey, carouselPdf, 'application/pdf');
+
+            await prisma.post.update({
+              where: { id: postId },
+              data: {
+                publishMediaUrl: healedPdfUrl,
+                previewImageUrl: healedCoverUrl,
+                mediaType: 'CAROUSEL_PDF',
+              },
+            });
+            console.log(`[LinkedIn Publisher] Successfully healed and persisted PDF carousel: ${healedPdfUrl}`);
           }
-        : undefined,
-      lifecycleState: 'PUBLISHED',
-      isReshareDisabledByAuthor: false,
-    };
+        } catch (healErr) {
+          console.error(`[LinkedIn Publisher] On-the-fly carousel rendering error:`, healErr);
+        }
+      }
 
-    const createPostRes = await fetch('https://api.linkedin.com/rest/posts', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'LinkedIn-Version': '202604',
-        'X-Restli-Protocol-Version': '2.0.0',
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(postPayload),
-    });
+      // STRICT SAFETY GATE: Never silently post naked text when the user expected a Carousel PDF!
+      if (!pdfBuffer) {
+        throw new Error(
+          'Cannot publish CAROUSEL_PDF: The 5-slide PDF document could not be resolved or generated. Publishing aborted to protect your brand from a naked text-only post without the carousel.'
+        );
+      }
+    } else if (post.mediaType === 'IMAGE_PNG') {
+      const targetUrl = post.publishMediaUrl || post.previewImageUrl || post.xMediaUrl;
+      if (targetUrl) {
+        try {
+          imgBuffer = await resolveMediaBuffer(targetUrl);
+        } catch (imgErr) {
+          console.warn(`[LinkedIn Publisher] Could not resolve image buffer from ${targetUrl}:`, imgErr);
+        }
+      }
 
-    if (!createPostRes.ok) {
-      throw new Error(`LinkedIn /rest/posts failed: ${await createPostRes.text()}`);
+      if (!imgBuffer) {
+        throw new Error(
+          'Cannot publish IMAGE_PNG: The editorial image could not be resolved. Publishing aborted to protect brand consistency.'
+        );
+      }
     }
 
-    const postUrn = createPostRes.headers.get('x-restli-id') || `urn:li:share:${Date.now()}`;
+    // 3. Execution based on Target Destination
+    let personalPostUrn: string | undefined;
+    let orgPostUrn: string | undefined;
 
-    // Update Post status in database
-    await prisma.post.update({
-      where: { id: postId },
-      data: {
-        status: 'PUBLISHED',
-        publishedAt: new Date(),
-        linkedinPostUrn: postUrn,
-      },
-    });
+    const hasCarouselPdf = Boolean(isCarouselPdf);
+
+    if (targetType === 'ORGANIZATION') {
+      console.log(`[LinkedIn Publisher] Publishing exclusively to Company Page: ${orgAuthorUrn}`);
+      const orgMediaUrn = hasCarouselPdf || post.mediaType === 'IMAGE_PNG'
+        ? await uploadMediaForAuthor({ accessToken, ownerUrn: orgAuthorUrn!, isCarouselPdf: hasCarouselPdf, pdfBuffer, imgBuffer })
+        : undefined;
+
+      orgPostUrn = await createLinkedInPostForAuthor({
+        accessToken,
+        authorUrn: orgAuthorUrn!,
+        commentary: post.finalText,
+        mediaUrn: orgMediaUrn,
+        isCarouselPdf: hasCarouselPdf,
+      });
+
+      await prisma.post.update({
+        where: { id: postId },
+        data: {
+          status: 'PUBLISHED',
+          publishedAt: new Date(),
+          linkedinPostUrn: orgPostUrn,
+          linkedinOrgPostUrn: orgPostUrn,
+        } as any,
+      });
+    } else if (targetType === 'PERSONAL') {
+      console.log(`[LinkedIn Publisher] Publishing to Personal Profile: ${personAuthorUrn}`);
+      const personMediaUrn = hasCarouselPdf || post.mediaType === 'IMAGE_PNG'
+        ? await uploadMediaForAuthor({ accessToken, ownerUrn: personAuthorUrn, isCarouselPdf: hasCarouselPdf, pdfBuffer, imgBuffer })
+        : undefined;
+
+      personalPostUrn = await createLinkedInPostForAuthor({
+        accessToken,
+        authorUrn: personAuthorUrn,
+        commentary: post.finalText,
+        mediaUrn: personMediaUrn,
+        isCarouselPdf: hasCarouselPdf,
+      });
+
+      await prisma.post.update({
+        where: { id: postId },
+        data: {
+          status: 'PUBLISHED',
+          publishedAt: new Date(),
+          linkedinPostUrn: personalPostUrn,
+        } as any,
+      });
+    } else if (targetType === 'BOTH') {
+      console.log(`[LinkedIn Publisher] Dual-Publishing to Company Page (${orgAuthorUrn}) AND Personal Profile (${personAuthorUrn})...`);
+      let orgErrorSummary = '';
+
+      // 1. Publish to Organization (Isolated try-catch)
+      try {
+        const orgMediaUrn = hasCarouselPdf || post.mediaType === 'IMAGE_PNG'
+          ? await uploadMediaForAuthor({ accessToken, ownerUrn: orgAuthorUrn!, isCarouselPdf: hasCarouselPdf, pdfBuffer, imgBuffer })
+          : undefined;
+
+        orgPostUrn = await createLinkedInPostForAuthor({
+          accessToken,
+          authorUrn: orgAuthorUrn!,
+          commentary: post.finalText,
+          mediaUrn: orgMediaUrn,
+          isCarouselPdf: hasCarouselPdf,
+        });
+      } catch (orgErr: any) {
+        console.warn('[LinkedIn Publisher] Company Page publish failed in BOTH mode:', orgErr);
+        orgErrorSummary = orgErr instanceof Error ? orgErr.message : String(orgErr);
+      }
+
+      // 2. Publish to Personal Profile (Always attempted)
+      try {
+        const personMediaUrn = hasCarouselPdf || post.mediaType === 'IMAGE_PNG'
+          ? await uploadMediaForAuthor({ accessToken, ownerUrn: personAuthorUrn, isCarouselPdf: hasCarouselPdf, pdfBuffer, imgBuffer })
+          : undefined;
+
+        personalPostUrn = await createLinkedInPostForAuthor({
+          accessToken,
+          authorUrn: personAuthorUrn,
+          commentary: post.finalText,
+          mediaUrn: personMediaUrn,
+          isCarouselPdf: hasCarouselPdf,
+        });
+      } catch (personErr: any) {
+        console.error('[LinkedIn Publisher] Personal Profile publish failed in BOTH mode:', personErr);
+        // If both failed, throw error
+        if (!orgPostUrn) {
+          throw personErr;
+        }
+      }
+
+      const anyPublished = Boolean(personalPostUrn || orgPostUrn);
+
+      await prisma.post.update({
+        where: { id: postId },
+        data: {
+          status: anyPublished ? 'PUBLISHED' : 'FAILED',
+          publishedAt: anyPublished ? new Date() : undefined,
+          linkedinPostUrn: personalPostUrn,
+          linkedinOrgPostUrn: orgPostUrn,
+          errorMessage: orgErrorSummary ? `Company Page note: ${orgErrorSummary}` : null,
+        } as any,
+      });
+    }
+
+    const primaryPostUrn = personalPostUrn || orgPostUrn;
 
     // 4. Schedule 60-Second Delayed First Comment
-    if (post.firstCommentText) {
+    if (post.firstCommentText && primaryPostUrn) {
       await enqueueJob(
         'publish-first-comment',
-        { postId, postUrn, commentText: post.firstCommentText },
+        { postId, postUrn: primaryPostUrn, commentText: post.firstCommentText },
         { startAfter: 60, singletonKey: `comment-${postId}` }
       );
     }
 
-    return { success: true, postUrn };
+    // 4.5. Golden 60-Minute Coach: Fire Immediate T+0m Live URL Drop
+    const liveLinkedInUrl = primaryPostUrn ? `https://www.linkedin.com/feed/update/${primaryPostUrn}/` : undefined;
+    await dispatchLiveDropCoachPing(postId, liveLinkedInUrl).catch((err) =>
+      console.warn('[LinkedIn Publisher] Engagement Coach T+0m drop error:', err)
+    );
+
+    // 5. Schedule 8-Hour Post Reactivation Coach Ping (T+8h)
+    if (post.user.telegramChatId && primaryPostUrn) {
+      await enqueueJob(
+        'golden-hour-coach',
+        {
+          chatId: post.user.telegramChatId.toString(),
+          postId,
+          postUrn: primaryPostUrn,
+          type: 'REACTIVATION_8H',
+        },
+        { startAfter: 8 * 3600, singletonKey: `reactivate-${postId}` }
+      );
+    }
+
+    return {
+      success: true,
+      postUrn: personalPostUrn,
+      orgPostUrn,
+    };
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : String(err);
     await prisma.post.update({
@@ -192,6 +573,19 @@ export async function publishApprovedPostToLinkedIn(postId: string): Promise<Lin
         errorMessage: errorMsg,
       },
     });
+
+    // Proactively dispatch instant alert to founder & admin
+    if (post && post.user) {
+      await notifyPublishFailureAlert({
+        userId: post.userId,
+        postId,
+        service: 'LINKEDIN_PUBLISHER',
+        error: err,
+        headline: post.finalText?.slice(0, 70),
+        userChatId: post.user.telegramChatId || undefined,
+      });
+    }
+
     return { success: false, error: errorMsg };
   }
 }

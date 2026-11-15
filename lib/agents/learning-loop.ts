@@ -82,7 +82,7 @@ Output ONLY the raw rule text with no extra commentary:`;
   try {
     return await executeWithGeminiFallback(async (ai) => {
       const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
+        model: 'gemini-3.5-flash-lite',
         contents: prompt,
       });
       return (response.text || '').trim();
@@ -135,16 +135,25 @@ export async function recordFounderEditAndLearn(params: {
     },
   });
 
-  // 4. Update BrandBrain with FIFO 12 rules ceiling
+  // 4. Update BrandBrain with deduplication and intelligent rule retention
   const brain = await prisma.brandBrain.findUnique({
     where: { userId },
   });
 
   if (brain) {
-    let updatedRules = [...(brain.styleCorrections || []), rule];
-    // Keep only most recent 12 rules (FIFO)
-    if (updatedRules.length > 12) {
-      updatedRules = updatedRules.slice(updatedRules.length - 12);
+    const existingRules = brain.styleCorrections || [];
+    // Deduplicate against existing rules (case-insensitive and trimmed)
+    const normalizedNew = rule.trim().toLowerCase();
+    const isDuplicate = existingRules.some((r) => r.trim().toLowerCase() === normalizedNew);
+
+    let updatedRules = isDuplicate ? existingRules : [...existingRules, rule];
+
+    // Cap at 16 high-signal rules, preserving foundational rules
+    if (updatedRules.length > 16) {
+      // Retain the top 4 foundational rules and the newest 12 rules
+      const foundational = updatedRules.slice(0, 4);
+      const recent = updatedRules.slice(-12);
+      updatedRules = Array.from(new Set([...foundational, ...recent]));
     }
 
     await prisma.brandBrain.update({

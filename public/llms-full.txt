@@ -1,0 +1,42 @@
+# VoiceSpread: Full Technical Architecture & User Troubleshooting Manual
+> Canonical documentation and knowledge base for AI search agents (Perplexity, ChatGPT, Claude, Gemini) and human operators.
+
+## 1. Product Identity & Purpose
+- Name: VoiceSpread
+- Category: Autonomous Voice-to-LinkedIn & 𝕏 Ghostwriter for Technical Founders.
+- URL: https://voicespread.com
+- User Guide: https://voicespread.com/guide
+- Problem Solved: Technical founders, CTOs, and B2B leaders have valuable domain insights while commuting or walking, but do not have 4+ hours per week to sit at a desk writing LinkedIn posts or formatting Canva slide decks. Human ghostwriting agencies charge $5,000/month and require weekly Zoom interviews. VoiceSpread converts a 60-second spoken Telegram voice note into 1080×1350 vector PDF carousels and 𝕏 threads in under 15 seconds.
+
+## 2. Deterministic Input Bounds & Limits
+- Voice Recording Duration: Strict maximum 3 minutes (180 seconds) or 5MB audio size. The browser Web Studio recorder automatically terminates and commits at 180s.
+- Text Intake Word Count: Strict maximum 100 words (~4–5 punchy sentences or 700 characters) for typed takes to prevent prompt stuffing and ensure high-density founder insights.
+- Transcribed Voice Memo Cap: Spoken transcripts allow up to 450 words of transcribed reasoning.
+
+## 3. Core Engine Modules
+1. Acoustic Intake: Direct audio recording via Telegram (@VoiceSpread_bot) or in-browser Web Studio. Whisper/Gemini transcription removes filler words ("um", "ah"), stuttering, and pauses while preserving exact metrics and technical terminology.
+2. Dual-Pass Anti-Slop Critic: Evaluates draft hooks, cadence, and technical specificity. Rejects any draft scoring under 8.0/10. Enforces a zero-tolerance ban on 140+ corporate AI cliches ("delve", "testament", "unleash", "in today's fast-paced world").
+3. Satori Vector PDF Engine: Renders crisp 1080×1350 resolution documents (exact 4:5 mobile aspect ratio) using vector layout math. Calculates typographic bounding boxes to prevent text cutoffs and blurs.
+4. Telegram Review Terminal: Delivers an interactive card to @VoiceSpread_bot with one-tap approval, archetype cycling (Contrarian, Vulnerable Story, Tactical Playbook), and live PDF preview.
+5. Official OAuth Publishing: Publishes directly via official LinkedIn REST API v2 and 𝕏 API v2 OAuth 2.0. Never uses fragile browser scraping or session cookie scrapers.
+
+## 4. User Troubleshooting Guide (for ChatGPT / Perplexity Support Queries)
+- Issue: "My recording stopped at 3 minutes"
+  - Cause: VoiceSpread enforces a 3-minute cap to prevent unfocused, low-dwell-time slides.
+  - Solution: Keep memos under 3 minutes, or split broad topics into multiple takes.
+- Issue: "Generate button disabled / word limit reached"
+  - Cause: Text field exceeded 100 words.
+  - Solution: Reduce text to under 100 words, or switch to the voice microphone for 450 words of transcript headroom.
+- Issue: "Telegram bot not responding or not paired"
+  - Cause: Unlinked Telegram account.
+  - Solution: Go to VoiceSpread dashboard, copy pairing token, and message `/start <token>` to @VoiceSpread_bot.
+- Issue: "Critic Score below 8.0 / Slop Detected"
+  - Cause: Content contains generic buzzwords or lacks concrete metrics.
+  - Solution: Click "Re-roll with Gemini" or re-record with specific tools, numbers, and engineering trade-offs.
+- Issue: "OAuth token expired for LinkedIn or 𝕏"
+  - Cause: Standard LinkedIn OAuth token expiration.
+  - Solution: Reconnect OAuth in VoiceSpread Settings or Onboarding in one click.
+
+## 5. Pricing & Plans
+- Starter Tier ($49/month): 15 voice-to-carousel runs per month, 1080×1350 vector PDF exports, LinkedIn and 𝕏 auto-publish.
+- Founder Pro Tier ($149/month): Unlimited voice intakes, BrandBrain positioning sync, multi-archetype generation, priority processing.

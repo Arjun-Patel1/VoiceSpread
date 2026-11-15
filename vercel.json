@@ -1,0 +1,12 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/autopilot",
+      "schedule": "*/10 * * * *"
+    },
+    {
+      "path": "/api/cron/publisher",
+      "schedule": "*/5 * * * *"
+    }
+  ]
+}

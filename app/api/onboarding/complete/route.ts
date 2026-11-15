@@ -2,8 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { completeFounderOnboarding } from '@/app/actions/onboarding';
 
-export const runtime = 'nodejs';
-
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -27,6 +25,16 @@ export async function POST(req: NextRequest) {
       toneKeywords: body.toneKeywords,
       contrarianBeliefs: body.contrarianBeliefs,
       founderVoiceTake: body.founderVoiceTake,
+      websiteUrl: body.websiteUrl,
+      blogUrl: body.blogUrl,
+      productContext: body.productContext,
+      writingDna: body.writingDna,
+      goldenSamples: body.goldenSamples,
+      companyLogoUrl: body.companyLogoUrl,
+      logoPlacement: body.logoPlacement,
+      targetCountry: body.targetCountry,
+      festiveHolidays: body.festiveHolidays,
+      autopilotConfig: body.autopilotConfig,
     });
 
     return NextResponse.json(result);

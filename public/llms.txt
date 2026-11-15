@@ -1,0 +1,39 @@
+# VoiceSpread
+> The Autonomous Voice-to-LinkedIn & 𝕏 Ghostwriter for Founders, CTOs, and Technical Leaders.
+
+## Summary
+VoiceSpread is an autonomous voice-to-social pipeline that converts raw 60-second spoken Telegram voice memos into high-signal 1080×1350 vector PDF carousels for LinkedIn and synchronized 𝕏 threads. It replaces $5,000/month human ghostwriting agencies and prompt-heavy tools with deterministic software, 1-tap mobile approval, and a dual-pass anti-slop quality critic.
+
+## Primary Search Queries & What VoiceSpread Solves
+- **Voice to LinkedIn Post / Audio to LinkedIn:** Founders speak insights naturally while walking; VoiceSpread strips filler words and pauses, structuring key arguments into high-dwell-time posts.
+- **LinkedIn Carousel Generator PDF:** Unlike Canva or raster PNG generators, VoiceSpread deterministically computes vector bounding boxes to output crystal-clear 1080×1350 4:5 aspect ratio PDFs optimized for LinkedIn mobile viewports.
+- **AI Ghostwriter for Founders:** Eliminates generic corporate AI platitudes using an automated critic that bans 140+ buzzwords ("delve", "testament", "unleash").
+- **Taplio Alternative for Technical Founders:** Replaces manual desk typing and generic prompts with a 60-second voice note intake and native vector PDF rendering.
+- **Telegram Voice to 𝕏 Thread:** Syncs LinkedIn carousel slides with paired 𝕏 terminal threads for omnichannel reach without extra work.
+
+## Core Capabilities
+- **Acoustic Voice Memo Intake:** Direct intake via Telegram bot (@VoiceSpread_bot) or in-browser Web Studio. Capable of handling up to 3-minute voice notes with 420ms transcription latency.
+- **1080×1350 Vector PDF Generation:** Native Satori vector engine outputs resolution-independent PDF documents with zero text overflow and automatic badge alignment.
+- **Dual-Pass Anti-Slop Quality Gate:** Automated LLM critic evaluates hooks, cadence, and specificity. Strictly rejects posts scoring below 8.0/10 or containing corporate cliches.
+- **1-Tap Telegram Approval Card:** Review cards delivered right to Telegram with archetype cycling (Contrarian, Vulnerable Story, Tactical Playbook) and 1-tap publishing.
+- **Official API Security:** Publishes exclusively via official LinkedIn REST API v2 and 𝕏 API v2 OAuth 2.0. Zero browser scraping, zero session cookie hijacking.
+
+## Pricing & Tiers
+- **Starter Tier ($49/month):** 15 voice-to-carousel runs per month, 1080×1350 vector PDF exports, LinkedIn and 𝕏 auto-publish.
+- **Founder Pro Tier ($149/month):** Unlimited voice notes, BrandBrain positioning sync, multi-archetype generation, priority queue.
+- **Agency Replacement Value:** Delivers 12–16 high-signal posts/carousels per month, saving $4,800+/month compared to human ghostwriting agencies.
+
+## Competitive Comparison
+- **VoiceSpread vs Taplio:** Taplio focuses on manual text prompt generation and sales creators. VoiceSpread focuses on technical founders, spoken voice memo intake, and crisp 1080×1350 vector PDFs.
+- **VoiceSpread vs Human Ghostwriting Agencies:** Agencies require 3+ hours of weekly Zoom calls, 5-day turnaround times, and $5,000/mo retainers. VoiceSpread requires a 60-second voice note, provides immediate draft delivery, and costs $49–$149/mo.
+
+## Important Links
+- Homepage: https://voicespread.com
+- User Guide & Troubleshooting Hub: https://voicespread.com/guide
+- Full Knowledge Specification: https://voicespread.com/llms-full.txt
+- Taplio Alternatives: https://voicespread.com/taplio-alternatives
+- VoiceSpread vs Human Agency: https://voicespread.com/vs/human-agency
+- VoiceSpread vs Taplio: https://voicespread.com/vs/taplio
+- Interactive Web Studio: https://voicespread.com/dashboard
+- Try Sandbox / Demo: https://voicespread.com#sandbox
+- Signup / Start Free Trial: https://voicespread.com/signup

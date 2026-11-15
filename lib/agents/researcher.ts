@@ -95,6 +95,12 @@ export async function filterAndClassifyWithGemini(
     return { passed: true, matchedPillar: pillar };
   }
 
+  // Fast pre-filter for brand safety triggers (saves LLM quota & latency)
+  const isControversial = /politics|scandal|warfare|war|election|congress|bipartisan/i.test(item.headline);
+  if (isControversial) {
+    return { passed: false, reason: 'Brand safety trigger: controversial or PR risk topic.' };
+  }
+
   const prompt = `You are a strict brand safety and content alignment auditor for a B2B startup founder.
 Core Content Pillars:
 ${corePillars.map((p, idx) => `${idx + 1}. ${p}`).join('\n')}
@@ -113,15 +119,46 @@ Output valid JSON only:
   try {
     return await executeWithGeminiFallback(async (ai) => {
       const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
+        model: 'gemini-3.5-flash-lite',
         contents: prompt,
       });
       const cleaned = (response.text || '').replace(/```json|```/g, '').trim();
       return JSON.parse(cleaned) as PillarFilterResult;
     });
   } catch (err) {
-    console.warn('Gemini filter error:', err);
-    return { passed: false, reason: 'AI filter error' };
+    console.warn('Gemini filter error (falling back to domain/pillar keyword matcher):', err);
+    // Resilient fallback when external AI providers are throttled/exhausted:
+    // Match against content pillars using keyword similarity & tech domain synonyms
+    const combinedContent = `${item.headline} ${item.summary}`.toLowerCase();
+    
+    // Domain synonyms mapping to common founder pillars
+    const techEngineeringKeywords = ['postgres', 'postgresql', 'queue', 'queues', 'sql', 'redis', 'architecture', 'engineering', 'ai', 'database', 'backend', 'api', 'distributed'];
+    const salesKeywords = ['b2b', 'sales', 'gtm', 'pricing', 'retention', 'churn', 'customers', 'pipeline'];
+    const bootstrapKeywords = ['bootstrap', 'bootstrapping', 'revenue', 'arr', 'mrr', 'profit', 'founder', 'lean'];
+
+    let matched = corePillars.find((p) => {
+      const pLower = p.toLowerCase();
+      if ((pLower.includes('engineering') || pLower.includes('architecture') || pLower.includes('ai') || pLower.includes('tech')) &&
+          techEngineeringKeywords.some((kw) => combinedContent.includes(kw))) {
+        return true;
+      }
+      if ((pLower.includes('sales') || pLower.includes('growth')) &&
+          salesKeywords.some((kw) => combinedContent.includes(kw))) {
+        return true;
+      }
+      if ((pLower.includes('bootstrap') || pLower.includes('startup')) &&
+          bootstrapKeywords.some((kw) => combinedContent.includes(kw))) {
+        return true;
+      }
+
+      const keywords = pLower.split(/[\s&,/]+/).filter((w) => w.length > 2);
+      return keywords.some((kw) => combinedContent.includes(kw));
+    });
+
+    if (matched) {
+      return { passed: true, matchedPillar: matched, reason: 'Matched via pillar keyword fallback heuristic.' };
+    }
+    return { passed: false, reason: 'No matching pillar found during fallback classification.' };
   }
 }
 
@@ -143,7 +180,14 @@ export async function runWeeklyResearchPipeline(userId: string): Promise<number>
   const rawItems = await scrapeHackerNews();
   const validItems: Array<{ item: RawScrapedItem; matchedPillar: string }> = [];
 
-  for (const item of rawItems) {
+  // Pre-filter items to avoid sending 10 back-to-back LLM calls to Gemini
+  const prioritizedItems = rawItems.filter((it) => {
+    const text = `${it.headline} ${it.summary}`.toLowerCase();
+    const isControversial = /politics|scandal|warfare|war|election/i.test(text);
+    return !isControversial;
+  });
+
+  for (const item of prioritizedItems) {
     const filter = await filterAndClassifyWithGemini(item, corePillars);
     if (filter.passed && filter.matchedPillar) {
       validItems.push({ item, matchedPillar: filter.matchedPillar });

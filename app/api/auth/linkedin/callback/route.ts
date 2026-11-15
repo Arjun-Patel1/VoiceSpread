@@ -2,8 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { encryptToken } from '@/lib/crypto';
 
-export const runtime = 'nodejs';
-
 /**
  * LinkedIn OAuth 2.0 Callback Route
  * Exchanges authorization code for access token, encrypts token with AES-256-GCM, and persists to Postgres.
@@ -24,32 +22,15 @@ export async function GET(req: NextRequest) {
   const clientSecret = process.env.LINKEDIN_CLIENT_SECRET || '';
   const redirectUri = process.env.LINKEDIN_REDIRECT_URI || `${appBaseUrl}/api/auth/linkedin/callback`;
 
-  // Detect dummy credentials for safe testing/offline development
-  const isDummy =
-    !clientId ||
-    clientId.startsWith('dummy_') ||
-    !clientSecret ||
-    clientSecret.startsWith('dummy_');
+  // Detect missing/dummy credentials
+  const isConfigured =
+    Boolean(clientId) &&
+    !clientId.startsWith('dummy_') &&
+    Boolean(clientSecret) &&
+    !clientSecret.startsWith('dummy_');
 
-  if (isDummy) {
-    // Generate mock credentials and save to default/first user if available
-    const mockToken = `AQEDAT_example_linkedin_oauth2_access_token_${Date.now()}`;
-    const encryptedToken = encryptToken(mockToken);
-    const mockMemberId = `dummy_member_${Date.now()}`;
-
-    const user = await prisma.user.findFirst();
-    if (user) {
-      await prisma.user.update({
-        where: { id: user.id },
-        data: {
-          linkedinAccessToken: encryptedToken,
-          linkedinMemberId: mockMemberId,
-          linkedinTokenExpiry: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000), // 60 days
-        },
-      });
-    }
-
-    return NextResponse.redirect(`${appBaseUrl}/dashboard?linkedin=connected`);
+  if (!isConfigured) {
+    return NextResponse.redirect(`${appBaseUrl}/dashboard?auth_modal=api_keys_needed&platform=linkedin`);
   }
 
   try {
@@ -98,27 +79,101 @@ export async function GET(req: NextRequest) {
     const encryptedToken = encryptToken(accessToken);
     const expiryDate = new Date(Date.now() + expiresIn * 1000);
 
-    const targetEmail = email || `user_${memberId}@example.com`;
+    // 4. Resolve Active User from state, session cookies, or email
+    let stateUserId: string | undefined;
+    let stateEmail: string | undefined;
+    if (state) {
+      try {
+        const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf8'));
+        stateUserId = decoded.userId;
+        stateEmail = decoded.email;
+      } catch {}
+    }
 
-    await prisma.user.upsert({
-      where: { linkedinMemberId: memberId },
-      update: {
-        linkedinAccessToken: encryptedToken,
-        linkedinTokenExpiry: expiryDate,
-        name: name || undefined,
-        avatarUrl: avatarUrl || undefined,
-      },
-      create: {
-        email: targetEmail,
-        name: name || 'Founder',
-        avatarUrl,
-        linkedinMemberId: memberId,
-        linkedinAccessToken: encryptedToken,
-        linkedinTokenExpiry: expiryDate,
-      },
-    });
+    const sessionUserId = req.cookies.get('voicespread_session_user_id')?.value || req.cookies.get('vokvelo_session_user_id')?.value;
+    const sessionEmail = req.cookies.get('voicespread_session_email')?.value || req.cookies.get('vokvelo_session_email')?.value;
 
-    return NextResponse.redirect(`${appBaseUrl}/dashboard?linkedin=connected`);
+    let user = null;
+    if (stateUserId) {
+      user = await prisma.user.findUnique({ where: { id: stateUserId } });
+    }
+    if (!user && sessionUserId) {
+      user = await prisma.user.findUnique({ where: { id: sessionUserId } });
+    }
+    if (!user && stateEmail) {
+      user = await prisma.user.findUnique({ where: { email: stateEmail } });
+    }
+    if (!user && sessionEmail) {
+      user = await prisma.user.findUnique({ where: { email: sessionEmail } });
+    }
+    if (!user && email) {
+      user = await prisma.user.findUnique({ where: { email } });
+    }
+    if (!user) {
+      user = await prisma.user.findFirst({ orderBy: { updatedAt: 'desc' } });
+    }
+
+    if (user) {
+      // Release memberId from any other existing user record to prevent PostgreSQL Unique constraint collisions
+      await prisma.user.updateMany({
+        where: {
+          linkedinMemberId: memberId,
+          id: { not: user.id },
+        },
+        data: {
+          linkedinMemberId: null,
+          linkedinAccessToken: null,
+          linkedinTokenExpiry: null,
+        },
+      });
+
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          linkedinMemberId: memberId,
+          linkedinAccessToken: encryptedToken,
+          linkedinTokenExpiry: expiryDate,
+          name: name || user.name,
+          avatarUrl: avatarUrl || user.avatarUrl,
+        },
+      });
+    } else {
+      // Also ensure memberId is not already taken if creating
+      await prisma.user.updateMany({
+        where: { linkedinMemberId: memberId },
+        data: {
+          linkedinMemberId: null,
+          linkedinAccessToken: null,
+          linkedinTokenExpiry: null,
+        },
+      });
+
+      user = await prisma.user.create({
+        data: {
+          email: email || `user_${memberId}@example.com`,
+          name: name || 'Founder',
+          avatarUrl,
+          linkedinMemberId: memberId,
+          linkedinAccessToken: encryptedToken,
+          linkedinTokenExpiry: expiryDate,
+        },
+      });
+    }
+
+    const redirectTarget = new URL('/dashboard', appBaseUrl);
+    redirectTarget.searchParams.set('linkedin', 'connected');
+    if (user) {
+      redirectTarget.searchParams.set('userId', user.id);
+      redirectTarget.searchParams.set('email', user.email);
+    }
+    const response = NextResponse.redirect(redirectTarget.toString());
+    if (user) {
+      response.cookies.set('voicespread_session_user_id', user.id, { path: '/', httpOnly: false });
+      response.cookies.set('voicespread_session_email', user.email, { path: '/', httpOnly: false });
+      response.cookies.set('vokvelo_session_user_id', user.id, { path: '/', httpOnly: false });
+      response.cookies.set('vokvelo_session_email', user.email, { path: '/', httpOnly: false });
+    }
+    return response;
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : String(err);
     console.error('LinkedIn OAuth Callback error:', errorMsg);
