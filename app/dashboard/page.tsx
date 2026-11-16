@@ -256,6 +256,7 @@ export default function FounderDashboardPage() {
 
   // 10/10 Tier-1 Polish States
   const [activeCardSlide, setActiveCardSlide] = useState<Record<string, number>>({});
+  const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
   const [activePlatformTab, setActivePlatformTab] = useState<Record<string, 'LINKEDIN' | 'X'>>({});
   const [activeThreadIndex, setActiveThreadIndex] = useState<Record<string, number>>({});
   const [celebratingPostId, setCelebratingPostId] = useState<string | null>(null);
@@ -2887,97 +2888,129 @@ export default function FounderDashboardPage() {
                               </div>
 
                               {/* Visual Satori Preview Thumbnail & 5-Slide Interactive Deck Viewer */}
-                              {post.previewImageUrl && (
-                                <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
-                                  <div className="flex items-center gap-3">
-                                    {/* Slide Visual / Card Display */}
-                                    {((activeCardSlide[post.id] ?? 0) === 0 || !post.carouselSlides?.slides?.[(activeCardSlide[post.id] ?? 0)]) ? (
-                                      <div className="w-16 h-20 rounded-xl overflow-hidden border border-slate-200 bg-white flex-shrink-0 shadow-2xs group-hover:scale-102 transition-transform">
-                                        <img
-                                          src={post.previewImageUrl}
-                                          alt="Slide 1 Cover"
-                                          className="w-full h-full object-cover"
-                                          onError={(e) => {
-                                            // Auto-recover if Supabase cloud link ever 404s
-                                            const localRecover = `/media/posts/${post.userId || userId}/1794539412759_cover.png`;
-                                            if (e.currentTarget.src !== localRecover) {
-                                              e.currentTarget.src = localRecover;
-                                            }
-                                          }}
-                                        />
-                                      </div>
-                                    ) : (
-                                      <div className="w-16 h-20 rounded-xl overflow-hidden border border-slate-700 bg-gradient-to-br from-slate-900 to-slate-800 text-white p-2 flex flex-col justify-between flex-shrink-0 shadow-2xs">
-                                        <span className="text-[7px] font-mono font-bold text-blue-400 uppercase truncate">
-                                          {post.carouselSlides.slides[activeCardSlide[post.id] ?? 0]?.tagline || 'KEY TAKEAWAY'}
-                                        </span>
-                                        <span className="text-[8px] font-black leading-tight line-clamp-3">
-                                          {post.carouselSlides.slides[activeCardSlide[post.id] ?? 0]?.headline}
-                                        </span>
-                                        <span className="text-[7px] text-slate-400 font-mono">
-                                          {(activeCardSlide[post.id] ?? 0) + 1} / {post.carouselSlides.slides?.length || 5}
-                                        </span>
-                                      </div>
-                                    )}
+                              {(post.previewImageUrl || (post.carouselSlides?.slides && post.carouselSlides.slides.length > 0)) && (() => {
+                                const currentSlideIdx = activeCardSlide[post.id] ?? 0;
+                                const slides = post.carouselSlides?.slides || [];
+                                const currentSlide = slides[currentSlideIdx];
+                                const totalSlides = slides.length || 5;
+                                const isCover = currentSlideIdx === 0;
+                                const hasValidRemoteImage = post.previewImageUrl && post.previewImageUrl.startsWith('http') && !brokenImages[post.id];
 
-                                    <div className="flex-1 min-w-0 space-y-1">
-                                      <div className="flex items-center justify-between">
-                                        <span className="font-bold text-xs text-slate-900 truncate block">
-                                          {(activeCardSlide[post.id] ?? 0) === 0
-                                            ? 'Slide 1: AI Background Cover'
-                                            : `Slide ${(activeCardSlide[post.id] ?? 0) + 1}: ${post.carouselSlides?.slides?.[activeCardSlide[post.id] ?? 0]?.headline || 'Key Takeaway'}`}
-                                        </span>
-                                      </div>
-
-                                      <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed font-sans">
-                                        {(activeCardSlide[post.id] ?? 0) === 0
-                                          ? '1080x1350 AI Art Background + Satori Vector Typography attached.'
-                                          : post.carouselSlides?.slides?.[activeCardSlide[post.id] ?? 0]?.bodyText || '5-Slide Carousel Deck ready for LinkedIn.'}
-                                      </p>
-
-                                      {/* Slide Deck Dots & Next/Prev Controls */}
-                                      <div className="flex items-center justify-between pt-1">
-                                        <div className="flex items-center gap-1">
-                                          {[0, 1, 2, 3, 4].map((slideIdx) => (
-                                            <button
-                                              key={slideIdx}
-                                              type="button"
-                                              onClick={() => setActiveCardSlide((prev) => ({ ...prev, [post.id]: slideIdx }))}
-                                              className={`h-1.5 rounded-full transition-all cursor-pointer ${(activeCardSlide[post.id] ?? 0) === slideIdx
-                                                ? 'w-4 bg-blue-600'
-                                                : 'w-1.5 bg-slate-300 hover:bg-slate-400'
-                                                }`}
-                                              title={`Inspect Slide ${slideIdx + 1}`}
+                                return (
+                                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+                                    <div className="flex items-center gap-3">
+                                      {/* Slide Visual / Card Display */}
+                                      {isCover ? (
+                                        <div className="w-16 h-20 rounded-xl overflow-hidden border border-blue-900/40 bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900 text-white p-2 flex flex-col justify-between flex-shrink-0 shadow-2xs relative group-hover:scale-102 transition-transform">
+                                          {hasValidRemoteImage ? (
+                                            <img
+                                              src={post.previewImageUrl}
+                                              alt="Slide 1 Cover"
+                                              className="absolute inset-0 w-full h-full object-cover z-0"
+                                              onError={() => {
+                                                setBrokenImages((prev) => ({ ...prev, [post.id]: true }));
+                                              }}
                                             />
-                                          ))}
+                                          ) : (
+                                            <>
+                                              <div className="flex items-center justify-between text-[7px] font-mono font-bold text-blue-400 uppercase truncate">
+                                                <span>{currentSlide?.tagline || 'NEW RULE'}</span>
+                                                <span className="text-[6px] px-1 py-0.5 rounded bg-blue-500/25 text-blue-300 font-bold">COVER</span>
+                                              </div>
+                                              <span className="text-[8px] font-black leading-tight line-clamp-3 text-white">
+                                                {currentSlide?.headline || post.finalText.split('\n')[0] || 'Executive Brief'}
+                                              </span>
+                                              <span className="text-[7px] text-blue-300/80 font-mono">
+                                                1 / {totalSlides}
+                                              </span>
+                                            </>
+                                          )}
+                                        </div>
+                                      ) : (
+                                        <div className="w-16 h-20 rounded-xl overflow-hidden border border-slate-700 bg-gradient-to-br from-slate-900 to-slate-800 text-white p-2 flex flex-col justify-between flex-shrink-0 shadow-2xs group-hover:scale-102 transition-transform">
+                                          <span className="text-[7px] font-mono font-bold text-blue-400 uppercase truncate">
+                                            {currentSlide?.tagline || 'KEY TAKEAWAY'}
+                                          </span>
+                                          <span className="text-[8px] font-black leading-tight line-clamp-3">
+                                            {currentSlide?.headline || `Takeaway ${currentSlideIdx + 1}`}
+                                          </span>
+                                          <span className="text-[7px] text-slate-400 font-mono">
+                                            {currentSlideIdx + 1} / {totalSlides}
+                                          </span>
+                                        </div>
+                                      )}
+
+                                      <div className="flex-1 min-w-0 space-y-1">
+                                        <div className="flex items-center justify-between">
+                                          <span className="font-bold text-xs text-slate-900 truncate block">
+                                            {isCover
+                                              ? `Slide 1 (Cover): ${currentSlide?.headline || post.finalText.split('\n')[0] || 'Executive Brief'}`
+                                              : `Slide ${currentSlideIdx + 1}: ${currentSlide?.headline || 'Key Takeaway'}`}
+                                          </span>
                                         </div>
 
-                                        <div className="flex items-center gap-1 text-[11px]">
-                                          <button
-                                            type="button"
-                                            disabled={(activeCardSlide[post.id] ?? 0) <= 0}
-                                            onClick={() => setActiveCardSlide((prev) => ({ ...prev, [post.id]: Math.max(0, (prev[post.id] ?? 0) - 1) }))}
-                                            className="px-1.5 py-0.5 rounded text-slate-600 hover:bg-slate-200 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer font-bold"
-                                          >
-                                            ◀
-                                          </button>
-                                          <span className="text-slate-400 font-mono text-[10px]">
-                                            {(activeCardSlide[post.id] ?? 0) + 1} / 5
-                                          </span>
-                                          <button
-                                            type="button"
-                                            disabled={(activeCardSlide[post.id] ?? 0) >= 4}
-                                            onClick={() => setActiveCardSlide((prev) => ({ ...prev, [post.id]: Math.min(4, (prev[post.id] ?? 0) + 1) }))}
-                                            className="px-1.5 py-0.5 rounded text-blue-600 hover:bg-blue-100 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer font-bold"
-                                          >
-                                            ▶
-                                          </button>
+                                        <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed font-sans">
+                                          {currentSlide?.bodyText ||
+                                            (isCover
+                                              ? '1080x1350 Vector Carousel Cover Slide attached.'
+                                              : '5-Slide Carousel Deck ready for LinkedIn.')}
+                                        </p>
+
+                                        {/* Slide Deck Dots & Next/Prev Controls */}
+                                        <div className="flex items-center justify-between pt-1">
+                                          <div className="flex items-center gap-1">
+                                            {Array.from({ length: totalSlides }).map((_, slideIdx) => (
+                                              <button
+                                                key={slideIdx}
+                                                type="button"
+                                                onClick={() => setActiveCardSlide((prev) => ({ ...prev, [post.id]: slideIdx }))}
+                                                className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                                                  currentSlideIdx === slideIdx
+                                                    ? 'w-4 bg-blue-600'
+                                                    : 'w-1.5 bg-slate-300 hover:bg-slate-400'
+                                                }`}
+                                                title={`Inspect Slide ${slideIdx + 1}`}
+                                              />
+                                            ))}
+                                          </div>
+
+                                          <div className="flex items-center gap-1 text-[11px]">
+                                            <button
+                                              type="button"
+                                              disabled={currentSlideIdx <= 0}
+                                              onClick={() =>
+                                                setActiveCardSlide((prev) => ({
+                                                  ...prev,
+                                                  [post.id]: Math.max(0, (prev[post.id] ?? 0) - 1),
+                                                }))
+                                              }
+                                              className="px-1.5 py-0.5 rounded text-slate-600 hover:bg-slate-200 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer font-bold"
+                                            >
+                                              ◀
+                                            </button>
+                                            <span className="text-slate-400 font-mono text-[10px]">
+                                              {currentSlideIdx + 1} / {totalSlides}
+                                            </span>
+                                            <button
+                                              type="button"
+                                              disabled={currentSlideIdx >= totalSlides - 1}
+                                              onClick={() =>
+                                                setActiveCardSlide((prev) => ({
+                                                  ...prev,
+                                                  [post.id]: Math.min(totalSlides - 1, (prev[post.id] ?? 0) + 1),
+                                                }))
+                                              }
+                                              className="px-1.5 py-0.5 rounded text-blue-600 hover:bg-blue-100 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer font-bold"
+                                            >
+                                              ▶
+                                            </button>
+                                          </div>
                                         </div>
                                       </div>
                                     </div>
                                   </div>
-                                </div>
-                              )}
+                                );
+                              })()}
                             </>
                           )}
                         </div>
