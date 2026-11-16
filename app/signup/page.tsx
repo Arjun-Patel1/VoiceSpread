@@ -218,21 +218,27 @@ function SignupContent() {
         body: JSON.stringify({ email }),
       });
       const data = await res.json();
-      if (data.success) {
-        setResendMessage(`✓ Verification email re-sent to ${email}!`);
-        setResendCooldown(60);
-        const timer = setInterval(() => {
-          setResendCooldown((prev) => {
-            if (prev <= 1) {
-              clearInterval(timer);
-              return 0;
-            }
-            return prev - 1;
-          });
-        }, 1000);
+      if (res.ok && data.success) {
+        if (data.alreadyConfirmed) {
+          setResendMessage(`✓ This email (${email}) is already verified! Click "Log In to Workspace" below to access your account.`);
+        } else {
+          setResendMessage(`✓ ${data.message || `Verification email re-sent to ${email}!`}`);
+          setResendCooldown(60);
+          const timer = setInterval(() => {
+            setResendCooldown((prev) => {
+              if (prev <= 1) {
+                clearInterval(timer);
+                return 0;
+              }
+              return prev - 1;
+            });
+          }, 1000);
+        }
+      } else {
+        setResendMessage(`⚠️ ${data?.error || 'Failed to re-send verification email.'}`);
       }
     } catch {
-      setResendMessage('Failed to re-send email.');
+      setResendMessage('⚠️ Network error while requesting email resend.');
     }
   }
 

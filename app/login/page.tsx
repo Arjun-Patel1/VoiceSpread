@@ -18,6 +18,8 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState<string | null>(null);
+  const [resendCooldown, setResendCooldown] = useState(0);
 
   // Handle URL notice parameters or redirect if active verified session
   useEffect(() => {
@@ -38,12 +40,54 @@ export default function LoginPage() {
         setInfoMessage('✓ Password updated successfully! Please log in with your new password.');
         return;
       }
+      if (url.searchParams.get('verified') === 'true') {
+        setInfoMessage('✓ Email confirmed! You can now log in with your credentials.');
+        return;
+      }
+      if (url.searchParams.get('error')) {
+        setErrorMessage(decodeURIComponent(url.searchParams.get('error')!));
+        return;
+      }
     }
     const session = getClientSession();
     if (session?.userId && session?.email) {
       router.replace('/dashboard');
     }
   }, [router]);
+
+  async function handleResendVerification() {
+    if (!unconfirmedEmail || resendCooldown > 0) return;
+    try {
+      const res = await fetch('/api/auth/resend-confirmation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: unconfirmedEmail }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        if (data.alreadyConfirmed) {
+          setErrorMessage(null);
+          setInfoMessage('✓ This email is already verified! If you forgot your password, please click "Forgot password?" below to reset it.');
+        } else {
+          setInfoMessage(`✓ Verification email sent to ${unconfirmedEmail}. Please check your Gmail inbox and spam folder.`);
+          setResendCooldown(60);
+          const timer = setInterval(() => {
+            setResendCooldown((prev) => {
+              if (prev <= 1) {
+                clearInterval(timer);
+                return 0;
+              }
+              return prev - 1;
+            });
+          }, 1000);
+        }
+      } else {
+        setErrorMessage(data?.error || 'Failed to resend confirmation email.');
+      }
+    } catch {
+      setErrorMessage('Network error while requesting verification email.');
+    }
+  }
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -75,10 +119,14 @@ export default function LoginPage() {
       const data = await res.json();
 
       if (res.ok && data.success && data.user) {
+        setUnconfirmedEmail(null);
         // Persist session identity in localStorage & 365-day cookies for seamless continuity
         saveClientSession(data.user);
         router.push('/dashboard');
       } else {
+        if (data?.needsEmailConfirmation) {
+          setUnconfirmedEmail(data.email || emailOrUsername.trim());
+        }
         const rawErr = data?.error;
         let displayError = 'Invalid credentials. Please verify your email and password, or create an account.';
         if (rawErr && typeof rawErr === 'string') {
@@ -144,11 +192,25 @@ export default function LoginPage() {
           )}
 
           {errorMessage && (
-            <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 text-xs font-medium space-y-1 animate-shake">
+            <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-800 text-xs font-medium space-y-2 animate-shake">
               <div className="font-bold flex items-center gap-1.5">
                 <span>⚠️</span> Authentication Notice
               </div>
               <div>{errorMessage}</div>
+              {unconfirmedEmail && (
+                <div className="pt-1">
+                  <button
+                    type="button"
+                    onClick={handleResendVerification}
+                    disabled={resendCooldown > 0}
+                    className="w-full py-2 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-bold text-xs transition cursor-pointer shadow-xs"
+                  >
+                    {resendCooldown > 0
+                      ? `Resend Link in ${resendCooldown}s`
+                      : `Resend Verification Email to ${unconfirmedEmail}`}
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
