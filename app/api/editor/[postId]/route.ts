@@ -146,6 +146,9 @@ export async function PATCH(
       ? parseTweetWeightedLength(xRootTweet).weightedLength
       : undefined;
 
+    // Normalize any legacy 'SCHEDULED' status to valid Prisma enum 'APPROVED' with scheduledAt
+    const normalizedStatus = status === 'SCHEDULED' ? 'APPROVED' : status;
+
     const updated = await prisma.post.update({
       where: { id: postId },
       data: {
@@ -154,7 +157,7 @@ export async function PATCH(
         ...(selectedArchetype !== undefined ? { selectedArchetype } : {}),
         ...(carouselSlides !== undefined ? { carouselSlides } : {}),
         ...(scheduledAt !== undefined ? { scheduledAt: scheduledAt ? new Date(scheduledAt) : null } : {}),
-        ...(status !== undefined ? { status } : {}),
+        ...(status !== undefined ? { status: normalizedStatus } : {}),
         ...(targetPlatform !== undefined ? { targetPlatform } : {}),
         ...(linkedinTargetType !== undefined ? { linkedinTargetType } : {}),
         ...(targetPersona !== undefined ? { targetPersona } : {}),

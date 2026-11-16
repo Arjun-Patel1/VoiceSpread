@@ -260,6 +260,9 @@ export default function FounderDashboardPage() {
   const [activePlatformTab, setActivePlatformTab] = useState<Record<string, 'LINKEDIN' | 'X'>>({});
   const [activeThreadIndex, setActiveThreadIndex] = useState<Record<string, number>>({});
   const [celebratingPostId, setCelebratingPostId] = useState<string | null>(null);
+  const [viewingPdfPost, setViewingPdfPost] = useState<PostItem | null>(null);
+  const [postTiming, setPostTiming] = useState<Record<string, { mode: 'NOW' | 'EXACT'; windowId?: string; scheduledTime?: string; label?: string }>>({});
+  const [showCustomTimeInput, setShowCustomTimeInput] = useState<Record<string, boolean>>({});
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [commandPaletteQuery, setCommandPaletteQuery] = useState('');
   const [commandPaletteSelectedIndex, setCommandPaletteSelectedIndex] = useState(0);
@@ -596,19 +599,115 @@ export default function FounderDashboardPage() {
 
   }
 
-  // 1-Tap Post Approval Action
+  // Smart Algorithmic Scheduling & Destination Helpers
+  function getNextOptimalWindowTime(hours: number, minutes: number): string {
+    const d = new Date();
+    d.setHours(hours, minutes, 0, 0);
+    if (d.getTime() <= Date.now() + 5 * 60 * 1000) {
+      d.setDate(d.getDate() + 1);
+    }
+    return d.toISOString();
+  }
+
+  function handleSetPostTimingPreset(postId: string, preset: 'NOW' | 'PEAK_DWELL' | 'COMMUTE' | 'LUNCH' | 'EVENING') {
+    if (preset === 'NOW') {
+      setPostTiming((prev) => ({
+        ...prev,
+        [postId]: { mode: 'NOW', windowId: 'NOW', label: 'Immediate Drop' },
+      }));
+      setShowCustomTimeInput((prev) => ({ ...prev, [postId]: false }));
+      return;
+    }
+
+    const configs = {
+      PEAK_DWELL: { h: 9, m: 45, label: 'Peak Dwell (09:45 AM)' },
+      COMMUTE: { h: 8, m: 30, label: 'Commute (08:30 AM)' },
+      LUNCH: { h: 12, m: 45, label: 'Lunch (12:45 PM)' },
+      EVENING: { h: 18, m: 0, label: 'Evening (06:00 PM)' },
+    };
+
+    const target = configs[preset];
+    const timeIso = getNextOptimalWindowTime(target.h, target.m);
+    setPostTiming((prev) => ({
+      ...prev,
+      [postId]: {
+        mode: 'EXACT',
+        windowId: preset,
+        scheduledTime: timeIso,
+        label: target.label,
+      },
+    }));
+    setShowCustomTimeInput((prev) => ({ ...prev, [postId]: false }));
+  }
+
+  function handleSetCustomTiming(postId: string, datetimeValue: string) {
+    if (!datetimeValue) return;
+    const d = new Date(datetimeValue);
+    setPostTiming((prev) => ({
+      ...prev,
+      [postId]: {
+        mode: 'EXACT',
+        windowId: 'CUSTOM',
+        scheduledTime: d.toISOString(),
+        label: `Custom: ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+      },
+    }));
+  }
+
+  function isOffPeakTime(timeIso?: string): boolean {
+    if (!timeIso) return false;
+    const d = new Date(timeIso);
+    const hour = d.getHours();
+    return hour >= 23 || hour < 6;
+  }
+
+  async function handleUpdatePostDestination(
+    postId: string,
+    targetPlatform: 'LINKEDIN' | 'X_TWITTER' | 'BOTH',
+    linkedinTargetType: 'PERSONAL' | 'ORGANIZATION' | 'BOTH'
+  ) {
+    setPostsQueue((prev) =>
+      prev.map((p) =>
+        p.id === postId ? { ...p, targetPlatform, linkedinTargetType } : p
+      )
+    );
+    try {
+      await fetch(`/api/editor/${postId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ targetPlatform, linkedinTargetType }),
+      });
+    } catch {
+      // Background sync
+    }
+  }
+
+  // 1-Tap Post Approval Action (Immediate or Scheduled)
   async function handleApprovePost(postId: string, postItem?: PostItem) {
     try {
-      const targetDest = postItem?.linkedinTargetType === 'ORGANIZATION'
-        ? 'LINKEDIN_COMPANY'
-        : postItem?.linkedinTargetType === 'BOTH'
-          ? 'BOTH'
-          : 'LINKEDIN_PERSONAL';
+      let targetDest = 'LINKEDIN_PERSONAL';
+      if (postItem?.targetPlatform === 'X_TWITTER') {
+        targetDest = 'X_TWITTER';
+      } else if (postItem?.targetPlatform === 'BOTH') {
+        targetDest = 'BOTH';
+      } else if (postItem?.linkedinTargetType === 'ORGANIZATION') {
+        targetDest = 'LINKEDIN_COMPANY';
+      } else if (postItem?.linkedinTargetType === 'BOTH') {
+        targetDest = 'BOTH';
+      }
+
+      const timing = postTiming[postId]?.mode === 'EXACT' && postTiming[postId]?.scheduledTime
+        ? { scheduleMode: 'EXACT' as const, scheduledTime: postTiming[postId].scheduledTime }
+        : { scheduleMode: 'NOW' as const, scheduledTime: undefined };
 
       const res = await fetch(`/api/posts/${postId}/approve`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ destination: targetDest }),
+        body: JSON.stringify({
+          destination: targetDest,
+          scheduleMode: timing.scheduleMode,
+          scheduledTime: timing.scheduledTime,
+        }),
       });
       const data = await res.json();
       if (data.success) {
@@ -617,17 +716,20 @@ export default function FounderDashboardPage() {
         setTimeout(() => setCelebratingPostId(null), 3500);
 
         const isOrg = postItem?.linkedinTargetType === 'ORGANIZATION' || Boolean(data.results?.linkedin?.orgPostUrn);
-        const isBoth = postItem?.linkedinTargetType === 'BOTH' || Boolean(data.results?.linkedin?.postUrn && data.results?.linkedin?.orgPostUrn);
+        const isBoth = postItem?.targetPlatform === 'BOTH' || postItem?.linkedinTargetType === 'BOTH';
+        const isX = postItem?.targetPlatform === 'X_TWITTER';
         const destLabel = isBoth
-          ? 'Personal Profile & Company Page'
-          : isOrg
-            ? 'LinkedIn Company Page'
-            : 'Personal Profile';
+          ? 'Personal Profile, Company Page & 𝕏'
+          : isX
+            ? '𝕏 (Twitter)'
+            : isOrg
+              ? 'LinkedIn Company Page'
+              : 'Personal Profile';
 
         setActionMessage({
           text: data.published
             ? `🚀 Post published to ${destLabel} successfully!`
-            : '✓ Post approved & scheduled for the next publishing slot.',
+            : `✓ Post approved & scheduled for ${data.post?.scheduledAt ? new Date(data.post.scheduledAt).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'target window'}!`,
           type: 'success',
         });
         loadDashboardData();
@@ -762,33 +864,43 @@ export default function FounderDashboardPage() {
 
   // Quick Schedule Drop into Open Calendar Slot
   async function handleQuickScheduleDrop(targetDate: Date) {
-    const unallocated = postsQueue.find((p) => p.status === 'PENDING_APPROVAL');
+    const unallocated = postsQueue.find((p) => p.status === 'PENDING_APPROVAL' || p.status === 'DRAFT');
     if (!unallocated) {
-      alert('Your Review Queue is empty! Generate a post in the Quick Studio first.');
+      setActionMessage({
+        text: 'Your Review Queue is empty! Generate a post in the Quick Studio first.',
+        type: 'error',
+      });
       return;
     }
 
     const schedDate = new Date(targetDate);
-    schedDate.setHours(9, 30, 0, 0);
+    // Enforce Peak B2B Window: 09:45 AM
+    schedDate.setHours(9, 45, 0, 0);
 
     try {
       const res = await fetch(`/api/editor/${unallocated.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          status: 'SCHEDULED',
+          status: 'APPROVED',
           scheduledAt: schedDate.toISOString(),
         }),
       });
-      if (!res.ok) throw new Error('Failed to schedule draft');
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || 'Failed to schedule draft');
+      }
 
       setActionMessage({
-        text: `✓ Scheduled draft for ${targetDate.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })} at 09:30 AM!`,
+        text: `✓ Scheduled draft for ${targetDate.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })} at 09:45 AM (Peak B2B Dwell)!`,
         type: 'success',
       });
       loadDashboardData();
     } catch (err: any) {
-      alert(err?.message || 'Error scheduling drop');
+      setActionMessage({
+        text: `⚠️ Could not schedule draft: ${err?.message || 'Error scheduling drop'}`,
+        type: 'error',
+      });
     }
   }
 
@@ -2722,28 +2834,66 @@ export default function FounderDashboardPage() {
                                 </span>
                               )}
 
-                              {/* Target Destination & Dynamic Persona Badge */}
-                              {post.targetPlatform === 'X_TWITTER' ? (
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-900 text-white border border-slate-700 shadow-2xs flex items-center gap-1">
-                                  <span>𝕏</span>
-                                  <span>𝕏 Platform</span>
-                                </span>
-                              ) : post.linkedinTargetType === 'ORGANIZATION' ? (
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-2xs flex items-center gap-1">
+                              {/* Clear Interactive Destination Selector */}
+                              <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/80 text-[10px] font-bold">
+                                <span className="text-[9px] uppercase font-mono text-slate-500 px-1.5 py-0.5">Target:</span>
+                                
+                                <button
+                                  type="button"
+                                  onClick={() => handleUpdatePostDestination(post.id, 'LINKEDIN', 'PERSONAL')}
+                                  className={`px-2 py-0.5 rounded-lg transition cursor-pointer flex items-center gap-1 ${
+                                    (post.targetPlatform === 'LINKEDIN' && (post.linkedinTargetType === 'PERSONAL' || !post.linkedinTargetType))
+                                      ? 'bg-blue-600 text-white shadow-2xs font-extrabold'
+                                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
+                                  }`}
+                                  title="Publish to Personal LinkedIn Profile"
+                                >
+                                  <span>👤</span>
+                                  <span>Personal ({userName ? userName.split(' ')[0] : 'Profile'})</span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleUpdatePostDestination(post.id, 'LINKEDIN', 'ORGANIZATION')}
+                                  className={`px-2 py-0.5 rounded-lg transition cursor-pointer flex items-center gap-1 ${
+                                    (post.targetPlatform === 'LINKEDIN' && post.linkedinTargetType === 'ORGANIZATION')
+                                      ? 'bg-indigo-600 text-white shadow-2xs font-extrabold'
+                                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
+                                  }`}
+                                  title="Publish to Company LinkedIn Page"
+                                >
                                   <span>🏢</span>
-                                  <span>Company · {companyName ? companyName.slice(0, 15) : 'Company'}</span>
-                                </span>
-                              ) : post.linkedinTargetType === 'BOTH' || post.targetPlatform === 'BOTH' ? (
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/80 shadow-2xs flex items-center gap-1">
-                                  <span>⚡</span>
-                                  <span>Omnichannel</span>
-                                </span>
-                              ) : (
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200/80 shadow-2xs flex items-center gap-1">
-                                  <span>🧑‍💼</span>
-                                  <span>Personal · {userName ? userName.split(' ')[0] : 'Profile'}</span>
-                                </span>
-                              )}
+                                  <span>Company ({companyName ? companyName.slice(0, 12) : 'Company'})</span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleUpdatePostDestination(post.id, 'X_TWITTER', 'PERSONAL')}
+                                  className={`px-2 py-0.5 rounded-lg transition cursor-pointer flex items-center gap-1 ${
+                                    post.targetPlatform === 'X_TWITTER'
+                                      ? 'bg-slate-900 text-white shadow-2xs font-extrabold'
+                                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
+                                  }`}
+                                  title="Publish to 𝕏 (Twitter) account"
+                                >
+                                  <span>𝕏</span>
+                                  <span>𝕏 Twitter</span>
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() => handleUpdatePostDestination(post.id, 'BOTH', 'BOTH')}
+                                  className={`px-2 py-0.5 rounded-lg transition cursor-pointer flex items-center gap-1 ${
+                                    post.targetPlatform === 'BOTH'
+                                      ? 'bg-amber-600 text-white shadow-2xs font-extrabold'
+                                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
+                                  }`}
+                                  title="Omnichannel: Publish to both LinkedIn and 𝕏 simultaneously"
+                                >
+                                  <span>🌐</span>
+                                  <span>Both</span>
+                                </button>
+                              </div>
 
                               {/* Interactive Platform Selector Pill */}
                               {(post.targetPlatform === 'BOTH' || post.xRootTweet) ? (
@@ -3119,10 +3269,129 @@ export default function FounderDashboardPage() {
                           </div>
                         )}
 
+                        {/* Drop Timing & Anti-Dead-Hours Engine */}
+                        <div className="pt-3 border-t border-slate-100 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+                              <span>⏰</span>
+                              <span>Drop Timing:</span>
+                              <span className="font-mono text-blue-600 font-semibold">
+                                {postTiming[post.id]?.label || 'Immediate Drop'}
+                              </span>
+                            </span>
+                            <span className="text-[10px] text-slate-400 font-mono">
+                              B2B Peak Windows
+                            </span>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                            <button
+                              type="button"
+                              onClick={() => handleSetPostTimingPreset(post.id, 'NOW')}
+                              className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
+                                (postTiming[post.id]?.mode ?? 'NOW') === 'NOW'
+                                  ? 'bg-blue-600 text-white shadow-2xs'
+                                  : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                              }`}
+                            >
+                              ⚡ Immediate
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleSetPostTimingPreset(post.id, 'PEAK_DWELL')}
+                              className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
+                                postTiming[post.id]?.windowId === 'PEAK_DWELL'
+                                  ? 'bg-blue-600 text-white shadow-2xs'
+                                  : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                              }`}
+                              title="Prime desktop dwell time when tech leaders review feeds (09:45 AM)"
+                            >
+                              ⭐ Peak Dwell (09:45 AM)
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleSetPostTimingPreset(post.id, 'COMMUTE')}
+                              className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
+                                postTiming[post.id]?.windowId === 'COMMUTE'
+                                  ? 'bg-blue-600 text-white shadow-2xs'
+                                  : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                              }`}
+                              title="High mobile open rate during morning transit (08:30 AM)"
+                            >
+                              🌅 Commute (08:30 AM)
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleSetPostTimingPreset(post.id, 'LUNCH')}
+                              className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
+                                postTiming[post.id]?.windowId === 'LUNCH'
+                                  ? 'bg-blue-600 text-white shadow-2xs'
+                                  : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                              }`}
+                              title="High informal scrolling during lunch break (12:45 PM)"
+                            >
+                              🥪 Lunch (12:45 PM)
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleSetPostTimingPreset(post.id, 'EVENING')}
+                              className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
+                                postTiming[post.id]?.windowId === 'EVENING'
+                                  ? 'bg-blue-600 text-white shadow-2xs'
+                                  : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                              }`}
+                              title="Engineers scanning discussions after sprint reviews (06:00 PM)"
+                            >
+                              🌆 Evening (06:00 PM)
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => setShowCustomTimeInput((prev) => ({ ...prev, [post.id]: !prev[post.id] }))}
+                              className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
+                                postTiming[post.id]?.windowId === 'CUSTOM'
+                                  ? 'bg-blue-600 text-white shadow-2xs'
+                                  : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                              }`}
+                            >
+                              📅 Custom Time...
+                            </button>
+                          </div>
+
+                          {/* Custom DateTime Picker with Anti-Dead-Hours validation */}
+                          {showCustomTimeInput[post.id] && (
+                            <div className="pt-2 flex flex-wrap items-center gap-2 bg-white p-2.5 rounded-xl border border-slate-200">
+                              <label className="text-[11px] font-bold text-slate-600">Select Date &amp; Time:</label>
+                              <input
+                                type="datetime-local"
+                                onChange={(e) => handleSetCustomTiming(post.id, e.target.value)}
+                                className="px-2.5 py-1 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-900 font-mono focus:bg-white focus:outline-hidden"
+                              />
+                              {isOffPeakTime(postTiming[post.id]?.scheduledTime) && (
+                                <div className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1 flex items-center gap-1.5 font-medium">
+                                  <span>⚠️</span>
+                                  <span>Off-peak night hours: algorithm reach drops by ~70%.</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSetPostTimingPreset(post.id, 'PEAK_DWELL')}
+                                    className="underline font-bold text-amber-900 hover:text-black cursor-pointer ml-1"
+                                  >
+                                    Snap to Peak (09:45 AM)
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+
                         {/* Card Action Controls (100% visible, beautifully balanced) */}
                         <div className="flex items-center justify-between gap-2 pt-3.5 border-t border-slate-100 flex-wrap sm:flex-nowrap">
                           {/* Secondary Utilities */}
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-1.5 flex-wrap">
                             <Link
                               href={`/editor/${post.id}`}
                               className="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 hover:text-slate-900 transition shadow-2xs"
@@ -3130,6 +3399,15 @@ export default function FounderDashboardPage() {
                             >
                               ✏️ Studio
                             </Link>
+
+                            <button
+                              type="button"
+                              onClick={() => setViewingPdfPost(post)}
+                              className="px-3 py-1.5 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 transition flex items-center gap-1 cursor-pointer shadow-2xs"
+                              title="View full 1080x1350 multi-page PDF document"
+                            >
+                              <span>📄 View PDF</span>
+                            </button>
 
                             <button
                               type="button"
@@ -3181,10 +3459,14 @@ export default function FounderDashboardPage() {
                             <button
                               type="button"
                               onClick={() => handleApprovePost(post.id, post)}
-                              className="px-4 py-1.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 shadow-sm hover:shadow transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap active:scale-[0.98]"
-                              title="Approve and publish/schedule this post immediately"
+                              className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 shadow-sm hover:shadow transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap active:scale-[0.98]"
+                              title="Approve and execute drop"
                             >
-                              <span>✅ 1-Tap Approve</span>
+                              <span>
+                                {(postTiming[post.id]?.mode ?? 'NOW') === 'NOW'
+                                  ? '🚀 1-Tap Publish Now'
+                                  : '📅 Schedule Drop →'}
+                              </span>
                             </button>
                           </div>
                         </div>
@@ -6522,6 +6804,167 @@ export default function FounderDashboardPage() {
                 <span>{isDeletingAccount ? 'Deleting Account...' : 'Permanently Delete My Account'}</span>
                 <span>→</span>
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 📄 High-Status In-Page 1080x1350 PDF Carousel Viewer & Document Inspector Modal */}
+      {viewingPdfPost && (
+        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto animate-in fade-in duration-200">
+          <div className="bg-slate-900 border border-slate-700/80 rounded-3xl max-w-5xl w-full text-white shadow-2xl overflow-hidden my-auto flex flex-col max-h-[92vh]">
+            {/* Header */}
+            <div className="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between gap-3 bg-slate-950/60">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-xl flex-shrink-0">
+                  📄
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">
+                      1080×1350 Vector PDF
+                    </span>
+                    <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                      5-Slide High-Dwell Deck
+                    </span>
+                    <span className="text-xs text-slate-400 font-mono">
+                      Target: {viewingPdfPost.targetPlatform === 'BOTH' ? 'LinkedIn + 𝕏' : viewingPdfPost.targetPlatform === 'X_TWITTER' ? '𝕏 Twitter' : viewingPdfPost.linkedinTargetType === 'ORGANIZATION' ? 'Company Page' : 'Personal Profile'}
+                    </span>
+                  </div>
+                  <h3 className="font-extrabold text-sm sm:text-base text-white truncate mt-1">
+                    {viewingPdfPost.finalText ? viewingPdfPost.finalText.split('\n')[0] : 'VoiceSpread Carousel Deck'}
+                  </h3>
+                </div>
+              </div>
+
+              {/* Utility actions */}
+              <div className="flex items-center gap-2 flex-shrink-0">
+                <a
+                  href={`/api/posts/${viewingPdfPost.id}/pdf`}
+                  download={`VoiceSpread-Carousel-${viewingPdfPost.id}.pdf`}
+                  className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-md shadow-blue-600/25 transition cursor-pointer"
+                  title="Download binary PDF for direct LinkedIn document posting"
+                >
+                  <span>⬇️ Download PDF</span>
+                </a>
+
+                <a
+                  href={`/api/posts/${viewingPdfPost.id}/pdf`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs flex items-center gap-1 border border-slate-700 transition"
+                  title="Open PDF directly in a new browser tab"
+                >
+                  <span>↗ Open Tab</span>
+                </a>
+
+                <button
+                  type="button"
+                  onClick={() => setViewingPdfPost(null)}
+                  className="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center font-bold text-sm transition cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-4 sm:p-6 overflow-y-auto space-y-6">
+              {/* PDF Vector Stream Iframe */}
+              <div className="bg-black rounded-2xl border border-slate-800 p-2 overflow-hidden shadow-2xl flex flex-col items-center">
+                <div className="w-full flex items-center justify-between px-3 py-2 text-xs text-slate-400 border-b border-slate-800/80">
+                  <span className="font-mono text-[11px] flex items-center gap-1.5 text-emerald-400 font-semibold">
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    Live Embedded PDF Stream • 1080×1350 Aspect Ratio
+                  </span>
+                  <span className="text-[11px] font-mono text-slate-400">
+                    Scroll inside to navigate all 5 vector pages
+                  </span>
+                </div>
+                <iframe
+                  src={`/api/posts/${viewingPdfPost.id}/pdf#toolbar=1&navpanes=0`}
+                  className="w-full h-[540px] sm:h-[620px] rounded-xl border border-slate-800 bg-black mt-2"
+                  title="In-Page PDF Carousel Viewer"
+                />
+              </div>
+
+              {/* 5-Slide Storyboard Breakdown */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 font-mono">
+                    Slide-by-Slide Copy Breakdown
+                  </h4>
+                  <span className="text-[11px] font-mono text-slate-500">
+                    {(viewingPdfPost.carouselSlides?.slides || []).length || 5} slides total
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
+                  {(
+                    (viewingPdfPost.carouselSlides?.slides && viewingPdfPost.carouselSlides.slides.length > 0)
+                      ? viewingPdfPost.carouselSlides.slides
+                      : [
+                          { slideNumber: 1, tagline: 'THE HOOK', headline: viewingPdfPost.finalText?.split('\n')[0] || 'Hook Cover', bodyText: viewingPdfPost.finalText?.slice(0, 140) || '' },
+                          { slideNumber: 2, tagline: 'CONTEXT', headline: 'The System Failure', bodyText: 'Why legacy approaches silently destroy founder leverage.' },
+                          { slideNumber: 3, tagline: 'INSIGHT', headline: 'The Asymmetric Shift', bodyText: 'How high-status category architects capture narrative distribution.' },
+                          { slideNumber: 4, tagline: 'TACTICS', headline: 'Execution Protocol', bodyText: 'Three operational guardrails to enforce across your team.' },
+                          { slideNumber: 5, tagline: 'CALL TO ACTION', headline: 'Immediate Next Step', bodyText: 'Follow for raw architectural post-mortems and frameworks.' },
+                        ]
+                  ).map((slide: any, sIdx: number) => (
+                    <div
+                      key={sIdx}
+                      className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2 flex flex-col justify-between"
+                    >
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-[10px] font-mono">
+                          <span className="text-blue-400 font-bold">{slide.tagline || `SLIDE ${sIdx + 1}`}</span>
+                          <span className="text-slate-500 font-semibold">{sIdx + 1} / 5</span>
+                        </div>
+                        <h5 className="font-bold text-xs text-white line-clamp-2 leading-snug">
+                          {slide.headline || `Slide ${sIdx + 1}`}
+                        </h5>
+                        <p className="text-[11px] text-slate-400 line-clamp-3 leading-relaxed">
+                          {slide.bodyText || ''}
+                        </p>
+                      </div>
+
+                      <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-[9px] font-mono text-slate-500">
+                        <span>{sIdx === 0 ? 'Cover Slide' : sIdx === 4 ? 'CTA Slide' : 'Body Slide'}</span>
+                        <span>1080×1350</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Footer Bar */}
+            <div className="p-4 sm:p-5 border-t border-slate-800 bg-slate-950/80 flex items-center justify-between gap-3 flex-wrap">
+              <div className="text-xs text-slate-400 font-mono">
+                Post ID: <span className="text-slate-300">{viewingPdfPost.id.slice(0, 8)}...</span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Link
+                  href={`/editor/${viewingPdfPost.id}`}
+                  onClick={() => setViewingPdfPost(null)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-300 bg-slate-800 hover:bg-slate-700 transition"
+                >
+                  ✏️ Edit in Studio
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const postToApprove = viewingPdfPost;
+                    setViewingPdfPost(null);
+                    handleApprovePost(postToApprove.id, postToApprove);
+                  }}
+                  className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 shadow-md shadow-emerald-600/20 transition cursor-pointer flex items-center gap-1.5"
+                >
+                  <span>🚀 1-Tap Publish Now</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
