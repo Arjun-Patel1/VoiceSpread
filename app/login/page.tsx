@@ -33,6 +33,11 @@ export default function LoginPage() {
         setInfoMessage('✓ You have been signed out successfully. Enter your credentials to sign in.');
         return;
       }
+      if (url.searchParams.get('reset') === 'success') {
+        clearClientSession();
+        setInfoMessage('✓ Password updated successfully! Please log in with your new password.');
+        return;
+      }
     }
     const session = getClientSession();
     if (session?.userId && session?.email) {
@@ -167,13 +172,22 @@ export default function LoginPage() {
                 <label className="block text-xs font-bold text-slate-700">
                   Password
                 </label>
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
-                >
-                  {showPassword ? 'Hide' : 'Show'}
-                </button>
+                <div className="flex items-center gap-2">
+                  <Link
+                    href="/forgot-password"
+                    className="text-[11px] font-semibold text-slate-500 hover:text-blue-600 transition"
+                  >
+                    Forgot password?
+                  </Link>
+                  <span className="text-slate-300 text-[10px]">&bull;</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
+                  >
+                    {showPassword ? 'Hide' : 'Show'}
+                  </button>
+                </div>
               </div>
               <input
                 type={showPassword ? 'text' : 'password'}
