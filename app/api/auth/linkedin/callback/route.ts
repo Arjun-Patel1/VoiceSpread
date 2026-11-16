@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { encryptToken } from '@/lib/crypto';
+import { getAppBaseUrl } from '@/lib/app-url';
 
 /**
  * LinkedIn OAuth 2.0 Callback Route
@@ -12,7 +13,7 @@ export async function GET(req: NextRequest) {
   const state = searchParams.get('state'); // Contains userId or session state
   const error = searchParams.get('error');
 
-  const appBaseUrl = process.env.APP_BASE_URL || 'http://localhost:3000';
+  const appBaseUrl = getAppBaseUrl(req);
 
   if (error || !code) {
     return NextResponse.redirect(`${appBaseUrl}/onboarding?error=${encodeURIComponent(error || 'missing_code')}`);

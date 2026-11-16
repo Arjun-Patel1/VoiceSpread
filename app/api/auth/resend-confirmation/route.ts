@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseClient } from '@/lib/storage';
+import { getAppBaseUrl } from '@/lib/app-url';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +16,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Valid email required' }, { status: 400 });
     }
 
-    const appBaseUrl = process.env.APP_BASE_URL || 'http://localhost:3000';
+    const appBaseUrl = getAppBaseUrl(req);
     const supabase = getSupabaseClient();
 
     try {

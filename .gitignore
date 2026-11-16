@@ -44,10 +44,10 @@ yarn-error.log*
 next-env.d.ts
 
 # local test data, media, and benchmark runs
-local_test_data/
-screenshots/
-public/generated-tests/
-public/screenshots/
+/local_test_data/
+/screenshots/
+/public/generated-tests/
+/public/screenshots/phone_bezel_inspect.png
 public/media/
 scratch/
 test_audio/
@@ -57,6 +57,9 @@ test_audio/
 !public/icon.png
 !public/apple-icon.png
 !public/logo.png
+!public/screenshots/dashboard-preview.png
+!public/screenshots/telegram-approval-card.jpg
+!public/screenshots/telegram-pdf-carousel.jpg
 !public/bot-companion-clean.png
 !public/bot-companion.png
 !public/bot-eye-sprite.png

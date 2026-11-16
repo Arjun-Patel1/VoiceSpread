@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { encryptToken } from '@/lib/crypto';
+import { getAppBaseUrl } from '@/lib/app-url';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +11,7 @@ export const dynamic = 'force-dynamic';
  * If API credentials are not yet configured in .env, prompts the user to add them.
  */
 export async function GET(req: NextRequest) {
-  const appBaseUrl = process.env.APP_BASE_URL || 'http://localhost:3000';
+  const appBaseUrl = getAppBaseUrl(req);
   const clientId = process.env.LINKEDIN_CLIENT_ID || '';
   const clientSecret = process.env.LINKEDIN_CLIENT_SECRET || '';
   const redirectUri = process.env.LINKEDIN_REDIRECT_URI || `${appBaseUrl}/api/auth/linkedin/callback`;

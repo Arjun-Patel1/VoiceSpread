@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma, sanitizeDbError } from '@/lib/prisma';
+import { getAppBaseUrl } from '@/lib/app-url';
 
 declare const __non_webpack_require__: any;
 
@@ -27,7 +28,7 @@ export async function POST(req: NextRequest) {
     }
 
     const stripeKey = process.env.STRIPE_SECRET_KEY;
-    const appBaseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+    const appBaseUrl = getAppBaseUrl(req);
 
     if (stripeKey && !stripeKey.includes('placeholder')) {
       try {

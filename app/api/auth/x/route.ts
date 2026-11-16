@@ -2,12 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { generatePKCEPair } from '@/lib/x-auth';
+import { getAppBaseUrl } from '@/lib/app-url';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
   try {
-    const appBaseUrl = process.env.APP_BASE_URL || 'http://localhost:3000';
+    const appBaseUrl = getAppBaseUrl(req);
     const clientId = process.env.X_CLIENT_ID || '';
 
     const url = new URL(req.url);

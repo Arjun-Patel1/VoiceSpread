@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma, sanitizeDbError } from '@/lib/prisma';
 import { TIER_LIMITS, SubscriptionTier } from '@/lib/quota';
+import { getAppBaseUrl } from '@/lib/app-url';
 
 declare const __non_webpack_require__: any;
 
@@ -31,7 +32,7 @@ export async function POST(req: NextRequest) {
     const normalizedTier = (tier.toUpperCase() || 'PRO') as SubscriptionTier;
     const tierConfig = TIER_LIMITS[normalizedTier] || TIER_LIMITS.PRO;
     const stripeKey = process.env.STRIPE_SECRET_KEY;
-    const appBaseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+    const appBaseUrl = getAppBaseUrl(req);
 
     // 1. If real Stripe API key is provided, execute Stripe Checkout Session
     if (stripeKey && !stripeKey.includes('placeholder')) {
