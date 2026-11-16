@@ -2320,7 +2320,7 @@ export default function FounderDashboardPage() {
                     }`}
                 >
                   <span>𝕏</span>
-                  <span>𝕏 Only</span>
+                  <span>Only</span>
                 </button>
                 <button
                   type="button"
@@ -2650,7 +2650,7 @@ export default function FounderDashboardPage() {
                       >
                         <option value="BOTH">🌐 Both LinkedIn + 𝕏</option>
                         <option value="LINKEDIN">in LinkedIn Only (PDF Carousel)</option>
-                        <option value="X">𝕏 𝕏 Only (Thread + Code Card)</option>
+                        <option value="X">𝕏 Only (Thread + Code Card)</option>
                       </select>
 
                       {/* LinkedIn Destination Selector (Personal Profile vs Company Page) */}
@@ -2877,7 +2877,7 @@ export default function FounderDashboardPage() {
                                   title="Publish to 𝕏 (Twitter) account"
                                 >
                                   <span>𝕏</span>
-                                  <span>𝕏 Twitter</span>
+                                  <span>Platform</span>
                                 </button>
 
                                 <button
