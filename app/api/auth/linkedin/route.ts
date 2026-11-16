@@ -55,9 +55,14 @@ export async function GET(req: NextRequest) {
   }
 
   // Real LinkedIn OAuth flow with permissions required for publishing:
-  // - w_member_social: Create, share, and delete posts on LinkedIn
+  // - w_member_social: Create, share, and delete posts on Personal LinkedIn Profile
   // - openid, profile, email: Read verified member name, handle, and avatar
-  const scopes = encodeURIComponent('openid profile email w_member_social');
+  // - w_organization_social, r_organization_social: Publish to Company Pages (requires Community Management API product)
+  const includeOrg = url.searchParams.get('org') === 'true' || process.env.LINKEDIN_INCLUDE_ORG_SCOPES === 'true';
+  const scopeList = includeOrg
+    ? 'openid profile email w_member_social w_organization_social r_organization_social'
+    : 'openid profile email w_member_social';
+  const scopes = encodeURIComponent(scopeList);
   const statePayload = Buffer.from(JSON.stringify({ userId: user?.id, email: user?.email })).toString('base64');
   const authUrl = `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent(
     redirectUri
