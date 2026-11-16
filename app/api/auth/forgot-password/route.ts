@@ -76,6 +76,16 @@ export async function POST(req: NextRequest) {
 
         if (resetErr) {
           console.warn('[Supabase Password Reset Dispatch Warning]:', resetErr.message);
+          const msg = resetErr.message.toLowerCase();
+          if (msg.includes('rate limit') || msg.includes('over_email_send_rate_limit')) {
+            return NextResponse.json(
+              {
+                error: 'Security rate limit reached. Supabase allows 1 email request per minute. Please wait 60 seconds and try again.',
+                rateLimited: true,
+              },
+              { status: 429 }
+            );
+          }
         } else {
           console.log(`[Forgot Password] Recovery email dispatched to ${normalizedEmail}`);
         }
