@@ -66,12 +66,12 @@ const FAQ_ITEMS = [
   {
     question: "How fast can I set this up?",
     answer:
-      "Under 60 seconds. Paste your company URL so BrandBrain learns your product positioning, scan the QR code to link @VoiceSpread_bot on Telegram, and send your first 30-second voice memo.",
+      "Under 60 seconds. Paste your company URL so BrandBrain learns your product positioning, scan the QR code to link @Vokvelo_bot on Telegram, and send your first 30-second voice memo.",
   },
   {
     question: "Do I have to use Telegram, or can I record directly in the browser?",
     answer:
-      "You can record voice memos or paste rough bullet notes directly inside the VoiceSpread Web Studio from any desktop or mobile browser. We recommend the Telegram bot (@VoiceSpread_bot) for 1-tap walking voice notes on the go.",
+      "You can record voice memos or paste rough bullet notes directly inside the VoiceSpread Web Studio from any desktop or mobile browser. We recommend the Telegram bot (@Vokvelo_bot) for 1-tap walking voice notes on the go.",
   },
   {
     question: "Who is VoiceSpread NOT for?",
@@ -1677,7 +1677,7 @@ export default function HomePage() {
                   <span className="text-emerald-500 font-bold">✓</span> 12 Voice Takes / Month (LinkedIn Posts + 𝕏 Threads)
                 </li>
                 <li className="flex items-center gap-2">
-                  <span className="text-emerald-500 font-bold">✓</span> Telegram Voice Intake (@VoiceSpread_bot)
+                  <span className="text-emerald-500 font-bold">✓</span> Telegram Voice Intake (@Vokvelo_bot)
                 </li>
                 <li className="flex items-center gap-2">
                   <span className="text-emerald-500 font-bold">✓</span> 1080×1350 Vector PDF Carousels (5 Standard Themes)

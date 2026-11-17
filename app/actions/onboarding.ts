@@ -196,7 +196,7 @@ Return STRICTLY valid JSON without markdown fences:
 export function generateTelegramPairingLink(userId: string): { code: string; deepLink: string } {
   // Generate 16 bytes CSPRNG token (32 hex characters)
   const code = crypto.randomBytes(16).toString('hex');
-  const botUsername = process.env.TELEGRAM_BOT_USERNAME || 'VoiceSpread_bot';
+  const botUsername = (process.env.TELEGRAM_BOT_USERNAME || 'Vokvelo_bot').replace(/^@/, '');
   const deepLink = `https://t.me/${botUsername}?start=${code}`;
 
   return { code, deepLink };

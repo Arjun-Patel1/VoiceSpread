@@ -115,7 +115,8 @@ export default function FounderDashboardPage() {
 
   // Telegram Pairing Modal States
   const [telegramPairCode, setTelegramPairCode] = useState<string | null>(null);
-  const [telegramDeepLink, setTelegramDeepLink] = useState<string>('https://t.me/VoiceSpread_bot');
+  const [telegramDeepLink, setTelegramDeepLink] = useState<string>('https://t.me/Vokvelo_bot');
+  const [telegramBotUsername, setTelegramBotUsername] = useState<string>('Vokvelo_bot');
   const [isTelegramModalOpen, setIsTelegramModalOpen] = useState(false);
   const [copiedTelegramCode, setCopiedTelegramCode] = useState(false);
 
@@ -344,6 +345,27 @@ export default function FounderDashboardPage() {
     return () => clearInterval(interval);
   }, [isVoiceRecording]);
 
+  // Real-time polling when Telegram modal is open to instantly detect pairing on phone
+  useEffect(() => {
+    if (!isTelegramModalOpen || telegramConnected) return;
+    const interval = setInterval(async () => {
+      try {
+        const res = await fetch('/api/profile');
+        if (res.ok) {
+          const data = await res.json();
+          if (data.user?.telegramConnected) {
+            setTelegramConnected(true);
+            setActionMessage({ text: '🎉 Telegram paired successfully! Spoken voice notes now enabled.', type: 'success' });
+            clearInterval(interval);
+          }
+        }
+      } catch {
+        // Background polling
+      }
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [isTelegramModalOpen, telegramConnected]);
+
   useEffect(() => {
     loadDashboardData();
 
@@ -451,7 +473,12 @@ export default function FounderDashboardPage() {
 
       setTelegramConnected(Boolean(user.telegramConnected));
       setTelegramPairCode(user.telegramPairCode || null);
-      setTelegramDeepLink(user.telegramDeepLink || (user.telegramPairCode ? `https://t.me/VoiceSpread_bot?start=${user.telegramPairCode}` : 'https://t.me/VoiceSpread_bot'));
+      const botName = (user.telegramBotUsername || 'Vokvelo_bot').replace(/^@/, '');
+      setTelegramBotUsername(botName);
+      setTelegramDeepLink(
+        user.telegramDeepLink ||
+        (user.telegramPairCode ? `https://t.me/${botName}?start=${user.telegramPairCode}` : `https://t.me/${botName}`)
+      );
 
       setLinkedinConnected(Boolean(user.linkedinConnected));
 
@@ -2018,7 +2045,7 @@ export default function FounderDashboardPage() {
                 type="button"
                 onClick={() => setIsTelegramModalOpen(true)}
                 className="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs hover:border-blue-400 transition cursor-pointer"
-                title={telegramConnected ? 'Telegram @VoiceSpread_bot Paired (Click to view)' : 'Telegram Bot Unpaired — Click to Pair in 60s'}
+                title={telegramConnected ? `Telegram @${telegramBotUsername} Paired (Click to view)` : 'Telegram Bot Unpaired — Click to Pair in 60s'}
               >
                 <span className={`w-2 h-2 rounded-full ${telegramConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-400'}`} />
                 <span className="text-slate-700 text-[11px] font-bold">
@@ -3556,414 +3583,414 @@ export default function FounderDashboardPage() {
                             }
                           </div>
 
-                              {/* Card Action Controls (100% visible, beautifully balanced) */}
-                {(() => {
-                  const isXActive = post.targetPlatform === 'X_TWITTER' || activePlatformTab[post.id] === 'X';
+                          {/* Card Action Controls (100% visible, beautifully balanced) */}
+                          {(() => {
+                            const isXActive = post.targetPlatform === 'X_TWITTER' || activePlatformTab[post.id] === 'X';
 
-                  return (
-                    <div className="flex items-center justify-between gap-2 pt-3.5 border-t border-slate-100 flex-wrap sm:flex-nowrap">
-                      {/* Secondary Utilities */}
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <Link
-                          href={`/editor/${post.id}`}
-                          className="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 hover:text-slate-900 transition shadow-2xs"
-                          title="Open in deep Studio editor"
-                        >
-                          ✏️ Studio
-                        </Link>
+                            return (
+                              <div className="flex items-center justify-between gap-2 pt-3.5 border-t border-slate-100 flex-wrap sm:flex-nowrap">
+                                {/* Secondary Utilities */}
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <Link
+                                    href={`/editor/${post.id}`}
+                                    className="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 hover:text-slate-900 transition shadow-2xs"
+                                    title="Open in deep Studio editor"
+                                  >
+                                    ✏️ Studio
+                                  </Link>
 
-                        {post.targetPlatform !== 'X_TWITTER' && (
-                          <button
-                            type="button"
-                            onClick={() => setViewingPdfPost(post)}
-                            className="px-3 py-1.5 rounded-xl text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200/80 transition flex items-center gap-1 cursor-pointer shadow-2xs"
-                            title="View full 1080x1350 multi-page PDF document"
-                          >
-                            <span>📄 View PDF</span>
-                          </button>
-                        )}
+                                  {post.targetPlatform !== 'X_TWITTER' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setViewingPdfPost(post)}
+                                      className="px-3 py-1.5 rounded-xl text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200/80 transition flex items-center gap-1 cursor-pointer shadow-2xs"
+                                      title="View full 1080x1350 multi-page PDF document"
+                                    >
+                                      <span>📄 View PDF</span>
+                                    </button>
+                                  )}
 
-                        {post.targetPlatform !== 'X_TWITTER' && (
-                          <button
-                            type="button"
-                            onClick={() => setCompanyHubPost(post)}
-                            className="px-3 py-1.5 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 transition flex items-center gap-1 cursor-pointer shadow-2xs"
-                            title="Open 2-Way Company Distribution Hub (1-Tap Repost or 1-Click Asset Drop)"
-                          >
-                            <span>🏢 Company Hub</span>
-                          </button>
-                        )}
+                                  {post.targetPlatform !== 'X_TWITTER' && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setCompanyHubPost(post)}
+                                      className="px-3 py-1.5 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 transition flex items-center gap-1 cursor-pointer shadow-2xs"
+                                      title="Open 2-Way Company Distribution Hub (1-Tap Repost or 1-Click Asset Drop)"
+                                    >
+                                      <span>🏢 Company Hub</span>
+                                    </button>
+                                  )}
 
-                        <button
-                          type="button"
-                          onClick={() => handlePingToTelegram(post.id)}
-                          disabled={isPingingTelegramPostId === post.id}
-                          className="px-3 py-1.5 rounded-xl text-xs font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200/80 transition flex items-center gap-1 cursor-pointer shadow-2xs"
-                          title="Dispatch test review card and 5-slide PDF directly to your paired Telegram chat"
-                        >
-                          <span>{isPingingTelegramPostId === post.id ? '📲 Pinging...' : '📲 Ping to Phone'}</span>
-                        </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handlePingToTelegram(post.id)}
+                                    disabled={isPingingTelegramPostId === post.id}
+                                    className="px-3 py-1.5 rounded-xl text-xs font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200/80 transition flex items-center gap-1 cursor-pointer shadow-2xs"
+                                    title="Dispatch test review card and 5-slide PDF directly to your paired Telegram chat"
+                                  >
+                                    <span>{isPingingTelegramPostId === post.id ? '📲 Pinging...' : '📲 Ping to Phone'}</span>
+                                  </button>
 
-                        <button
-                          type="button"
-                          onClick={() => handleOpenBrutalReview(post)}
-                          className="px-3 py-1.5 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200/80 transition flex items-center gap-1 cursor-pointer shadow-2xs"
-                          title="Audit with 10+ Year Executive Ghostwriter Review Agent"
-                        >
-                          <span>🔍 Brutal Review</span>
-                        </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenBrutalReview(post)}
+                                    className="px-3 py-1.5 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200/80 transition flex items-center gap-1 cursor-pointer shadow-2xs"
+                                    title="Audit with 10+ Year Executive Ghostwriter Review Agent"
+                                  >
+                                    <span>🔍 Brutal Review</span>
+                                  </button>
 
-                        {post.targetPlatform !== 'X_TWITTER' && post.carouselSlides?.slides && post.carouselSlides.slides.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => handleOpenSlideEditor(post)}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer shadow-2xs ${editingPostSlidesId === post.id
-                              ? 'bg-blue-600 text-white'
-                              : 'text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200/80'
-                              }`}
-                            title="Quick edit headline and body text for each slide"
-                          >
-                            <span>🖼️ {editingPostSlidesId === post.id ? 'Close Slide Editor' : 'Edit Slides'}</span>
-                          </button>
-                        )}
+                                  {post.targetPlatform !== 'X_TWITTER' && post.carouselSlides?.slides && post.carouselSlides.slides.length > 0 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleOpenSlideEditor(post)}
+                                      className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer shadow-2xs ${editingPostSlidesId === post.id
+                                        ? 'bg-blue-600 text-white'
+                                        : 'text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200/80'
+                                        }`}
+                                      title="Quick edit headline and body text for each slide"
+                                    >
+                                      <span>🖼️ {editingPostSlidesId === post.id ? 'Close Slide Editor' : 'Edit Slides'}</span>
+                                    </button>
+                                  )}
 
-                        {post.targetPlatform === 'BOTH' && !isXActive && (
-                          <a
-                            href={`https://x.com/intent/tweet?text=${encodeURIComponent(post.xRootTweet || post.finalText.slice(0, 280))}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-200/80 transition flex items-center gap-1 cursor-pointer shadow-2xs"
-                            title="Open formatted text directly in 𝕏 composer"
-                          >
-                            <span className="font-mono text-xs">𝕏</span>
-                            <span>Post on 𝕏 ↗</span>
-                          </a>
-                        )}
-                      </div>
+                                  {post.targetPlatform === 'BOTH' && !isXActive && (
+                                    <a
+                                      href={`https://x.com/intent/tweet?text=${encodeURIComponent(post.xRootTweet || post.finalText.slice(0, 280))}`}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-200/80 transition flex items-center gap-1 cursor-pointer shadow-2xs"
+                                      title="Open formatted text directly in 𝕏 composer"
+                                    >
+                                      <span className="font-mono text-xs">𝕏</span>
+                                      <span>Post on 𝕏 ↗</span>
+                                    </a>
+                                  )}
+                                </div>
 
-                      {/* Primary Approval / Discard Actions */}
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleRejectPost(post.id)}
-                          disabled={discardingPostId === post.id}
-                          className="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-500 hover:text-rose-700 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 transition cursor-pointer shadow-2xs"
-                          title="Discard draft from review queue"
-                        >
-                          {discardingPostId === post.id ? 'Discarding...' : '🗑️ Reject'}
-                        </button>
+                                {/* Primary Approval / Discard Actions */}
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRejectPost(post.id)}
+                                    disabled={discardingPostId === post.id}
+                                    className="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-500 hover:text-rose-700 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 transition cursor-pointer shadow-2xs"
+                                    title="Discard draft from review queue"
+                                  >
+                                    {discardingPostId === post.id ? 'Discarding...' : '🗑️ Reject'}
+                                  </button>
 
-                        {isXActive ? (
-                          <div className="flex items-center gap-1.5">
-                            <a
-                              href={`https://x.com/intent/tweet?text=${encodeURIComponent(post.xRootTweet || post.finalText.slice(0, 280))}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-slate-900 hover:bg-black shadow-sm hover:shadow transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap active:scale-[0.98]"
-                              title="Open draft directly in 𝕏 composer to publish"
-                            >
-                              <span className="font-mono text-sm">𝕏</span>
-                              <span>Post on 𝕏 ↗</span>
-                            </a>
+                                  {isXActive ? (
+                                    <div className="flex items-center gap-1.5">
+                                      <a
+                                        href={`https://x.com/intent/tweet?text=${encodeURIComponent(post.xRootTweet || post.finalText.slice(0, 280))}`}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-slate-900 hover:bg-black shadow-sm hover:shadow transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap active:scale-[0.98]"
+                                        title="Open draft directly in 𝕏 composer to publish"
+                                      >
+                                        <span className="font-mono text-sm">𝕏</span>
+                                        <span>Post on 𝕏 ↗</span>
+                                      </a>
 
-                            <button
-                              type="button"
-                              onClick={() => handleMarkPostPublished(post.id)}
-                              className="px-3 py-2 rounded-xl text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition flex items-center gap-1 cursor-pointer whitespace-nowrap shadow-2xs"
-                              title="Mark this post as published on 𝕏 and move to archive"
-                            >
-                              <span>✓</span>
-                              <span>Mark Published</span>
-                            </button>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => handleApprovePost(post.id, post)}
-                            className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 shadow-sm hover:shadow transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap active:scale-[0.98]"
-                            title="Approve and execute drop"
-                          >
-                            <span>
-                              {(postTiming[post.id]?.mode ?? 'NOW') === 'NOW'
-                                ? '🚀 1-Tap Publish Now'
-                                : '📅 Schedule Drop →'}
-                            </span>
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })()}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    )}
-
-    {/* SubTab B: Scheduled Posts */}
-    {queueSubTab === 'scheduled' && (() => {
-                const filteredScheduled = scheduledPosts.filter((p) => {
-                  if (queuePlatformFilter === 'ALL') return true;
-                  if (queuePlatformFilter === 'X') return p.targetPlatform === 'X_TWITTER' || p.targetPlatform === 'BOTH';
-                  if (queuePlatformFilter === 'PERSONAL') return (p.targetPlatform === 'LINKEDIN' || p.targetPlatform === 'BOTH') && (p.linkedinTargetType === 'PERSONAL' || !p.linkedinTargetType);
-                  if (queuePlatformFilter === 'COMPANY') return (p.targetPlatform === 'LINKEDIN' || p.targetPlatform === 'BOTH') && p.linkedinTargetType === 'ORGANIZATION';
-                  return true;
-                });
-
-                return (
-                  <div className="space-y-3">
-                    {scheduledPosts.length === 0 ? (
-                      <div className="bg-white border border-slate-200/90 rounded-2xl p-10 text-center text-xs text-slate-500 shadow-xs">
-                        No future scheduled drops. Approved posts will appear here with designated publish dates.
-                      </div>
-                    ) : filteredScheduled.length === 0 ? (
-                      <div className="bg-white border border-slate-200/90 rounded-2xl p-8 text-center space-y-3 shadow-xs">
-                        <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mx-auto text-lg">
-                          🔍
+                                      <button
+                                        type="button"
+                                        onClick={() => handleMarkPostPublished(post.id)}
+                                        className="px-3 py-2 rounded-xl text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition flex items-center gap-1 cursor-pointer whitespace-nowrap shadow-2xs"
+                                        title="Mark this post as published on 𝕏 and move to archive"
+                                      >
+                                        <span>✓</span>
+                                        <span>Mark Published</span>
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleApprovePost(post.id, post)}
+                                      className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 shadow-sm hover:shadow transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap active:scale-[0.98]"
+                                      title="Approve and execute drop"
+                                    >
+                                      <span>
+                                        {(postTiming[post.id]?.mode ?? 'NOW') === 'NOW'
+                                          ? '🚀 1-Tap Publish Now'
+                                          : '📅 Schedule Drop →'}
+                                      </span>
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })()}
                         </div>
-                        <p className="text-xs text-slate-600 font-medium">
-                          No scheduled drops match the <strong className="text-slate-900">&quot;{queuePlatformFilter === 'X' ? '𝕏 Only' : queuePlatformFilter === 'PERSONAL' ? 'Personal' : 'Company'}&quot;</strong> filter.
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => setQueuePlatformFilter('ALL')}
-                          className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition cursor-pointer"
-                        >
-                          View All {scheduledPosts.length} Scheduled Drop(s)
-                        </button>
+                      ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* SubTab B: Scheduled Posts */}
+            {queueSubTab === 'scheduled' && (() => {
+              const filteredScheduled = scheduledPosts.filter((p) => {
+                if (queuePlatformFilter === 'ALL') return true;
+                if (queuePlatformFilter === 'X') return p.targetPlatform === 'X_TWITTER' || p.targetPlatform === 'BOTH';
+                if (queuePlatformFilter === 'PERSONAL') return (p.targetPlatform === 'LINKEDIN' || p.targetPlatform === 'BOTH') && (p.linkedinTargetType === 'PERSONAL' || !p.linkedinTargetType);
+                if (queuePlatformFilter === 'COMPANY') return (p.targetPlatform === 'LINKEDIN' || p.targetPlatform === 'BOTH') && p.linkedinTargetType === 'ORGANIZATION';
+                return true;
+              });
+
+              return (
+                <div className="space-y-3">
+                  {scheduledPosts.length === 0 ? (
+                    <div className="bg-white border border-slate-200/90 rounded-2xl p-10 text-center text-xs text-slate-500 shadow-xs">
+                      No future scheduled drops. Approved posts will appear here with designated publish dates.
+                    </div>
+                  ) : filteredScheduled.length === 0 ? (
+                    <div className="bg-white border border-slate-200/90 rounded-2xl p-8 text-center space-y-3 shadow-xs">
+                      <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mx-auto text-lg">
+                        🔍
                       </div>
-                    ) : (
-                      filteredScheduled.map((post) => {
-                        const isCompany = post.linkedinTargetType === 'ORGANIZATION';
-                        const isX = post.targetPlatform === 'X_TWITTER';
-                        const isBoth = post.targetPlatform === 'BOTH';
+                      <p className="text-xs text-slate-600 font-medium">
+                        No scheduled drops match the <strong className="text-slate-900">&quot;{queuePlatformFilter === 'X' ? '𝕏 Only' : queuePlatformFilter === 'PERSONAL' ? 'Personal' : 'Company'}&quot;</strong> filter.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setQueuePlatformFilter('ALL')}
+                        className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition cursor-pointer"
+                      >
+                        View All {scheduledPosts.length} Scheduled Drop(s)
+                      </button>
+                    </div>
+                  ) : (
+                    filteredScheduled.map((post) => {
+                      const isCompany = post.linkedinTargetType === 'ORGANIZATION';
+                      const isX = post.targetPlatform === 'X_TWITTER';
+                      const isBoth = post.targetPlatform === 'BOTH';
 
-                        return (
-                          <div
-                            key={post.id}
-                            className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xs hover:border-slate-300 transition"
-                          >
-                            {/* Card Header: Badges & Destination */}
-                            <div className="flex items-center justify-between gap-3 flex-wrap">
+                      return (
+                        <div
+                          key={post.id}
+                          className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xs hover:border-slate-300 transition"
+                        >
+                          {/* Card Header: Badges & Destination */}
+                          <div className="flex items-center justify-between gap-3 flex-wrap">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              {/* Target Badge */}
+                              {isX ? (
+                                <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-slate-900 text-white flex items-center gap-1 shadow-2xs font-mono">
+                                  <span>𝕏</span>
+                                  <span>𝕏 Platform</span>
+                                </span>
+                              ) : isCompany ? (
+                                <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/90 flex items-center gap-1 shadow-2xs font-mono">
+                                  <span>🏢</span>
+                                  <span>Company Page ({companyName ? companyName.slice(0, 10) : 'Company'})</span>
+                                </span>
+                              ) : isBoth ? (
+                                <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/90 flex items-center gap-1 shadow-2xs font-mono">
+                                  <span>🌐</span>
+                                  <span>LinkedIn + 𝕏</span>
+                                </span>
+                              ) : (
+                                <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/90 flex items-center gap-1 shadow-2xs font-mono">
+                                  <span>👤</span>
+                                  <span>Personal Profile</span>
+                                </span>
+                              )}
+
+                              {post.selectedArchetype && (
+                                <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
+                                  {post.selectedArchetype}
+                                </span>
+                              )}
+
+                              <span className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded border ${post.funnelStage === 'MOF'
+                                ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                : post.funnelStage === 'BOF'
+                                  ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                }`}>
+                                {post.funnelStage === 'MOF' ? '🧠 MOF' : post.funnelStage === 'BOF' ? '💰 BOF' : '📢 TOF'}
+                              </span>
+                            </div>
+
+                            {/* Scheduled Time Pill */}
+                            <div className="flex items-center gap-1.5 text-xs text-slate-600 bg-slate-50 px-3 py-1 rounded-xl border border-slate-200/80 font-mono">
+                              <span>⏰</span>
+                              <span className="font-semibold text-slate-900">
+                                {post.scheduledAt ? new Date(post.scheduledAt).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Pending Drop'}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Post Headline & Body Preview */}
+                          <div className="space-y-1">
+                            <h4 className="text-sm font-bold text-slate-900 line-clamp-1">
+                              {post.finalText.split('\n')[0]}
+                            </h4>
+                            <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                              {post.finalText.split('\n').slice(1).join(' ').trim() || post.finalText}
+                            </p>
+                          </div>
+
+                          {/* Inline Reschedule Time Picker Drawer */}
+                          {reschedulingPostId === post.id && (
+                            <div className="p-3 bg-slate-50 border border-blue-200 rounded-xl space-y-2.5 animate-in fade-in duration-150">
+                              <div className="flex items-center justify-between text-xs">
+                                <span className="font-bold text-slate-800 flex items-center gap-1.5">
+                                  <span>📅</span> Change Scheduled Time:
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setReschedulingPostId(null)}
+                                  className="text-slate-400 hover:text-slate-600 text-xs font-bold cursor-pointer"
+                                >
+                                  ✕ Cancel
+                                </button>
+                              </div>
                               <div className="flex items-center gap-2 flex-wrap">
-                                {/* Target Badge */}
-                                {isX ? (
-                                  <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-slate-900 text-white flex items-center gap-1 shadow-2xs font-mono">
-                                    <span>𝕏</span>
-                                    <span>𝕏 Platform</span>
-                                  </span>
-                                ) : isCompany ? (
-                                  <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/90 flex items-center gap-1 shadow-2xs font-mono">
-                                    <span>🏢</span>
-                                    <span>Company Page ({companyName ? companyName.slice(0, 10) : 'Company'})</span>
-                                  </span>
-                                ) : isBoth ? (
-                                  <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/90 flex items-center gap-1 shadow-2xs font-mono">
-                                    <span>🌐</span>
-                                    <span>LinkedIn + 𝕏</span>
-                                  </span>
-                                ) : (
-                                  <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/90 flex items-center gap-1 shadow-2xs font-mono">
-                                    <span>👤</span>
-                                    <span>Personal Profile</span>
-                                  </span>
-                                )}
-
-                                {post.selectedArchetype && (
-                                  <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
-                                    {post.selectedArchetype}
-                                  </span>
-                                )}
-
-                                <span className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded border ${post.funnelStage === 'MOF'
-                                  ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                                  : post.funnelStage === 'BOF'
-                                    ? 'bg-amber-50 text-amber-700 border-amber-200'
-                                    : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                  }`}>
-                                  {post.funnelStage === 'MOF' ? '🧠 MOF' : post.funnelStage === 'BOF' ? '💰 BOF' : '📢 TOF'}
-                                </span>
-                              </div>
-
-                              {/* Scheduled Time Pill */}
-                              <div className="flex items-center gap-1.5 text-xs text-slate-600 bg-slate-50 px-3 py-1 rounded-xl border border-slate-200/80 font-mono">
-                                <span>⏰</span>
-                                <span className="font-semibold text-slate-900">
-                                  {post.scheduledAt ? new Date(post.scheduledAt).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Pending Drop'}
-                                </span>
-                              </div>
-                            </div>
-
-                            {/* Post Headline & Body Preview */}
-                            <div className="space-y-1">
-                              <h4 className="text-sm font-bold text-slate-900 line-clamp-1">
-                                {post.finalText.split('\n')[0]}
-                              </h4>
-                              <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
-                                {post.finalText.split('\n').slice(1).join(' ').trim() || post.finalText}
-                              </p>
-                            </div>
-
-                            {/* Inline Reschedule Time Picker Drawer */}
-                            {reschedulingPostId === post.id && (
-                              <div className="p-3 bg-slate-50 border border-blue-200 rounded-xl space-y-2.5 animate-in fade-in duration-150">
-                                <div className="flex items-center justify-between text-xs">
-                                  <span className="font-bold text-slate-800 flex items-center gap-1.5">
-                                    <span>📅</span> Change Scheduled Time:
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => setReschedulingPostId(null)}
-                                    className="text-slate-400 hover:text-slate-600 text-xs font-bold cursor-pointer"
-                                  >
-                                    ✕ Cancel
-                                  </button>
-                                </div>
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <input
-                                    type="datetime-local"
-                                    defaultValue={post.scheduledAt ? new Date(new Date(post.scheduledAt).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ''}
-                                    onChange={(e) => setRescheduleInputTime(e.target.value)}
-                                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-900 font-mono focus:outline-none focus:border-blue-500"
-                                  />
-                                  <button
-                                    type="button"
-                                    disabled={isUpdatingSchedule && actioningPostId === post.id}
-                                    onClick={() => handleUpdateScheduledTime(post.id, rescheduleInputTime || (post.scheduledAt ? new Date(post.scheduledAt).toISOString() : ''))}
-                                    className="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition cursor-pointer"
-                                  >
-                                    {isUpdatingSchedule && actioningPostId === post.id ? 'Saving...' : 'Save Time'}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      const tomorrow = new Date();
-                                      tomorrow.setDate(tomorrow.getDate() + 1);
-                                      tomorrow.setHours(9, 30, 0, 0);
-                                      handleUpdateScheduledTime(post.id, tomorrow.toISOString());
-                                    }}
-                                    className="px-2 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-semibold transition cursor-pointer"
-                                  >
-                                    Tomorrow 9:30 AM
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      const in2Days = new Date();
-                                      in2Days.setDate(in2Days.getDate() + 2);
-                                      in2Days.setHours(9, 30, 0, 0);
-                                      handleUpdateScheduledTime(post.id, in2Days.toISOString());
-                                    }}
-                                    className="px-2 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-semibold transition cursor-pointer"
-                                  >
-                                    +2 Days
-                                  </button>
-                                </div>
-                              </div>
-                            )}
-
-                            {/* Action Buttons Row */}
-                            <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100 flex-wrap">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                {/* 1. Change Time Button */}
+                                <input
+                                  type="datetime-local"
+                                  defaultValue={post.scheduledAt ? new Date(new Date(post.scheduledAt).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ''}
+                                  onChange={(e) => setRescheduleInputTime(e.target.value)}
+                                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-900 font-mono focus:outline-none focus:border-blue-500"
+                                />
+                                <button
+                                  type="button"
+                                  disabled={isUpdatingSchedule && actioningPostId === post.id}
+                                  onClick={() => handleUpdateScheduledTime(post.id, rescheduleInputTime || (post.scheduledAt ? new Date(post.scheduledAt).toISOString() : ''))}
+                                  className="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition cursor-pointer"
+                                >
+                                  {isUpdatingSchedule && actioningPostId === post.id ? 'Saving...' : 'Save Time'}
+                                </button>
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    if (reschedulingPostId === post.id) {
-                                      setReschedulingPostId(null);
-                                    } else {
-                                      setReschedulingPostId(post.id);
-                                      setRescheduleInputTime(post.scheduledAt ? new Date(new Date(post.scheduledAt).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
-                                    }
+                                    const tomorrow = new Date();
+                                    tomorrow.setDate(tomorrow.getDate() + 1);
+                                    tomorrow.setHours(9, 30, 0, 0);
+                                    handleUpdateScheduledTime(post.id, tomorrow.toISOString());
                                   }}
-                                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${reschedulingPostId === post.id
-                                    ? 'bg-blue-600 text-white'
-                                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                                    }`}
-                                  title="Change date and time for this drop"
+                                  className="px-2 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-semibold transition cursor-pointer"
                                 >
-                                  <span>📅</span>
-                                  <span>{reschedulingPostId === post.id ? 'Close Rescheduler' : 'Change Time'}</span>
+                                  Tomorrow 9:30 AM
                                 </button>
-
-                                {/* 2. Revert to Review Queue */}
                                 <button
                                   type="button"
-                                  disabled={actioningPostId === post.id}
-                                  onClick={() => handleCancelScheduledDrop(post.id)}
-                                  className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1 cursor-pointer"
-                                  title="Cancel schedule and move back to Review Queue"
+                                  onClick={() => {
+                                    const in2Days = new Date();
+                                    in2Days.setDate(in2Days.getDate() + 2);
+                                    in2Days.setHours(9, 30, 0, 0);
+                                    handleUpdateScheduledTime(post.id, in2Days.toISOString());
+                                  }}
+                                  className="px-2 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-semibold transition cursor-pointer"
                                 >
-                                  <span>↩</span>
-                                  <span>Revert to Queue</span>
+                                  +2 Days
                                 </button>
-
-                                {/* 3. Discard Permanently */}
-                                <button
-                                  type="button"
-                                  disabled={actioningPostId === post.id}
-                                  onClick={() => handleDeleteScheduledDrop(post.id)}
-                                  className="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-500 hover:text-rose-700 hover:bg-rose-50 transition flex items-center gap-1 cursor-pointer"
-                                  title="Permanently discard this scheduled drop"
-                                >
-                                  <span>🗑️</span>
-                                  <span>Discard</span>
-                                </button>
-
-                                {/* 4. Edit in Studio */}
-                                <Link
-                                  href={`/editor/${post.id}`}
-                                  className="px-3 py-1.5 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition flex items-center gap-1"
-                                  title="Open deep Studio editor"
-                                >
-                                  <span>✏️</span>
-                                  <span>Studio</span>
-                                </Link>
                               </div>
+                            </div>
+                          )}
 
-                              {/* 5. Publish Action (Post on 𝕏 for X_TWITTER, or Publish Now for LinkedIn) */}
-                              {post.targetPlatform === 'X_TWITTER' ? (
-                                <div className="flex items-center gap-1.5">
-                                  <a
-                                    href={`https://x.com/intent/tweet?text=${encodeURIComponent(post.xRootTweet || post.finalText.slice(0, 280))}`}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="px-4 py-1.5 rounded-xl text-xs font-bold text-white bg-slate-900 hover:bg-black shadow-sm transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap active:scale-[0.98]"
-                                    title="Open directly in 𝕏 composer to publish"
-                                  >
-                                    <span className="font-mono text-sm">𝕏</span>
-                                    <span>Post on 𝕏 ↗</span>
-                                  </a>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleMarkPostPublished(post.id)}
-                                    className="px-2.5 py-1.5 rounded-xl text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition flex items-center gap-1 cursor-pointer whitespace-nowrap shadow-2xs"
-                                    title="Mark as published on 𝕏 and move to archive"
-                                  >
-                                    <span>✓</span>
-                                    <span>Mark Published</span>
-                                  </button>
-                                </div>
-                              ) : (
+                          {/* Action Buttons Row */}
+                          <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100 flex-wrap">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              {/* 1. Change Time Button */}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (reschedulingPostId === post.id) {
+                                    setReschedulingPostId(null);
+                                  } else {
+                                    setReschedulingPostId(post.id);
+                                    setRescheduleInputTime(post.scheduledAt ? new Date(new Date(post.scheduledAt).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
+                                  }
+                                }}
+                                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${reschedulingPostId === post.id
+                                  ? 'bg-blue-600 text-white'
+                                  : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                                  }`}
+                                title="Change date and time for this drop"
+                              >
+                                <span>📅</span>
+                                <span>{reschedulingPostId === post.id ? 'Close Rescheduler' : 'Change Time'}</span>
+                              </button>
+
+                              {/* 2. Revert to Review Queue */}
+                              <button
+                                type="button"
+                                disabled={actioningPostId === post.id}
+                                onClick={() => handleCancelScheduledDrop(post.id)}
+                                className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1 cursor-pointer"
+                                title="Cancel schedule and move back to Review Queue"
+                              >
+                                <span>↩</span>
+                                <span>Revert to Queue</span>
+                              </button>
+
+                              {/* 3. Discard Permanently */}
+                              <button
+                                type="button"
+                                disabled={actioningPostId === post.id}
+                                onClick={() => handleDeleteScheduledDrop(post.id)}
+                                className="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-500 hover:text-rose-700 hover:bg-rose-50 transition flex items-center gap-1 cursor-pointer"
+                                title="Permanently discard this scheduled drop"
+                              >
+                                <span>🗑️</span>
+                                <span>Discard</span>
+                              </button>
+
+                              {/* 4. Edit in Studio */}
+                              <Link
+                                href={`/editor/${post.id}`}
+                                className="px-3 py-1.5 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition flex items-center gap-1"
+                                title="Open deep Studio editor"
+                              >
+                                <span>✏️</span>
+                                <span>Studio</span>
+                              </Link>
+                            </div>
+
+                            {/* 5. Publish Action (Post on 𝕏 for X_TWITTER, or Publish Now for LinkedIn) */}
+                            {post.targetPlatform === 'X_TWITTER' ? (
+                              <div className="flex items-center gap-1.5">
+                                <a
+                                  href={`https://x.com/intent/tweet?text=${encodeURIComponent(post.xRootTweet || post.finalText.slice(0, 280))}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="px-4 py-1.5 rounded-xl text-xs font-bold text-white bg-slate-900 hover:bg-black shadow-sm transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap active:scale-[0.98]"
+                                  title="Open directly in 𝕏 composer to publish"
+                                >
+                                  <span className="font-mono text-sm">𝕏</span>
+                                  <span>Post on 𝕏 ↗</span>
+                                </a>
                                 <button
                                   type="button"
-                                  onClick={() => handleApprovePost(post.id, post)}
-                                  className="px-4 py-1.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 shadow-sm transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap active:scale-[0.98]"
-                                  title="Publish this drop right now instead of waiting"
+                                  onClick={() => handleMarkPostPublished(post.id)}
+                                  className="px-2.5 py-1.5 rounded-xl text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition flex items-center gap-1 cursor-pointer whitespace-nowrap shadow-2xs"
+                                  title="Mark as published on 𝕏 and move to archive"
                                 >
-                                  <span>🚀</span>
-                                  <span>Publish Now</span>
+                                  <span>✓</span>
+                                  <span>Mark Published</span>
                                 </button>
-                              )}
-                            </div>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleApprovePost(post.id, post)}
+                                className="px-4 py-1.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 shadow-sm transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap active:scale-[0.98]"
+                                title="Publish this drop right now instead of waiting"
+                              >
+                                <span>🚀</span>
+                                <span>Publish Now</span>
+                              </button>
+                            )}
                           </div>
-                        );
-                      })
-                    )}
-                  </div>
-                );
-              })()}
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              );
+            })()}
             {/* SubTab C: Published Archive */}
             {
               queueSubTab === 'published' && (() => {
@@ -5689,7 +5716,7 @@ export default function FounderDashboardPage() {
               <div className="space-y-2 text-xs text-slate-600 border-t border-slate-100 pt-3">
                 <div className="flex items-start gap-2">
                   <span className="font-bold text-blue-600">1.</span>
-                  <span>Tap the blue button above or search <b>@VoiceSpread_bot</b> on Telegram.</span>
+                  <span>Tap the blue button above or search <b>@{telegramBotUsername}</b> on Telegram.</span>
                 </div>
                 <div className="flex items-start gap-2">
                   <span className="font-bold text-blue-600">2.</span>

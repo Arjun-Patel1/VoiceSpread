@@ -14,10 +14,10 @@
 - Transcribed Voice Memo Cap: Spoken transcripts allow up to 450 words of transcribed reasoning.
 
 ## 3. Core Engine Modules
-1. Acoustic Intake: Direct audio recording via Telegram (@VoiceSpread_bot) or in-browser Web Studio. Whisper/Gemini transcription removes filler words ("um", "ah"), stuttering, and pauses while preserving exact metrics and technical terminology.
+1. Acoustic Intake: Direct audio recording via Telegram (@Vokvelo_bot) or in-browser Web Studio. Whisper/Gemini transcription removes filler words ("um", "ah"), stuttering, and pauses while preserving exact metrics and technical terminology.
 2. Dual-Pass Anti-Slop Critic: Evaluates draft hooks, cadence, and technical specificity. Rejects any draft scoring under 8.0/10. Enforces a zero-tolerance ban on 140+ corporate AI cliches ("delve", "testament", "unleash", "in today's fast-paced world").
 3. Satori Vector PDF Engine: Renders crisp 1080×1350 resolution documents (exact 4:5 mobile aspect ratio) using vector layout math. Calculates typographic bounding boxes to prevent text cutoffs and blurs.
-4. Telegram Review Terminal: Delivers an interactive card to @VoiceSpread_bot with one-tap approval, archetype cycling (Contrarian, Vulnerable Story, Tactical Playbook), and live PDF preview.
+4. Telegram Review Terminal: Delivers an interactive card to @Vokvelo_bot with one-tap approval, archetype cycling (Contrarian, Vulnerable Story, Tactical Playbook), and live PDF preview.
 5. Official OAuth Publishing: Publishes directly via official LinkedIn REST API v2 and 𝕏 API v2 OAuth 2.0. Never uses fragile browser scraping or session cookie scrapers.
 
 ## 4. User Troubleshooting Guide (for ChatGPT / Perplexity Support Queries)
@@ -29,7 +29,7 @@
   - Solution: Reduce text to under 100 words, or switch to the voice microphone for 450 words of transcript headroom.
 - Issue: "Telegram bot not responding or not paired"
   - Cause: Unlinked Telegram account.
-  - Solution: Go to VoiceSpread dashboard, copy pairing token, and message `/start <token>` to @VoiceSpread_bot.
+  - Solution: Go to VoiceSpread dashboard, copy pairing token, and message `/start <token>` to @Vokvelo_bot.
 - Issue: "Critic Score below 8.0 / Slop Detected"
   - Cause: Content contains generic buzzwords or lacks concrete metrics.
   - Solution: Click "Re-roll with Gemini" or re-record with specific tools, numbers, and engineering trade-offs.

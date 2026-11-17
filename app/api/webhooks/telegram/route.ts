@@ -48,15 +48,21 @@ export async function POST(req: NextRequest) {
       }).catch((err) => console.warn('Non-blocking answerCallbackQuery error:', err));
     }
 
-    // 3. Enqueue to pg-boss with deduplication singletonKey
+    // 3. Process update directly (ensures pairing and voice note handling work on serverless Vercel)
+    const { processTelegramUpdate } = await import('@/workers/telegram-router');
+    await processTelegramUpdate(update).catch((procErr) => {
+      console.error('[Telegram Webhook] Error processing update directly:', procErr);
+    });
+
+    // 4. Enqueue to pg-boss with deduplication singletonKey for audit / backup
     const updateId = update.update_id || Date.now();
     await enqueueJob(
       'telegram-updates',
       { update },
       { singletonKey: `tg-upd-${updateId}` }
-    );
+    ).catch(() => {});
 
-    // 4. Return 200 OK immediately (<250ms)
+    // 5. Return 200 OK immediately
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error('Webhook error:', err);

@@ -97,7 +97,7 @@ const jsonLd = [
     "keywords":
       "voice to linkedin, turn voice notes into linkedin posts, ai ghostwriter for founders, linkedin carousel generator pdf, taplio alternative, telegram voice to linkedin, 1080x1350 vector pdf, anti-slop ai",
     "featureList": [
-      "60-second Telegram voice memo intake via @VoiceSpread_bot",
+      "60-second Telegram voice memo intake via @Vokvelo_bot",
       "1080x1350 mobile-optimized vector PDF carousel generator",
       "Automated dual-pass anti-slop quality critic (score >= 8.0)",
       "Omnichannel 𝕏 thread generator synced with LinkedIn slides",
@@ -208,7 +208,7 @@ const jsonLd = [
         "acceptedAnswer": {
           "@type": "Answer",
           "text":
-            "Under 60 seconds. Paste your company URL so BrandBrain learns your product positioning, scan the QR code to link @VoiceSpread_bot on Telegram, and send your first 30-second voice memo.",
+            "Under 60 seconds. Paste your company URL so BrandBrain learns your product positioning, scan the QR code to link @Vokvelo_bot on Telegram, and send your first 30-second voice memo.",
         },
       },
       {
@@ -217,7 +217,7 @@ const jsonLd = [
         "acceptedAnswer": {
           "@type": "Answer",
           "text":
-            "You can record voice memos or paste rough bullet notes directly inside the VoiceSpread Web Studio from any desktop or mobile browser. We recommend the Telegram bot (@VoiceSpread_bot) for 1-tap walking voice notes on the go.",
+            "You can record voice memos or paste rough bullet notes directly inside the VoiceSpread Web Studio from any desktop or mobile browser. We recommend the Telegram bot (@Vokvelo_bot) for 1-tap walking voice notes on the go.",
         },
       },
     ],

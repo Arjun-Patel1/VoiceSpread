@@ -86,6 +86,26 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    // Ensure unpaired user always has an active, valid telegramPairCode
+    let telegramPairCode = user.telegramPairCode;
+    if (!user.telegramChatId && (!telegramPairCode || (user.telegramPairExpiry && user.telegramPairExpiry < new Date()))) {
+      const crypto = await import('crypto');
+      telegramPairCode = crypto.randomBytes(16).toString('hex');
+      const expiry = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000); // 30 days valid
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          telegramPairCode,
+          telegramPairExpiry: expiry,
+        },
+      });
+    }
+
+    const botUsername = (process.env.TELEGRAM_BOT_USERNAME || 'Vokvelo_bot').replace(/^@/, '');
+    const telegramDeepLink = telegramPairCode
+      ? `https://t.me/${botUsername}?start=${telegramPairCode}`
+      : `https://t.me/${botUsername}`;
+
     const response = NextResponse.json({
       user: {
         id: user.id,
@@ -105,10 +125,9 @@ export async function GET(req: NextRequest) {
         targetCountry,
         festiveHolidays,
         telegramConnected: Boolean(user.telegramChatId),
-        telegramPairCode: user.telegramPairCode || null,
-        telegramDeepLink: user.telegramPairCode
-          ? `https://t.me/VoiceSpread_bot?start=${user.telegramPairCode}`
-          : 'https://t.me/VoiceSpread_bot',
+        telegramPairCode: telegramPairCode || null,
+        telegramBotUsername: botUsername,
+        telegramDeepLink,
         linkedinConnected: Boolean(user.linkedinMemberId),
         linkedinMemberId: user.linkedinMemberId || null,
         linkedinTokenExpiry: user.linkedinTokenExpiry ? user.linkedinTokenExpiry.toISOString() : null,

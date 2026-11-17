@@ -12,7 +12,7 @@ VoiceSpread is an autonomous voice-to-social pipeline that converts raw 60-secon
 - **Telegram Voice to 𝕏 Thread:** Syncs LinkedIn carousel slides with paired 𝕏 terminal threads for omnichannel reach without extra work.
 
 ## Core Capabilities
-- **Acoustic Voice Memo Intake:** Direct intake via Telegram bot (@VoiceSpread_bot) or in-browser Web Studio. Capable of handling up to 3-minute voice notes with 420ms transcription latency.
+- **Acoustic Voice Memo Intake:** Direct intake via Telegram bot (@Vokvelo_bot) or in-browser Web Studio. Capable of handling up to 3-minute voice notes with 420ms transcription latency.
 - **1080×1350 Vector PDF Generation:** Native Satori vector engine outputs resolution-independent PDF documents with zero text overflow and automatic badge alignment.
 - **Dual-Pass Anti-Slop Quality Gate:** Automated LLM critic evaluates hooks, cadence, and specificity. Strictly rejects posts scoring below 8.0/10 or containing corporate cliches.
 - **1-Tap Telegram Approval Card:** Review cards delivered right to Telegram with archetype cycling (Contrarian, Vulnerable Story, Tactical Playbook) and 1-tap publishing.

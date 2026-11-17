@@ -403,7 +403,7 @@ export function HeroVoicePipeline() {
                     </div>
                     <div>
                       <div className="text-xs font-bold text-slate-900">Telegram Bot Notification</div>
-                      <div className="text-[10px] text-slate-500">@VoiceSpread_bot • Just now</div>
+                      <div className="text-[10px] text-slate-500">@Vokvelo_bot • Just now</div>
                     </div>
                   </div>
                   <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">

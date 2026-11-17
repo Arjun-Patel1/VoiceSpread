@@ -67,7 +67,7 @@ const guideJsonLd = [
         'acceptedAnswer': {
           '@type': 'Answer',
           'text':
-            'Open Telegram, search for @VoiceSpread_bot (or scan the QR code in your dashboard), send /start, and paste your one-time authentication token from your VoiceSpread account settings.',
+            'Open Telegram, search for @Vokvelo_bot (or scan the QR code in your dashboard), send /start, and paste your one-time authentication token from your VoiceSpread account settings.',
         },
       },
       {
@@ -180,7 +180,7 @@ export default function UserGuidePage() {
             </div>
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
               <div className="text-xs font-bold text-blue-700 uppercase font-mono">Step 2 • Telegram Pairing</div>
-              <h3 className="font-bold text-slate-900 text-sm">Link @VoiceSpread_bot</h3>
+              <h3 className="font-bold text-slate-900 text-sm">Link @Vokvelo_bot</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
                 Scan the QR code or tap the direct Telegram link in your onboarding screen to bind your phone to your VoiceSpread account.
               </p>
@@ -202,7 +202,7 @@ export default function UserGuidePage() {
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900">02. Telegram Bot Architecture & Commands</h2>
           </div>
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            The official bot handle is <strong className="text-slate-900">@VoiceSpread_bot</strong>. It acts as your 24/7 executive ghostwriting intake and review terminal.
+            The official bot handle is <strong className="text-slate-900">@Vokvelo_bot</strong>. It acts as your 24/7 executive ghostwriting intake and review terminal.
           </p>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
@@ -366,7 +366,7 @@ export default function UserGuidePage() {
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
               <h3 className="font-bold text-slate-900 text-sm">Issue: &ldquo;Telegram bot says Not Paired or doesn&apos;t respond&rdquo;</h3>
               <p className="text-slate-600 leading-relaxed">
-                <strong>Solution:</strong> Go to your VoiceSpread dashboard, copy your one-time Telegram pairing token, open @VoiceSpread_bot, and send <code className="bg-slate-200 px-1 py-0.5 rounded font-mono">/start &lt;token&gt;</code>. Once paired, the bot will confirm with a green welcome banner.
+                <strong>Solution:</strong> Go to your VoiceSpread dashboard, copy your one-time Telegram pairing token, open @Vokvelo_bot, and send <code className="bg-slate-200 px-1 py-0.5 rounded font-mono">/start &lt;token&gt;</code>. Once paired, the bot will confirm with a green welcome banner.
               </p>
             </div>
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
@@ -388,7 +388,7 @@ export default function UserGuidePage() {
         <section className="rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-700 p-8 text-center text-white space-y-4 shadow-lg">
           <h2 className="text-2xl sm:text-3xl font-extrabold">Ready to Turn Voice Notes into LinkedIn Authority?</h2>
           <p className="text-sm text-blue-100 max-w-xl mx-auto">
-            Test the live voice intake in our interactive Web Studio or link @VoiceSpread_bot on Telegram today.
+            Test the live voice intake in our interactive Web Studio or link @Vokvelo_bot on Telegram today.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <Link

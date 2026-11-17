@@ -100,7 +100,7 @@ export function LivingBentoGrid() {
           </div>
 
           <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100 font-mono">
-            <span>Telegram Bot: @VoiceSpread_bot</span>
+            <span>Telegram Bot: @Vokvelo_bot</span>
             <span className="text-blue-600 font-semibold">Sub-Second Acoustic Engine</span>
           </div>
         </div>
