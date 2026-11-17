@@ -280,14 +280,11 @@ export async function publishApprovedPostToLinkedIn(postId: string): Promise<Lin
 
   const orgAuthorUrn = cleanOrgId ? `urn:li:organization:${cleanOrgId}` : null;
 
-  // Validate Organization ID requirement
+  // Validate Organization ID requirement - Graceful 2-way fallback if missing
+  let effectiveTargetType = targetType;
   if ((targetType === 'ORGANIZATION' || targetType === 'BOTH') && !orgAuthorUrn) {
-    const err = 'LinkedIn Company Page publish failed: No Organization ID is configured for this post or user profile. Please specify your LinkedIn Organization ID in Autopilot Settings.';
-    await prisma.post.update({
-      where: { id: postId },
-      data: { status: 'FAILED', errorMessage: err },
-    });
-    return { success: false, error: err };
+    console.warn(`[LinkedIn Publisher] No Organization ID configured for post ${postId}. Routing to Personal Profile via 2-Way Company Distribution flow.`);
+    effectiveTargetType = 'PERSONAL';
   }
 
   // Check for dummy credentials for safe testing/offline development
@@ -426,30 +423,57 @@ export async function publishApprovedPostToLinkedIn(postId: string): Promise<Lin
 
     const hasCarouselPdf = Boolean(isCarouselPdf);
 
-    if (targetType === 'ORGANIZATION') {
-      console.log(`[LinkedIn Publisher] Publishing exclusively to Company Page: ${orgAuthorUrn}`);
-      const orgMediaUrn = hasCarouselPdf || post.mediaType === 'IMAGE_PNG'
-        ? await uploadMediaForAuthor({ accessToken, ownerUrn: orgAuthorUrn!, isCarouselPdf: hasCarouselPdf, pdfBuffer, imgBuffer })
-        : undefined;
+    if (effectiveTargetType === 'ORGANIZATION') {
+      console.log(`[LinkedIn Publisher] Publishing to Company Page: ${orgAuthorUrn}`);
+      try {
+        const orgMediaUrn = hasCarouselPdf || post.mediaType === 'IMAGE_PNG'
+          ? await uploadMediaForAuthor({ accessToken, ownerUrn: orgAuthorUrn!, isCarouselPdf: hasCarouselPdf, pdfBuffer, imgBuffer })
+          : undefined;
 
-      orgPostUrn = await createLinkedInPostForAuthor({
-        accessToken,
-        authorUrn: orgAuthorUrn!,
-        commentary: post.finalText,
-        mediaUrn: orgMediaUrn,
-        isCarouselPdf: hasCarouselPdf,
-      });
+        orgPostUrn = await createLinkedInPostForAuthor({
+          accessToken,
+          authorUrn: orgAuthorUrn!,
+          commentary: post.finalText,
+          mediaUrn: orgMediaUrn,
+          isCarouselPdf: hasCarouselPdf,
+        });
 
-      await prisma.post.update({
-        where: { id: postId },
-        data: {
-          status: 'PUBLISHED',
-          publishedAt: new Date(),
-          linkedinPostUrn: orgPostUrn,
-          linkedinOrgPostUrn: orgPostUrn,
-        } as any,
-      });
-    } else if (targetType === 'PERSONAL') {
+        await prisma.post.update({
+          where: { id: postId },
+          data: {
+            status: 'PUBLISHED',
+            publishedAt: new Date(),
+            linkedinPostUrn: orgPostUrn,
+            linkedinOrgPostUrn: orgPostUrn,
+          } as any,
+        });
+      } catch (orgErr: any) {
+        console.warn(`[LinkedIn Publisher] Direct Organization publish failed (requires enterprise Community Management API):`, orgErr?.message || orgErr);
+        console.log(`[LinkedIn Publisher] Executing Way 1: Safely routing to Personal Profile so founder can 1-tap repost to Company Page...`);
+        
+        const personMediaUrn = hasCarouselPdf || post.mediaType === 'IMAGE_PNG'
+          ? await uploadMediaForAuthor({ accessToken, ownerUrn: personAuthorUrn, isCarouselPdf: hasCarouselPdf, pdfBuffer, imgBuffer })
+          : undefined;
+
+        personalPostUrn = await createLinkedInPostForAuthor({
+          accessToken,
+          authorUrn: personAuthorUrn,
+          commentary: post.finalText,
+          mediaUrn: personMediaUrn,
+          isCarouselPdf: hasCarouselPdf,
+        });
+
+        await prisma.post.update({
+          where: { id: postId },
+          data: {
+            status: 'PUBLISHED',
+            publishedAt: new Date(),
+            linkedinPostUrn: personalPostUrn,
+            errorMessage: 'Note: Published to Personal Profile (1-tap repost to Company Page on LinkedIn)',
+          } as any,
+        });
+      }
+    } else if (effectiveTargetType === 'PERSONAL') {
       console.log(`[LinkedIn Publisher] Publishing to Personal Profile: ${personAuthorUrn}`);
       const personMediaUrn = hasCarouselPdf || post.mediaType === 'IMAGE_PNG'
         ? await uploadMediaForAuthor({ accessToken, ownerUrn: personAuthorUrn, isCarouselPdf: hasCarouselPdf, pdfBuffer, imgBuffer })
@@ -471,7 +495,7 @@ export async function publishApprovedPostToLinkedIn(postId: string): Promise<Lin
           linkedinPostUrn: personalPostUrn,
         } as any,
       });
-    } else if (targetType === 'BOTH') {
+    } else if (effectiveTargetType === 'BOTH') {
       console.log(`[LinkedIn Publisher] Dual-Publishing to Company Page (${orgAuthorUrn}) AND Personal Profile (${personAuthorUrn})...`);
       let orgErrorSummary = '';
 

@@ -163,6 +163,19 @@ export async function publishXPostOrThread(postId: string): Promise<XPublishResu
         const resetSeconds = resetHeader ? Math.max(0, parseInt(resetHeader) - Math.floor(Date.now() / 1000)) : 60;
         return { success: false, error: 'X_RATE_LIMIT_EXCEEDED', rateLimitResetSeconds: resetSeconds };
       }
+
+      if (res.status === 402) {
+        return {
+          success: false,
+          error: 'X API Error (402): Monthly developer credits depleted on X. Top up at developer.x.com or use 1-click manual tweet.',
+        };
+      }
+      if (res.status === 402) {
+        return {
+          success: false,
+          error: 'X API Error (402): Monthly developer credits depleted on X. Top up at developer.x.com or use 1-click manual tweet.',
+        };
+      }
       throw new Error(`X API Error (${res.status}): ${errBody}`);
     }
 
@@ -256,6 +269,13 @@ export async function publishXPostOrThread(postId: string): Promise<XPublishResu
         const resetHeader = res.headers.get('x-rate-limit-reset');
         const resetSeconds = resetHeader ? Math.max(0, parseInt(resetHeader) - Math.floor(Date.now() / 1000)) : 60;
         return { success: false, error: 'X_RATE_LIMIT_EXCEEDED', rateLimitResetSeconds: resetSeconds };
+      }
+
+      if (res.status === 402) {
+        return {
+          success: false,
+          error: 'X API Error (402): Monthly developer credits depleted on X. Top up at developer.x.com or use 1-click manual tweet.',
+        };
       }
 
       throw new Error(`Thread failed at index ${i}: ${errBody}`);

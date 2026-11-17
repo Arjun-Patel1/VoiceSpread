@@ -162,15 +162,20 @@ export async function POST(
     const hasAnySuccess = Boolean(publishResults.linkedin?.success || publishResults.x?.success);
     const overallSuccess = liOk && xOk;
 
+    const primaryPostUrn = publishResults.linkedin?.postUrn || publishResults.linkedin?.orgPostUrn;
+    const repostUrl = primaryPostUrn ? `https://www.linkedin.com/feed/update/${primaryPostUrn}/` : undefined;
+
     return NextResponse.json({
       success: overallSuccess || hasAnySuccess,
       published: overallSuccess || hasAnySuccess,
       partial: hasAnySuccess && !overallSuccess,
       targetPlatform,
       results: publishResults,
-      postUrn: publishResults.linkedin?.postUrn || publishResults.linkedin?.orgPostUrn,
+      postUrn: primaryPostUrn,
       orgPostUrn: publishResults.linkedin?.orgPostUrn,
+      repostUrl,
       tweetUrl: publishResults.x?.publishedUrl,
+      isCompanyRepost: effectiveDestination === 'LINKEDIN_COMPANY',
       error: !overallSuccess ? (publishResults.linkedin?.error || publishResults.x?.error) : undefined,
     });
   } catch (err: unknown) {

@@ -33,12 +33,17 @@ export async function GET(
     }
 
     const pdfBytes = await generateCarouselPdf(post);
+    const pdfBuffer = Buffer.from(pdfBytes);
+    const isDownload = req.nextUrl.searchParams.get('download') === 'true' || req.nextUrl.searchParams.get('download') === '1';
 
-    return new Response(pdfBytes as unknown as BodyInit, {
+    return new Response(pdfBuffer, {
       status: 200,
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `inline; filename="voicespread-carousel-${postId}.pdf"`,
+        'Content-Disposition': isDownload
+          ? `attachment; filename="VoiceSpread-Company-Carousel-${postId}.pdf"`
+          : `inline; filename="voicespread-carousel-${postId}.pdf"`,
+        'Content-Length': String(pdfBuffer.length),
         'Cache-Control': 'public, max-age=3600, s-maxage=3600',
       },
     });

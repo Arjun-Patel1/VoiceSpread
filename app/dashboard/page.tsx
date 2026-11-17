@@ -261,6 +261,12 @@ export default function FounderDashboardPage() {
   const [activeThreadIndex, setActiveThreadIndex] = useState<Record<string, number>>({});
   const [celebratingPostId, setCelebratingPostId] = useState<string | null>(null);
   const [viewingPdfPost, setViewingPdfPost] = useState<PostItem | null>(null);
+  const [companyHubPost, setCompanyHubPost] = useState<PostItem | null>(null);
+  const [copiedTextPostId, setCopiedTextPostId] = useState<string | null>(null);
+  const [reschedulingPostId, setReschedulingPostId] = useState<string | null>(null);
+  const [rescheduleInputTime, setRescheduleInputTime] = useState<string>('');
+  const [isUpdatingSchedule, setIsUpdatingSchedule] = useState(false);
+  const [actioningPostId, setActioningPostId] = useState<string | null>(null);
   const [postTiming, setPostTiming] = useState<Record<string, { mode: 'NOW' | 'EXACT'; windowId?: string; scheduledTime?: string; label?: string }>>({});
   const [showCustomTimeInput, setShowCustomTimeInput] = useState<Record<string, boolean>>({});
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
@@ -364,7 +370,7 @@ export default function FounderDashboardPage() {
         setIsApiKeysModalOpen(true);
       }
       if (url.searchParams.get('x') === 'connected') {
-        setActionMessage({ text: '✓ 𝕏 (Twitter) account connected successfully! Live tweet & thread posting enabled.', type: 'success' });
+        setActionMessage({ text: '✓ 𝕏 account connected successfully! Live post & thread posting enabled.', type: 'success' });
       }
       if (url.searchParams.get('linkedin') === 'connected') {
         setActionMessage({ text: '✓ LinkedIn account connected successfully! 5-slide PDF carousel publishing enabled.', type: 'success' });
@@ -418,149 +424,149 @@ export default function FounderDashboardPage() {
       const user = data.user || {};
       const brain = data.brandBrain || {};
 
-        // Remember user identity on this device locally (localStorage + persistent 365-day cookie)
-        if (user.id && user.email) {
-          saveClientSession({ id: user.id, email: user.email, name: user.name });
+      // Remember user identity on this device locally (localStorage + persistent 365-day cookie)
+      if (user.id && user.email) {
+        saveClientSession({ id: user.id, email: user.email, name: user.name });
 
-          // Clean URL: Strip PII from browser address bar immediately so it never leaks in history or referrers
-          if (typeof window !== 'undefined' && window.history && window.history.replaceState) {
-            const currentUrl = new URL(window.location.href);
-            if (currentUrl.searchParams.has('userId') || currentUrl.searchParams.has('email')) {
-              currentUrl.searchParams.delete('userId');
-              currentUrl.searchParams.delete('email');
-              const newSearch = currentUrl.searchParams.toString();
-              const cleanUrl = currentUrl.pathname + (newSearch ? `?${newSearch}` : '');
-              window.history.replaceState({}, document.title, cleanUrl);
-            }
+        // Clean URL: Strip PII from browser address bar immediately so it never leaks in history or referrers
+        if (typeof window !== 'undefined' && window.history && window.history.replaceState) {
+          const currentUrl = new URL(window.location.href);
+          if (currentUrl.searchParams.has('userId') || currentUrl.searchParams.has('email')) {
+            currentUrl.searchParams.delete('userId');
+            currentUrl.searchParams.delete('email');
+            const newSearch = currentUrl.searchParams.toString();
+            const cleanUrl = currentUrl.pathname + (newSearch ? `?${newSearch}` : '');
+            window.history.replaceState({}, document.title, cleanUrl);
           }
         }
+      }
 
-        setUserId(user.id || '');
+      setUserId(user.id || '');
 
-        setUserName(user.name || 'Founder');
+      setUserName(user.name || 'Founder');
 
-        setUserEmail(user.email || '');
+      setUserEmail(user.email || '');
 
-        setCompanyName(user.companyName || brain.companyName || '');
+      setCompanyName(user.companyName || brain.companyName || '');
 
-        setTelegramConnected(Boolean(user.telegramConnected));
-        setTelegramPairCode(user.telegramPairCode || null);
-        setTelegramDeepLink(user.telegramDeepLink || (user.telegramPairCode ? `https://t.me/VoiceSpread_bot?start=${user.telegramPairCode}` : 'https://t.me/VoiceSpread_bot'));
+      setTelegramConnected(Boolean(user.telegramConnected));
+      setTelegramPairCode(user.telegramPairCode || null);
+      setTelegramDeepLink(user.telegramDeepLink || (user.telegramPairCode ? `https://t.me/VoiceSpread_bot?start=${user.telegramPairCode}` : 'https://t.me/VoiceSpread_bot'));
 
-        setLinkedinConnected(Boolean(user.linkedinConnected));
+      setLinkedinConnected(Boolean(user.linkedinConnected));
 
-        setLinkedinMemberId(user.linkedinMemberId || null);
+      setLinkedinMemberId(user.linkedinMemberId || null);
 
-        setLinkedinTokenExpiry(user.linkedinTokenExpiry || null);
+      setLinkedinTokenExpiry(user.linkedinTokenExpiry || null);
 
-        setLinkedinDaysRemaining(user.linkedinDaysRemaining ?? (user.linkedinConnected ? 58 : null));
+      setLinkedinDaysRemaining(user.linkedinDaysRemaining ?? (user.linkedinConnected ? 58 : null));
 
-        setLinkedinStatus(user.linkedinStatus || (user.linkedinConnected ? 'CONNECTED' : 'NOT_CONNECTED'));
-        setXConnected(Boolean(user.xConnected));
-        setXUsername(user.xUsername || null);
+      setLinkedinStatus(user.linkedinStatus || (user.linkedinConnected ? 'CONNECTED' : 'NOT_CONNECTED'));
+      setXConnected(Boolean(user.xConnected));
+      setXUsername(user.xUsername || null);
 
-        try {
-          const credsRes = await fetch('/api/auth/credentials');
-          if (credsRes.ok) {
-            const creds = await credsRes.json();
-            if (creds.linkedin?.clientId) setInputLinkedinClientId(creds.linkedin.clientId);
-            if (creds.x?.clientId) setInputXClientId(creds.x.clientId);
-          }
-        } catch { }
-
-        if (user.linkedinOrgId) setLinkedinOrgId(user.linkedinOrgId);
-        if (user.linkedinOrgName) setLinkedinOrgName(user.linkedinOrgName);
-        if (user.linkedinTargetMode) setLinkedinTargetMode(user.linkedinTargetMode);
-
-        if (user.autopilotConfig) {
-          const cfg = user.autopilotConfig;
-          if (cfg.enabled !== undefined) setAutopilotEnabled(cfg.enabled);
-          if (cfg.operatingMode) {
-            setOperatingMode(cfg.operatingMode === 'AUTOPILOT' ? 'DUAL_ENGINE' : cfg.operatingMode);
-          } else {
-            setOperatingMode('DUAL_ENGINE');
-          }
-          if (cfg.timezone) setTimezone(cfg.timezone);
-          if (cfg.minQualityScore) {
-            setMinQualityScore(Math.min(8.0, Math.max(5.0, Number(cfg.minQualityScore))));
-          }
-
-          if (cfg.xEngine) {
-            if (cfg.xEngine.enabled !== undefined) setXEnabled(cfg.xEngine.enabled);
-            if (cfg.xEngine.cadence) setXCadence(cfg.xEngine.cadence);
-            if (cfg.xEngine.customDays) setXCustomDays(cfg.xEngine.customDays);
-            if (cfg.xEngine.generationTime) setXGenTime(cfg.xEngine.generationTime);
-            if (cfg.xEngine.publishTime) setXPubTime(cfg.xEngine.publishTime);
-            if (cfg.xEngine.approvalMode) setXApprovalMode(cfg.xEngine.approvalMode);
-            if (cfg.xEngine.customFocus) setXCustomFocus(cfg.xEngine.customFocus);
-          }
-
-          if (cfg.personalEngine) {
-            if (cfg.personalEngine.enabled !== undefined) setPersonalEnabled(cfg.personalEngine.enabled);
-            if (cfg.personalEngine.cadence) setPersonalCadence(cfg.personalEngine.cadence);
-            if (cfg.personalEngine.customDays) setPersonalCustomDays(cfg.personalEngine.customDays);
-            if (cfg.personalEngine.generationTime) setPersonalGenTime(cfg.personalEngine.generationTime);
-            if (cfg.personalEngine.publishTime) setPersonalPubTime(cfg.personalEngine.publishTime);
-            if (cfg.personalEngine.approvalMode) setPersonalApprovalMode(cfg.personalEngine.approvalMode);
-            if (cfg.personalEngine.customFocus) setPersonalCustomFocus(cfg.personalEngine.customFocus);
-          } else {
-            if (cfg.scheduleTime) setPersonalGenTime(cfg.scheduleTime);
-            if (cfg.publishTime) setPersonalPubTime(cfg.publishTime);
-            if (cfg.cadence) setPersonalCadence(cfg.cadence === 'MON_FRI' ? 'MON_FRI' : 'MON_WED_FRI');
-            if (cfg.customDays) setPersonalCustomDays(cfg.customDays);
-            if (cfg.approvalMode) setPersonalApprovalMode(cfg.approvalMode);
-          }
-
-          if (cfg.companyEngine) {
-            if (cfg.companyEngine.enabled !== undefined) setCompanyEnabled(cfg.companyEngine.enabled);
-            if (cfg.companyEngine.cadence) setCompanyCadence(cfg.companyEngine.cadence);
-            if (cfg.companyEngine.customDays) setCompanyCustomDays(cfg.companyEngine.customDays);
-            if (cfg.companyEngine.generationTime) setCompanyGenTime(cfg.companyEngine.generationTime);
-            if (cfg.companyEngine.publishTime) setCompanyPubTime(cfg.companyEngine.publishTime);
-            if (cfg.companyEngine.approvalMode) setCompanyApprovalMode(cfg.companyEngine.approvalMode);
-            if (cfg.companyEngine.orgId) setLinkedinOrgId(cfg.companyEngine.orgId);
-            if (cfg.companyEngine.customFocus) setCompanyCustomFocus(cfg.companyEngine.customFocus);
-          }
-
-          // Legacy fields for backward compatibility
-          if (cfg.approvalMode) setApprovalMode(cfg.approvalMode);
-          if (cfg.cadence) setCadence(cfg.cadence);
-          if (cfg.customDays) setCustomDays(cfg.customDays);
-          if (cfg.scheduleTime) setScheduleTime(cfg.scheduleTime);
-          if (cfg.publishTime) setPublishTime(cfg.publishTime);
+      try {
+        const credsRes = await fetch('/api/auth/credentials');
+        if (credsRes.ok) {
+          const creds = await credsRes.json();
+          if (creds.linkedin?.clientId) setInputLinkedinClientId(creds.linkedin.clientId);
+          if (creds.x?.clientId) setInputXClientId(creds.x.clientId);
         }
+      } catch { }
 
-        if (brain.headline || user.headline) setHeadline(brain.headline || user.headline);
+      if (user.linkedinOrgId) setLinkedinOrgId(user.linkedinOrgId);
+      if (user.linkedinOrgName) setLinkedinOrgName(user.linkedinOrgName);
+      if (user.linkedinTargetMode) setLinkedinTargetMode(user.linkedinTargetMode);
 
-        if (brain.targetAudience) setTargetAudience(brain.targetAudience);
-
-        if (brain.websiteUrl) setWebsiteUrl(brain.websiteUrl);
-
-        if (brain.blogUrl) setBlogUrl(brain.blogUrl);
-
-        if (brain.companyLogoUrl || user.companyLogoUrl) setCompanyLogoUrl(brain.companyLogoUrl || user.companyLogoUrl);
-
-        if (brain.logoPlacement || user.logoPlacement) setLogoPlacement(brain.logoPlacement || user.logoPlacement);
-
-        if (Array.isArray(brain.corePillars)) setCorePillars(brain.corePillars);
-
-        if (Array.isArray(brain.contrarianBeliefs)) setContrarianBeliefs(brain.contrarianBeliefs);
-
-        if (Array.isArray(brain.styleCorrections)) setStyleCorrections(brain.styleCorrections);
-
-        const country = brain.targetCountry || user.targetCountry || 'GLOBAL';
-
-        setTargetCountry(country);
-
-        if (Array.isArray(brain.festiveHolidays) && brain.festiveHolidays.length > 0) {
-          setFestiveHolidays(brain.festiveHolidays);
+      if (user.autopilotConfig) {
+        const cfg = user.autopilotConfig;
+        if (cfg.enabled !== undefined) setAutopilotEnabled(cfg.enabled);
+        if (cfg.operatingMode) {
+          setOperatingMode(cfg.operatingMode === 'AUTOPILOT' ? 'DUAL_ENGINE' : cfg.operatingMode);
         } else {
-          setFestiveHolidays(getHolidaysForRegion(country));
+          setOperatingMode('DUAL_ENGINE');
+        }
+        if (cfg.timezone) setTimezone(cfg.timezone);
+        if (cfg.minQualityScore) {
+          setMinQualityScore(Math.min(8.0, Math.max(5.0, Number(cfg.minQualityScore))));
         }
 
-        if (Array.isArray(data.featureInputs)) {
-          setFeatureInputs(data.featureInputs);
+        if (cfg.xEngine) {
+          if (cfg.xEngine.enabled !== undefined) setXEnabled(cfg.xEngine.enabled);
+          if (cfg.xEngine.cadence) setXCadence(cfg.xEngine.cadence);
+          if (cfg.xEngine.customDays) setXCustomDays(cfg.xEngine.customDays);
+          if (cfg.xEngine.generationTime) setXGenTime(cfg.xEngine.generationTime);
+          if (cfg.xEngine.publishTime) setXPubTime(cfg.xEngine.publishTime);
+          if (cfg.xEngine.approvalMode) setXApprovalMode(cfg.xEngine.approvalMode);
+          if (cfg.xEngine.customFocus) setXCustomFocus(cfg.xEngine.customFocus);
         }
+
+        if (cfg.personalEngine) {
+          if (cfg.personalEngine.enabled !== undefined) setPersonalEnabled(cfg.personalEngine.enabled);
+          if (cfg.personalEngine.cadence) setPersonalCadence(cfg.personalEngine.cadence);
+          if (cfg.personalEngine.customDays) setPersonalCustomDays(cfg.personalEngine.customDays);
+          if (cfg.personalEngine.generationTime) setPersonalGenTime(cfg.personalEngine.generationTime);
+          if (cfg.personalEngine.publishTime) setPersonalPubTime(cfg.personalEngine.publishTime);
+          if (cfg.personalEngine.approvalMode) setPersonalApprovalMode(cfg.personalEngine.approvalMode);
+          if (cfg.personalEngine.customFocus) setPersonalCustomFocus(cfg.personalEngine.customFocus);
+        } else {
+          if (cfg.scheduleTime) setPersonalGenTime(cfg.scheduleTime);
+          if (cfg.publishTime) setPersonalPubTime(cfg.publishTime);
+          if (cfg.cadence) setPersonalCadence(cfg.cadence === 'MON_FRI' ? 'MON_FRI' : 'MON_WED_FRI');
+          if (cfg.customDays) setPersonalCustomDays(cfg.customDays);
+          if (cfg.approvalMode) setPersonalApprovalMode(cfg.approvalMode);
+        }
+
+        if (cfg.companyEngine) {
+          if (cfg.companyEngine.enabled !== undefined) setCompanyEnabled(cfg.companyEngine.enabled);
+          if (cfg.companyEngine.cadence) setCompanyCadence(cfg.companyEngine.cadence);
+          if (cfg.companyEngine.customDays) setCompanyCustomDays(cfg.companyEngine.customDays);
+          if (cfg.companyEngine.generationTime) setCompanyGenTime(cfg.companyEngine.generationTime);
+          if (cfg.companyEngine.publishTime) setCompanyPubTime(cfg.companyEngine.publishTime);
+          if (cfg.companyEngine.approvalMode) setCompanyApprovalMode(cfg.companyEngine.approvalMode);
+          if (cfg.companyEngine.orgId) setLinkedinOrgId(cfg.companyEngine.orgId);
+          if (cfg.companyEngine.customFocus) setCompanyCustomFocus(cfg.companyEngine.customFocus);
+        }
+
+        // Legacy fields for backward compatibility
+        if (cfg.approvalMode) setApprovalMode(cfg.approvalMode);
+        if (cfg.cadence) setCadence(cfg.cadence);
+        if (cfg.customDays) setCustomDays(cfg.customDays);
+        if (cfg.scheduleTime) setScheduleTime(cfg.scheduleTime);
+        if (cfg.publishTime) setPublishTime(cfg.publishTime);
+      }
+
+      if (brain.headline || user.headline) setHeadline(brain.headline || user.headline);
+
+      if (brain.targetAudience) setTargetAudience(brain.targetAudience);
+
+      if (brain.websiteUrl) setWebsiteUrl(brain.websiteUrl);
+
+      if (brain.blogUrl) setBlogUrl(brain.blogUrl);
+
+      if (brain.companyLogoUrl || user.companyLogoUrl) setCompanyLogoUrl(brain.companyLogoUrl || user.companyLogoUrl);
+
+      if (brain.logoPlacement || user.logoPlacement) setLogoPlacement(brain.logoPlacement || user.logoPlacement);
+
+      if (Array.isArray(brain.corePillars)) setCorePillars(brain.corePillars);
+
+      if (Array.isArray(brain.contrarianBeliefs)) setContrarianBeliefs(brain.contrarianBeliefs);
+
+      if (Array.isArray(brain.styleCorrections)) setStyleCorrections(brain.styleCorrections);
+
+      const country = brain.targetCountry || user.targetCountry || 'GLOBAL';
+
+      setTargetCountry(country);
+
+      if (Array.isArray(brain.festiveHolidays) && brain.festiveHolidays.length > 0) {
+        setFestiveHolidays(brain.festiveHolidays);
+      } else {
+        setFestiveHolidays(getHolidaysForRegion(country));
+      }
+
+      if (Array.isArray(data.featureInputs)) {
+        setFeatureInputs(data.featureInputs);
+      }
 
       // 2. Load Posts Lists
 
@@ -671,6 +677,11 @@ export default function FounderDashboardPage() {
         p.id === postId ? { ...p, targetPlatform, linkedinTargetType } : p
       )
     );
+    if (targetPlatform === 'X_TWITTER') {
+      setActivePlatformTab((prev) => ({ ...prev, [postId]: 'X' }));
+    } else if (targetPlatform === 'LINKEDIN') {
+      setActivePlatformTab((prev) => ({ ...prev, [postId]: 'LINKEDIN' }));
+    }
     try {
       await fetch(`/api/editor/${postId}`, {
         method: 'PATCH',
@@ -679,6 +690,19 @@ export default function FounderDashboardPage() {
       });
     } catch {
       // Background sync
+    }
+  }
+
+  async function handleCopyPostText(text: string, id: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedTextPostId(id);
+      setActionMessage({ text: '📋 Post commentary & hashtags copied to clipboard!', type: 'success' });
+      setTimeout(() => {
+        setCopiedTextPostId((prev) => (prev === id ? null : prev));
+      }, 2500);
+    } catch {
+      setActionMessage({ text: 'Failed to copy text to clipboard.', type: 'error' });
     }
   }
 
@@ -715,7 +739,15 @@ export default function FounderDashboardPage() {
         setCelebratingPostId(postId);
         setTimeout(() => setCelebratingPostId(null), 3500);
 
-        const isOrg = postItem?.linkedinTargetType === 'ORGANIZATION' || Boolean(data.results?.linkedin?.orgPostUrn);
+        if (companyHubPost?.id === postId) {
+          setCompanyHubPost((prev) => prev ? {
+            ...prev,
+            status: 'PUBLISHED',
+            linkedinPostUrn: data.postUrn || prev.linkedinPostUrn,
+          } : null);
+        }
+
+        const isOrg = postItem?.linkedinTargetType === 'ORGANIZATION' || Boolean(data.results?.linkedin?.orgPostUrn) || Boolean(data.isCompanyRepost);
         const isBoth = postItem?.targetPlatform === 'BOTH' || postItem?.linkedinTargetType === 'BOTH';
         const isX = postItem?.targetPlatform === 'X_TWITTER';
         const destLabel = isBoth
@@ -723,12 +755,14 @@ export default function FounderDashboardPage() {
           : isX
             ? '𝕏 (Twitter)'
             : isOrg
-              ? 'LinkedIn Company Page'
+              ? 'Personal Profile (Ready for Company Repost)'
               : 'Personal Profile';
 
         setActionMessage({
           text: data.published
-            ? `🚀 Post published to ${destLabel} successfully!`
+            ? (isOrg
+              ? `🚀 Post published to Personal feed! Tap "Company Hub" to 1-tap repost to your Company Page.`
+              : `🚀 Post published to ${destLabel} successfully!`)
             : `✓ Post approved & scheduled for ${data.post?.scheduledAt ? new Date(data.post.scheduledAt).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'target window'}!`,
           type: 'success',
         });
@@ -923,6 +957,80 @@ export default function FounderDashboardPage() {
       setActionMessage({ text: `Failed to discard draft: ${msg}`, type: 'error' });
     } finally {
       setDiscardingPostId(null);
+    }
+  }
+
+  async function handleUpdateScheduledTime(postId: string, newDateString: string) {
+    if (!newDateString) return;
+    setIsUpdatingSchedule(true);
+    setActioningPostId(postId);
+    try {
+      const res = await fetch(`/api/editor/${postId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scheduledAt: new Date(newDateString).toISOString() }),
+      });
+      if (!res.ok) throw new Error('Failed to update scheduled time');
+      setActionMessage({ text: '✓ Scheduled drop time updated successfully!', type: 'success' });
+      setReschedulingPostId(null);
+      await loadDashboardData();
+    } catch {
+      setActionMessage({ text: 'Failed to update scheduled time.', type: 'error' });
+    } finally {
+      setIsUpdatingSchedule(false);
+      setActioningPostId(null);
+    }
+  }
+
+  async function handleCancelScheduledDrop(postId: string) {
+    setActioningPostId(postId);
+    try {
+      const res = await fetch(`/api/editor/${postId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'PENDING_APPROVAL', scheduledAt: null }),
+      });
+      if (!res.ok) throw new Error('Failed to cancel scheduled drop');
+      setActionMessage({ text: '↩ Drop unscheduled and moved back to Review Queue!', type: 'success' });
+      await loadDashboardData();
+    } catch {
+      setActionMessage({ text: 'Failed to cancel scheduled drop.', type: 'error' });
+    } finally {
+      setActioningPostId(null);
+    }
+  }
+
+  async function handleDeleteScheduledDrop(postId: string) {
+    if (!confirm('Are you sure you want to permanently discard this scheduled drop?')) return;
+    setActioningPostId(postId);
+    try {
+      const res = await fetch(`/api/posts/${postId}/reject`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: 'Discarded from Scheduled Drops' }),
+      });
+      if (!res.ok) throw new Error('Failed to discard post');
+      setActionMessage({ text: '🗑️ Scheduled drop discarded permanently.', type: 'success' });
+      await loadDashboardData();
+    } catch {
+      setActionMessage({ text: 'Failed to discard scheduled drop.', type: 'error' });
+    } finally {
+      setActioningPostId(null);
+    }
+  }
+
+  async function handleMarkPostPublished(postId: string) {
+    try {
+      const res = await fetch(`/api/editor/${postId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'PUBLISHED', publishedAt: new Date().toISOString() }),
+      });
+      if (!res.ok) throw new Error('Failed to update post');
+      setActionMessage({ text: '✓ Post marked as Published and moved to archive!', type: 'success' });
+      await loadDashboardData();
+    } catch {
+      setActionMessage({ text: 'Failed to mark post as published.', type: 'error' });
     }
   }
 
@@ -1345,8 +1453,8 @@ export default function FounderDashboardPage() {
           engineType === 'X'
             ? `🐦 𝕏 Platform (@${xUsername || 'founder'})`
             : engineType === 'COMPANY'
-            ? `🏢 LinkedIn Company Page (${companyName || 'Company'})`
-            : `🧑‍💼 LinkedIn Personal Profile (${userName || 'Personal'})`;
+              ? `🏢 LinkedIn Company Page (${companyName || 'Company'})`
+              : `🧑‍💼 LinkedIn Personal Profile (${userName || 'Personal'})`;
 
         setActionMessage({
           text: `⚡ Autopilot drafted new post for ${engineLabel}: "${data.headline || 'Domain Insight'}" (Score: ★ ${data.criticScore?.toFixed(1) || data.score?.toFixed(1) || '9.4'})`,
@@ -1868,21 +1976,19 @@ export default function FounderDashboardPage() {
             {/* Daily Generation Quota Badge */}
             {generationQuota && (
               <div
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border transition shadow-2xs ${
-                  generationQuota.remainingToday <= 0
-                    ? 'bg-rose-50 border-rose-200 text-rose-700'
-                    : generationQuota.remainingToday === 1
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border transition shadow-2xs ${generationQuota.remainingToday <= 0
+                  ? 'bg-rose-50 border-rose-200 text-rose-700'
+                  : generationQuota.remainingToday === 1
                     ? 'bg-amber-50 border-amber-200 text-amber-800'
                     : 'bg-indigo-50 border-indigo-200 text-indigo-700'
-                }`}
+                  }`}
                 title={`Daily generation limit: ${generationQuota.dailyLimit} posts/day for ${generationQuota.tierName}. ${generationQuota.remainingToday} remaining today.`}
               >
                 <span
-                  className={`w-2 h-2 rounded-full ${
-                    generationQuota.remainingToday <= 0
-                      ? 'bg-rose-500'
-                      : 'bg-indigo-500 animate-pulse'
-                  }`}
+                  className={`w-2 h-2 rounded-full ${generationQuota.remainingToday <= 0
+                    ? 'bg-rose-500'
+                    : 'bg-indigo-500 animate-pulse'
+                    }`}
                 />
                 <span>
                   ⚡ Today: {generationQuota.todayCount} / {generationQuota.dailyLimit} posts
@@ -2299,64 +2405,101 @@ export default function FounderDashboardPage() {
                 </button>
               </div>
 
-              {/* 4-Way Platform Filter */}
-              <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100/80 border border-slate-200/70 shadow-2xs text-xs">
-                <button
-                  type="button"
-                  onClick={() => setQueuePlatformFilter('ALL')}
-                  className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${queuePlatformFilter === 'ALL'
-                    ? 'bg-white text-slate-900 shadow-2xs border border-slate-200/60'
-                    : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                >
-                  All Platforms
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setQueuePlatformFilter('X')}
-                  className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer flex items-center gap-1 ${queuePlatformFilter === 'X'
-                    ? 'bg-slate-900 text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                >
-                  <span>𝕏</span>
-                  <span>Only</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setQueuePlatformFilter('PERSONAL')}
-                  className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer flex items-center gap-1 ${queuePlatformFilter === 'PERSONAL'
-                    ? 'bg-teal-600 text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                >
-                  <span>🧑‍💼</span>
-                  <span>Personal</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setQueuePlatformFilter('COMPANY')}
-                  className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer flex items-center gap-1 ${queuePlatformFilter === 'COMPANY'
-                    ? 'bg-indigo-600 text-white shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                >
-                  <span>🏢</span>
-                  <span>Company</span>
-                </button>
-              </div>
+              {/* 4-Way Platform Filter with Dynamic Subtab Counts */}
+              {(() => {
+                const activeListForFilter = queueSubTab === 'queue' ? postsQueue : queueSubTab === 'scheduled' ? scheduledPosts : publishedPosts;
+                const countAll = activeListForFilter.length;
+                const countX = activeListForFilter.filter((p) => p.targetPlatform === 'X_TWITTER' || p.targetPlatform === 'BOTH').length;
+                const countPersonal = activeListForFilter.filter((p) => (p.targetPlatform === 'LINKEDIN' || p.targetPlatform === 'BOTH') && (p.linkedinTargetType === 'PERSONAL' || !p.linkedinTargetType)).length;
+                const countCompany = activeListForFilter.filter((p) => (p.targetPlatform === 'LINKEDIN' || p.targetPlatform === 'BOTH') && p.linkedinTargetType === 'ORGANIZATION').length;
+
+                return (
+                  <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100/80 border border-slate-200/70 shadow-2xs text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setQueuePlatformFilter('ALL')}
+                      className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${queuePlatformFilter === 'ALL'
+                        ? 'bg-white text-slate-900 shadow-2xs border border-slate-200/60'
+                        : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                    >
+                      All ({countAll})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setQueuePlatformFilter('X')}
+                      className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer flex items-center gap-1 ${queuePlatformFilter === 'X'
+                        ? 'bg-slate-900 text-white shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                    >
+                      <span>𝕏</span>
+                      <span>Only ({countX})</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setQueuePlatformFilter('PERSONAL')}
+                      className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer flex items-center gap-1 ${queuePlatformFilter === 'PERSONAL'
+                        ? 'bg-teal-600 text-white shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                    >
+                      <span>🧑‍💼</span>
+                      <span>Personal ({countPersonal})</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setQueuePlatformFilter('COMPANY')}
+                      className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer flex items-center gap-1 ${queuePlatformFilter === 'COMPANY'
+                        ? 'bg-indigo-600 text-white shadow-2xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                    >
+                      <span>🏢</span>
+                      <span>Company ({countCompany})</span>
+                    </button>
+                  </div>
+                );
+              })()}
             </div>
 
             {/* 7-DAY VISUAL PUBLISHING PIPELINE / CALENDAR STRIP */}
             <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
               <div className="flex items-center justify-between flex-wrap gap-2">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
                     <span>🗓️</span> Weekly Publishing Pipeline
                   </span>
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
                     {scheduledPosts.length} of 3 target weekly drops scheduled
                   </span>
+
+                  {/* 3 Things Visible: Company Post:, Personal Post:, X Post: */}
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/80 flex items-center gap-1 shadow-2xs" title="Scheduled drops for LinkedIn Company Page">
+                      <span>🏢</span>
+                      <span>Company Post:</span>
+                      <strong className="font-mono text-indigo-900 font-extrabold">
+                        {scheduledPosts.filter((p) => (p.targetPlatform === 'LINKEDIN' || p.targetPlatform === 'BOTH') && p.linkedinTargetType === 'ORGANIZATION').length}
+                      </strong>
+                    </span>
+
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/80 flex items-center gap-1 shadow-2xs" title="Scheduled drops for LinkedIn Personal Profile">
+                      <span>👤</span>
+                      <span>Personal Post:</span>
+                      <strong className="font-mono text-blue-900 font-extrabold">
+                        {scheduledPosts.filter((p) => (p.targetPlatform === 'LINKEDIN' || p.targetPlatform === 'BOTH') && (p.linkedinTargetType === 'PERSONAL' || !p.linkedinTargetType)).length}
+                      </strong>
+                    </span>
+
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-900 text-white border border-slate-800 flex items-center gap-1 shadow-2xs" title="Scheduled drops for 𝕏 Platform">
+                      <span>𝕏</span>
+                      <span>X:</span>
+                      <strong className="font-mono text-white font-extrabold">
+                        {scheduledPosts.filter((p) => p.targetPlatform === 'X_TWITTER' || p.targetPlatform === 'BOTH').length}
+                      </strong>
+                    </span>
+                  </div>
                 </div>
                 <span className="text-[11px] text-slate-400 font-sans hidden sm:inline">
                   Automated distribution window: 09:30 AM local time
@@ -2367,13 +2510,12 @@ export default function FounderDashboardPage() {
                 {getWeeklyPipelineDays().map((day, idx) => (
                   <div
                     key={idx}
-                    className={`rounded-xl p-3 border transition-all flex flex-col justify-between min-h-[105px] ${
-                      day.isToday
-                        ? 'bg-blue-50/50 border-blue-300 shadow-xs'
-                        : day.post
+                    className={`rounded-xl p-3 border transition-all flex flex-col justify-between min-h-[105px] ${day.isToday
+                      ? 'bg-blue-50/50 border-blue-300 shadow-xs'
+                      : day.post
                         ? 'bg-white border-slate-300 shadow-2xs'
                         : 'bg-slate-50/60 border-dashed border-slate-200'
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center justify-between text-[11px]">
                       <span className={`font-mono font-bold ${day.isToday ? 'text-blue-700' : 'text-slate-500'}`}>
@@ -2390,13 +2532,12 @@ export default function FounderDashboardPage() {
                           <div key={p.id || pIdx} className="space-y-0.5">
                             <div className="flex items-center gap-1">
                               <span
-                                className={`text-[8px] font-bold px-1 py-0.2 rounded uppercase ${
-                                  p.funnelStage === 'TOF'
-                                    ? 'bg-sky-100 text-sky-800'
-                                    : p.funnelStage === 'BOF'
+                                className={`text-[8px] font-bold px-1 py-0.2 rounded uppercase ${p.funnelStage === 'TOF'
+                                  ? 'bg-sky-100 text-sky-800'
+                                  : p.funnelStage === 'BOF'
                                     ? 'bg-emerald-100 text-emerald-800'
                                     : 'bg-purple-100 text-purple-800'
-                                }`}
+                                  }`}
                               >
                                 {p.funnelStage || 'MOF'}
                               </span>
@@ -2545,24 +2686,22 @@ export default function FounderDashboardPage() {
                         }
                       }}
                       placeholder="Speak a voice memo or type your raw thought here... (e.g. 'Premature abstraction kills velocity. Why we rewrote our microservice mesh into a single Postgres database...')"
-                      className={`w-full rounded-xl border p-4 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-4 transition resize-y font-sans leading-relaxed shadow-2xs ${
-                        isStudioTextOverLimit
-                          ? 'border-rose-400 focus:ring-rose-500/10 focus:border-rose-500 bg-rose-50/20'
-                          : 'border-slate-200/90 focus:ring-blue-500/10 focus:border-blue-500'
-                      }`}
+                      className={`w-full rounded-xl border p-4 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-4 transition resize-y font-sans leading-relaxed shadow-2xs ${isStudioTextOverLimit
+                        ? 'border-rose-400 focus:ring-rose-500/10 focus:border-rose-500 bg-rose-50/20'
+                        : 'border-slate-200/90 focus:ring-blue-500/10 focus:border-blue-500'
+                        }`}
                     />
 
                     {/* Live Reactive Word Counter & Sentence Limit Indicator */}
                     <div className="flex items-center justify-between text-[11px] pt-1.5 px-1 flex-wrap gap-2">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span
-                          className={`font-mono px-2 py-0.5 rounded-md border font-bold transition flex items-center gap-1.5 ${
-                            isStudioTextOverLimit
-                              ? 'bg-rose-50 text-rose-700 border-rose-300 animate-pulse'
-                              : studioWordCount > maxWordsAllowed * 0.8
+                          className={`font-mono px-2 py-0.5 rounded-md border font-bold transition flex items-center gap-1.5 ${isStudioTextOverLimit
+                            ? 'bg-rose-50 text-rose-700 border-rose-300 animate-pulse'
+                            : studioWordCount > maxWordsAllowed * 0.8
                               ? 'bg-amber-50 text-amber-700 border-amber-200'
                               : 'bg-slate-100 text-slate-600 border-slate-200'
-                          }`}
+                            }`}
                         >
                           <span>{promptSource === 'VOICE' ? '🎙️' : '💬'}</span>
                           <span>
@@ -2599,9 +2738,8 @@ export default function FounderDashboardPage() {
                         </button>
                       ) : (
                         <div className="flex items-center gap-2">
-                          <div className={`flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl border text-xs font-bold shadow-2xs ${
-                            voiceSeconds > 150 ? 'bg-amber-50 border-amber-300 text-amber-700' : 'bg-rose-50 border-rose-200 text-rose-700'
-                          }`}>
+                          <div className={`flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl border text-xs font-bold shadow-2xs ${voiceSeconds > 150 ? 'bg-amber-50 border-amber-300 text-amber-700' : 'bg-rose-50 border-rose-200 text-rose-700'
+                            }`}>
                             <span className="w-2.5 h-2.5 rounded-full bg-rose-600 animate-ping" />
                             {/* Animated 5-Bar Waveform */}
                             <div className="flex items-center gap-1 h-5 px-1">
@@ -2668,8 +2806,8 @@ export default function FounderDashboardPage() {
                           title="LinkedIn Destination (Personal Profile vs Company Page)"
                         >
                           <option value="PERSONAL">🧑‍💼 Personal Profile ({userName ? userName.split(' ')[0] : 'Personal'})</option>
-                          <option value="ORGANIZATION">🏢 Company Page ({companyName || 'Company'})</option>
-                          <option value="BOTH">⚡ Both (Personal + Company)</option>
+                          <option value="ORGANIZATION">🏢 Company Distribution Hub ({companyName || 'Company'})</option>
+                          <option value="BOTH">⚡ Both (Personal + Company Repost)</option>
                         </select>
                       )}
 
@@ -2804,856 +2942,1140 @@ export default function FounderDashboardPage() {
                         return true;
                       })
                       .map((post) => (
-                      <div
-                        key={post.id}
-                        className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs flex flex-col justify-between space-y-5 hover:border-blue-300 hover:shadow-md transition-all duration-200 group"
-                      >
-                        <div className="space-y-4">
-                          {/* Badges Bar */}
-                          <div className="flex items-center justify-between flex-wrap gap-2">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="text-[10px] uppercase font-extrabold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/80 shadow-2xs">
-                                {post.selectedArchetype || 'CONTRARIAN'}
-                              </span>
+                        <div
+                          key={post.id}
+                          className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs flex flex-col justify-between space-y-5 hover:border-blue-300 hover:shadow-md transition-all duration-200 group"
+                        >
+                          <div className="space-y-4">
+                            {/* Badges Bar */}
+                            <div className="flex items-center justify-between flex-wrap gap-2">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <span className="text-[10px] uppercase font-extrabold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/80 shadow-2xs">
+                                  {post.selectedArchetype || 'CONTRARIAN'}
+                                </span>
 
-                              {/* 40-40-20 Content Funnel Stage Badge */}
-                              {post.funnelStage === 'MOF' ? (
-                                <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-2xs flex items-center gap-1" title="Middle of Funnel: 5-Slide Carousel / Tactical SOP for saves & authority">
-                                  <span>🧠</span>
-                                  <span>MOF · Authority</span>
-                                </span>
-                              ) : post.funnelStage === 'BOF' ? (
-                                <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 shadow-2xs flex items-center gap-1" title="Bottom of Funnel: Customer case study / teardown driving pipeline">
-                                  <span>💰</span>
-                                  <span>BOF · Pipeline</span>
-                                </span>
-                              ) : (
-                                <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs flex items-center gap-1" title="Top of Funnel: Contrarian lesson / founder story for broad reach">
-                                  <span>📢</span>
-                                  <span>TOF · Reach</span>
-                                </span>
-                              )}
+                                {/* 40-40-20 Content Funnel Stage Badge */}
+                                {post.funnelStage === 'MOF' ? (
+                                  <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-2xs flex items-center gap-1" title="Middle of Funnel: 5-Slide Carousel / Tactical SOP for saves & authority">
+                                    <span>🧠</span>
+                                    <span>MOF · Authority</span>
+                                  </span>
+                                ) : post.funnelStage === 'BOF' ? (
+                                  <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 shadow-2xs flex items-center gap-1" title="Bottom of Funnel: Customer case study / teardown driving pipeline">
+                                    <span>💰</span>
+                                    <span>BOF · Pipeline</span>
+                                  </span>
+                                ) : (
+                                  <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs flex items-center gap-1" title="Top of Funnel: Contrarian lesson / founder story for broad reach">
+                                    <span>📢</span>
+                                    <span>TOF · Reach</span>
+                                  </span>
+                                )}
 
-                              {/* Clear Interactive Destination Selector */}
-                              <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/80 text-[10px] font-bold">
-                                <span className="text-[9px] uppercase font-mono text-slate-500 px-1.5 py-0.5">Target:</span>
-                                
-                                <button
-                                  type="button"
-                                  onClick={() => handleUpdatePostDestination(post.id, 'LINKEDIN', 'PERSONAL')}
-                                  className={`px-2 py-0.5 rounded-lg transition cursor-pointer flex items-center gap-1 ${
-                                    (post.targetPlatform === 'LINKEDIN' && (post.linkedinTargetType === 'PERSONAL' || !post.linkedinTargetType))
+                                {/* Clear Interactive Destination Selector */}
+                                <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/80 text-[10px] font-bold">
+                                  <span className="text-[9px] uppercase font-mono text-slate-500 px-1.5 py-0.5">Target:</span>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => handleUpdatePostDestination(post.id, 'LINKEDIN', 'PERSONAL')}
+                                    className={`px-2 py-0.5 rounded-lg transition cursor-pointer flex items-center gap-1 ${(post.targetPlatform === 'LINKEDIN' && (post.linkedinTargetType === 'PERSONAL' || !post.linkedinTargetType))
                                       ? 'bg-blue-600 text-white shadow-2xs font-extrabold'
                                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
-                                  }`}
-                                  title="Publish to Personal LinkedIn Profile"
-                                >
-                                  <span>👤</span>
-                                  <span>Personal ({userName ? userName.split(' ')[0] : 'Profile'})</span>
-                                </button>
+                                      }`}
+                                    title="Publish to Personal LinkedIn Profile"
+                                  >
+                                    <span>👤</span>
+                                    <span>Personal ({userName ? userName.split(' ')[0] : 'Profile'})</span>
+                                  </button>
 
-                                <button
-                                  type="button"
-                                  onClick={() => handleUpdatePostDestination(post.id, 'LINKEDIN', 'ORGANIZATION')}
-                                  className={`px-2 py-0.5 rounded-lg transition cursor-pointer flex items-center gap-1 ${
-                                    (post.targetPlatform === 'LINKEDIN' && post.linkedinTargetType === 'ORGANIZATION')
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      handleUpdatePostDestination(post.id, 'LINKEDIN', 'ORGANIZATION');
+                                      setCompanyHubPost(post);
+                                    }}
+                                    className={`px-2 py-0.5 rounded-lg transition cursor-pointer flex items-center gap-1 ${(post.targetPlatform === 'LINKEDIN' && post.linkedinTargetType === 'ORGANIZATION')
                                       ? 'bg-indigo-600 text-white shadow-2xs font-extrabold'
                                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
-                                  }`}
-                                  title="Publish to Company LinkedIn Page"
-                                >
-                                  <span>🏢</span>
-                                  <span>Company ({companyName ? companyName.slice(0, 12) : 'Company'})</span>
-                                </button>
+                                      }`}
+                                    title="Open 2-Way Company Distribution Hub (1-Tap Repost or 1-Click Asset Drop)"
+                                  >
+                                    <span>🏢</span>
+                                    <span>Company Hub ({companyName ? companyName.slice(0, 10) : 'Hub'})</span>
+                                  </button>
 
-                                <button
-                                  type="button"
-                                  onClick={() => handleUpdatePostDestination(post.id, 'X_TWITTER', 'PERSONAL')}
-                                  className={`px-2 py-0.5 rounded-lg transition cursor-pointer flex items-center gap-1 ${
-                                    post.targetPlatform === 'X_TWITTER'
+                                  <button
+                                    type="button"
+                                    onClick={() => handleUpdatePostDestination(post.id, 'X_TWITTER', 'PERSONAL')}
+                                    className={`px-2 py-0.5 rounded-lg transition cursor-pointer flex items-center gap-1 ${post.targetPlatform === 'X_TWITTER'
                                       ? 'bg-slate-900 text-white shadow-2xs font-extrabold'
                                       : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
-                                  }`}
-                                  title="Publish to 𝕏 (Twitter) account"
-                                >
-                                  <span>𝕏</span>
-                                  <span>Platform</span>
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() => handleUpdatePostDestination(post.id, 'BOTH', 'BOTH')}
-                                  className={`px-2 py-0.5 rounded-lg transition cursor-pointer flex items-center gap-1 ${
-                                    post.targetPlatform === 'BOTH'
-                                      ? 'bg-amber-600 text-white shadow-2xs font-extrabold'
-                                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
-                                  }`}
-                                  title="Omnichannel: Publish to both LinkedIn and 𝕏 simultaneously"
-                                >
-                                  <span>🌐</span>
-                                  <span>Both</span>
-                                </button>
-                              </div>
-
-                              {/* Interactive Platform Selector Pill */}
-                              {(post.targetPlatform === 'BOTH' || post.xRootTweet) ? (
-                                <div className="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-[10px] font-bold">
-                                  <button
-                                    type="button"
-                                    onClick={() => setActivePlatformTab((prev) => ({ ...prev, [post.id]: 'LINKEDIN' }))}
-                                    className={`px-2.5 py-1 rounded-md transition cursor-pointer flex items-center gap-1 ${(activePlatformTab[post.id] ?? 'LINKEDIN') === 'LINKEDIN'
-                                      ? 'bg-blue-600 text-white shadow-2xs'
-                                      : 'text-slate-600 hover:text-slate-900'
                                       }`}
-                                  >
-                                    <span>💼</span>
-                                    <span>LinkedIn &amp; Slides</span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setActivePlatformTab((prev) => ({ ...prev, [post.id]: 'X' }))}
-                                    className={`px-2.5 py-1 rounded-md transition cursor-pointer flex items-center gap-1 ${activePlatformTab[post.id] === 'X'
-                                      ? 'bg-slate-900 text-white shadow-2xs'
-                                      : 'text-slate-600 hover:text-slate-900'
-                                      }`}
+                                    title="Publish to 𝕏 platform"
                                   >
                                     <span>𝕏</span>
-                                    <span>Post &amp; Thread</span>
+                                    <span>Platform</span>
                                   </button>
-                                </div>
-                              ) : (
-                                <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200/80 shadow-2xs">
-                                  {post.targetPlatform === 'X' ? '𝕏 Twitter' : '💼 LinkedIn'}
-                                </span>
-                              )}
 
-                              <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 shadow-2xs">
-                                🔥 TOF
-                              </span>
-                            </div>
-
-                            <span className="text-xs font-bold text-emerald-700 bg-emerald-50/90 px-2.5 py-0.5 rounded-full border border-emerald-200 shadow-2xs flex items-center gap-1">
-                              <span>★</span>
-                              <span>
-                                {activePlatformTab[post.id] === 'X'
-                                  ? (post.xCriticScore?.toFixed(1) || '8.5')
-                                  : (post.criticScore?.toFixed(1) || '9.4')} / 10
-                              </span>
-                              <span className="text-[10px] font-semibold text-emerald-600 ml-0.5">• Pass</span>
-                            </span>
-                          </div>
-
-                          {/* Dynamic View: 𝕏 (Twitter) vs LinkedIn */}
-                          {activePlatformTab[post.id] === 'X' ? (
-                            /* 𝕏 (Twitter) View */
-                            <div className="space-y-3">
-                              <div className="p-4 rounded-2xl bg-slate-900 text-white space-y-2.5 border border-slate-800 shadow-xs">
-                                <div className="flex items-center justify-between text-xs text-slate-400 border-b border-slate-800 pb-2">
-                                  <div className="flex items-center gap-2">
-                                    <span className="font-extrabold text-white flex items-center gap-1">
-                                      <span className="text-base">𝕏</span>
-                                      <span>{xUsername ? `@${xUsername}` : '@Founder'}</span>
-                                    </span>
-                                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 font-mono font-bold">
-                                      Algorithm Optimized
-                                    </span>
-                                  </div>
-                                  <span className="text-[11px] font-mono text-emerald-400 font-bold">
-                                    ★ {post.xCriticScore?.toFixed(1) || '8.5'} Critic Score
-                                  </span>
-                                </div>
-
-                                {/* Thread Stepper or Single Tweet */}
-                                {Array.isArray(post.xThreadPosts) && post.xThreadPosts.length > 0 ? (
-                                  <div className="space-y-2 pt-1">
-                                    <div className="flex items-center justify-between">
-                                      <span className="text-[11px] font-mono font-bold text-blue-400 uppercase">
-                                        Tweet {(activeThreadIndex[post.id] ?? 0) + 1} of {post.xThreadPosts.length} 🧵
-                                      </span>
-                                      <div className="flex gap-1">
-                                        {post.xThreadPosts.map((_, tIdx) => (
-                                          <button
-                                            key={tIdx}
-                                            type="button"
-                                            onClick={() => setActiveThreadIndex((prev) => ({ ...prev, [post.id]: tIdx }))}
-                                            className={`w-4 h-4 rounded-full text-[9px] font-bold transition cursor-pointer ${(activeThreadIndex[post.id] ?? 0) === tIdx
-                                              ? 'bg-blue-600 text-white'
-                                              : 'bg-slate-800 text-slate-400 hover:bg-slate-700'
-                                              }`}
-                                          >
-                                            {tIdx + 1}
-                                          </button>
-                                        ))}
-                                      </div>
-                                    </div>
-                                    <p className="text-xs text-slate-200 leading-relaxed whitespace-pre-line font-sans">
-                                      {post.xThreadPosts[activeThreadIndex[post.id] ?? 0]?.content || post.xRootTweet}
-                                    </p>
-                                  </div>
-                                ) : (
-                                  <p className="text-xs text-slate-200 leading-relaxed whitespace-pre-line font-sans pt-1">
-                                    {post.xRootTweet || post.finalText}
-                                  </p>
-                                )}
-                              </div>
-
-                              {/* 16:9 X Terminal Code Card */}
-                              {post.xMediaUrl && (
-                                <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800 flex items-center gap-3 shadow-xs">
-                                  <div className="w-24 h-14 rounded-lg overflow-hidden border border-slate-700 bg-black flex-shrink-0 shadow-2xs">
-                                    <img
-                                      src={post.xMediaUrl}
-                                      alt="16:9 X Terminal Card"
-                                      className="w-full h-full object-cover"
-                                      onError={(e) => {
-                                        // Fallback if cloud storage link was broken
-                                        const fallbackUrl = `/media/posts/${post.userId || userId}/1794539412759_x_card.png`;
-                                        if (e.currentTarget.src !== fallbackUrl) {
-                                          e.currentTarget.src = fallbackUrl;
-                                        }
-                                      }}
-                                    />
-                                  </div>
-                                  <div className="flex-1 min-w-0">
-                                    <span className="font-bold text-xs text-white block">16:9 Code Terminal Card</span>
-                                    <p className="text-[10px] text-slate-400 truncate mt-0.5 font-mono">
-                                      High-Status Visual Hook • Dwell Time Booster
-                                    </p>
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          ) : (
-                            /* LinkedIn View */
-                            <>
-                              {/* Hook Line 1 & Snippet Preview */}
-                              <div className="space-y-1.5">
-                                <p className="text-sm font-extrabold text-slate-900 leading-snug line-clamp-2 tracking-tight">
-                                  {post.finalText.split('\n')[0] || 'Draft LinkedIn Post'}
-                                </p>
-
-                                <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed font-sans">
-                                  {post.finalText.slice(0, 240)}...
-                                </p>
-                              </div>
-
-                              {/* Visual Satori Preview Thumbnail & 5-Slide Interactive Deck Viewer */}
-                              {(post.previewImageUrl || (post.carouselSlides?.slides && post.carouselSlides.slides.length > 0)) && (() => {
-                                const currentSlideIdx = activeCardSlide[post.id] ?? 0;
-                                const slides = post.carouselSlides?.slides || [];
-                                const currentSlide = slides[currentSlideIdx];
-                                const totalSlides = slides.length || 5;
-                                const isCover = currentSlideIdx === 0;
-                                const hasValidRemoteImage = post.previewImageUrl && post.previewImageUrl.startsWith('http') && !brokenImages[post.id];
-
-                                return (
-                                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
-                                    <div className="flex items-center gap-3">
-                                      {/* Slide Visual / Card Display */}
-                                      {isCover ? (
-                                        <div className="w-16 h-20 rounded-xl overflow-hidden border border-blue-900/40 bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900 text-white p-2 flex flex-col justify-between flex-shrink-0 shadow-2xs relative group-hover:scale-102 transition-transform">
-                                          {hasValidRemoteImage ? (
-                                            <img
-                                              src={post.previewImageUrl}
-                                              alt="Slide 1 Cover"
-                                              className="absolute inset-0 w-full h-full object-cover z-0"
-                                              onError={() => {
-                                                setBrokenImages((prev) => ({ ...prev, [post.id]: true }));
-                                              }}
-                                            />
-                                          ) : (
-                                            <>
-                                              <div className="flex items-center justify-between text-[7px] font-mono font-bold text-blue-400 uppercase truncate">
-                                                <span>{currentSlide?.tagline || 'NEW RULE'}</span>
-                                                <span className="text-[6px] px-1 py-0.5 rounded bg-blue-500/25 text-blue-300 font-bold">COVER</span>
-                                              </div>
-                                              <span className="text-[8px] font-black leading-tight line-clamp-3 text-white">
-                                                {currentSlide?.headline || post.finalText.split('\n')[0] || 'Executive Brief'}
-                                              </span>
-                                              <span className="text-[7px] text-blue-300/80 font-mono">
-                                                1 / {totalSlides}
-                                              </span>
-                                            </>
-                                          )}
-                                        </div>
-                                      ) : (
-                                        <div className="w-16 h-20 rounded-xl overflow-hidden border border-slate-700 bg-gradient-to-br from-slate-900 to-slate-800 text-white p-2 flex flex-col justify-between flex-shrink-0 shadow-2xs group-hover:scale-102 transition-transform">
-                                          <span className="text-[7px] font-mono font-bold text-blue-400 uppercase truncate">
-                                            {currentSlide?.tagline || 'KEY TAKEAWAY'}
-                                          </span>
-                                          <span className="text-[8px] font-black leading-tight line-clamp-3">
-                                            {currentSlide?.headline || `Takeaway ${currentSlideIdx + 1}`}
-                                          </span>
-                                          <span className="text-[7px] text-slate-400 font-mono">
-                                            {currentSlideIdx + 1} / {totalSlides}
-                                          </span>
-                                        </div>
-                                      )}
-
-                                      <div className="flex-1 min-w-0 space-y-1">
-                                        <div className="flex items-center justify-between">
-                                          <span className="font-bold text-xs text-slate-900 truncate block">
-                                            {isCover
-                                              ? `Slide 1 (Cover): ${currentSlide?.headline || post.finalText.split('\n')[0] || 'Executive Brief'}`
-                                              : `Slide ${currentSlideIdx + 1}: ${currentSlide?.headline || 'Key Takeaway'}`}
-                                          </span>
-                                        </div>
-
-                                        <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed font-sans">
-                                          {currentSlide?.bodyText ||
-                                            (isCover
-                                              ? '1080x1350 Vector Carousel Cover Slide attached.'
-                                              : '5-Slide Carousel Deck ready for LinkedIn.')}
-                                        </p>
-
-                                        {/* Slide Deck Dots & Next/Prev Controls */}
-                                        <div className="flex items-center justify-between pt-1">
-                                          <div className="flex items-center gap-1">
-                                            {Array.from({ length: totalSlides }).map((_, slideIdx) => (
-                                              <button
-                                                key={slideIdx}
-                                                type="button"
-                                                onClick={() => setActiveCardSlide((prev) => ({ ...prev, [post.id]: slideIdx }))}
-                                                className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                                                  currentSlideIdx === slideIdx
-                                                    ? 'w-4 bg-blue-600'
-                                                    : 'w-1.5 bg-slate-300 hover:bg-slate-400'
-                                                }`}
-                                                title={`Inspect Slide ${slideIdx + 1}`}
-                                              />
-                                            ))}
-                                          </div>
-
-                                          <div className="flex items-center gap-1 text-[11px]">
-                                            <button
-                                              type="button"
-                                              disabled={currentSlideIdx <= 0}
-                                              onClick={() =>
-                                                setActiveCardSlide((prev) => ({
-                                                  ...prev,
-                                                  [post.id]: Math.max(0, (prev[post.id] ?? 0) - 1),
-                                                }))
-                                              }
-                                              className="px-1.5 py-0.5 rounded text-slate-600 hover:bg-slate-200 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer font-bold"
-                                            >
-                                              ◀
-                                            </button>
-                                            <span className="text-slate-400 font-mono text-[10px]">
-                                              {currentSlideIdx + 1} / {totalSlides}
-                                            </span>
-                                            <button
-                                              type="button"
-                                              disabled={currentSlideIdx >= totalSlides - 1}
-                                              onClick={() =>
-                                                setActiveCardSlide((prev) => ({
-                                                  ...prev,
-                                                  [post.id]: Math.min(totalSlides - 1, (prev[post.id] ?? 0) + 1),
-                                                }))
-                                              }
-                                              className="px-1.5 py-0.5 rounded text-blue-600 hover:bg-blue-100 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer font-bold"
-                                            >
-                                              ▶
-                                            </button>
-                                          </div>
-                                        </div>
-                                      </div>
-                                    </div>
-                                  </div>
-                                );
-                              })()}
-                            </>
-                          )}
-                        </div>
-
-                        {/* INLINE CAROUSEL SLIDE EDITOR ACCORDION */}
-                        {editingPostSlidesId === post.id && (
-                          <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-white space-y-4 animate-fadeIn">
-                            <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
-                              <div className="flex items-center gap-2">
-                                <span className="text-xs font-mono font-bold text-blue-400 uppercase">
-                                  🖼️ Slide Deck Text Editor ({editingSlidesData.length} Slides)
-                                </span>
-                                <span className="text-[10px] text-slate-400">
-                                  Edits sync directly to vector PDF &amp; thumbnail
-                                </span>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => setEditingPostSlidesId(null)}
-                                className="text-slate-400 hover:text-white text-xs cursor-pointer"
-                              >
-                                ✕ Close
-                              </button>
-                            </div>
-
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[360px] overflow-y-auto pr-1">
-                              {editingSlidesData.map((slide, sIdx) => (
-                                <div key={sIdx} className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-                                  <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                                    <span className="font-bold text-blue-400">Slide {sIdx + 1}</span>
-                                    <input
-                                      type="text"
-                                      value={slide.tagline || ''}
-                                      onChange={(e) => {
-                                        const updated = [...editingSlidesData];
-                                        updated[sIdx].tagline = e.target.value;
-                                        setEditingSlidesData(updated);
-                                      }}
-                                      placeholder="Tagline"
-                                      className="text-[10px] font-mono bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-right text-slate-300 max-w-[130px]"
-                                    />
-                                  </div>
-                                  <div>
-                                    <label className="text-[10px] font-mono text-slate-400 block mb-0.5">Headline</label>
-                                    <input
-                                      type="text"
-                                      value={slide.headline || ''}
-                                      onChange={(e) => {
-                                        const updated = [...editingSlidesData];
-                                        updated[sIdx].headline = e.target.value;
-                                        setEditingSlidesData(updated);
-                                      }}
-                                      className="w-full text-xs font-bold bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white focus:border-blue-500 focus:outline-hidden"
-                                    />
-                                  </div>
-                                  <div>
-                                    <label className="text-[10px] font-mono text-slate-400 block mb-0.5">Body Copy</label>
-                                    <textarea
-                                      rows={2}
-                                      value={slide.bodyText || ''}
-                                      onChange={(e) => {
-                                        const updated = [...editingSlidesData];
-                                        updated[sIdx].bodyText = e.target.value;
-                                        setEditingSlidesData(updated);
-                                      }}
-                                      className="w-full text-[11px] bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-300 focus:border-blue-500 focus:outline-hidden resize-none"
-                                    />
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-
-                            <div className="flex items-center justify-between pt-2 border-t border-slate-800">
-                              <span className="text-[11px] text-slate-400 font-mono">
-                                {slideSaveSuccess ? (
-                                  <span className="text-emerald-400 font-bold">{slideSaveSuccess}</span>
-                                ) : (
-                                  'Click Save to update PostgreSQL carousel payload'
-                                )}
-                              </span>
-                              <div className="flex items-center gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => setEditingPostSlidesId(null)}
-                                  className="px-3 py-1.5 rounded-lg text-xs text-slate-400 hover:text-white transition cursor-pointer"
-                                >
-                                  Cancel
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={isSavingSlides}
-                                  onClick={() => handleSaveSlideEdits(post.id)}
-                                  className="px-4 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white transition flex items-center gap-1.5 shadow-sm disabled:opacity-50 cursor-pointer"
-                                >
-                                  {isSavingSlides ? 'Saving...' : '💾 Save Slide Changes'}
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        )}
-
-                        {celebratingPostId === post.id && (
-                          <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold flex items-center justify-center gap-2 animate-bounce">
-                            <span>🎉</span>
-                            <span>Post Approved! Publishing to LinkedIn &amp; 𝕏...</span>
-                          </div>
-                        )}
-
-                        {/* Drop Timing & Anti-Dead-Hours Engine */}
-                        <div className="pt-3 border-t border-slate-100 space-y-2">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
-                              <span>⏰</span>
-                              <span>Drop Timing:</span>
-                              <span className="font-mono text-blue-600 font-semibold">
-                                {postTiming[post.id]?.label || 'Immediate Drop'}
-                              </span>
-                            </span>
-                            <span className="text-[10px] text-slate-400 font-mono">
-                              B2B Peak Windows
-                            </span>
-                          </div>
-
-                          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                            <button
-                              type="button"
-                              onClick={() => handleSetPostTimingPreset(post.id, 'NOW')}
-                              className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
-                                (postTiming[post.id]?.mode ?? 'NOW') === 'NOW'
-                                  ? 'bg-blue-600 text-white shadow-2xs'
-                                  : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
-                              }`}
-                            >
-                              ⚡ Immediate
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => handleSetPostTimingPreset(post.id, 'PEAK_DWELL')}
-                              className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
-                                postTiming[post.id]?.windowId === 'PEAK_DWELL'
-                                  ? 'bg-blue-600 text-white shadow-2xs'
-                                  : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
-                              }`}
-                              title="Prime desktop dwell time when tech leaders review feeds (09:45 AM)"
-                            >
-                              ⭐ Peak Dwell (09:45 AM)
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => handleSetPostTimingPreset(post.id, 'COMMUTE')}
-                              className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
-                                postTiming[post.id]?.windowId === 'COMMUTE'
-                                  ? 'bg-blue-600 text-white shadow-2xs'
-                                  : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
-                              }`}
-                              title="High mobile open rate during morning transit (08:30 AM)"
-                            >
-                              🌅 Commute (08:30 AM)
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => handleSetPostTimingPreset(post.id, 'LUNCH')}
-                              className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
-                                postTiming[post.id]?.windowId === 'LUNCH'
-                                  ? 'bg-blue-600 text-white shadow-2xs'
-                                  : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
-                              }`}
-                              title="High informal scrolling during lunch break (12:45 PM)"
-                            >
-                              🥪 Lunch (12:45 PM)
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => handleSetPostTimingPreset(post.id, 'EVENING')}
-                              className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
-                                postTiming[post.id]?.windowId === 'EVENING'
-                                  ? 'bg-blue-600 text-white shadow-2xs'
-                                  : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
-                              }`}
-                              title="Engineers scanning discussions after sprint reviews (06:00 PM)"
-                            >
-                              🌆 Evening (06:00 PM)
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() => setShowCustomTimeInput((prev) => ({ ...prev, [post.id]: !prev[post.id] }))}
-                              className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
-                                postTiming[post.id]?.windowId === 'CUSTOM'
-                                  ? 'bg-blue-600 text-white shadow-2xs'
-                                  : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
-                              }`}
-                            >
-                              📅 Custom Time...
-                            </button>
-                          </div>
-
-                          {/* Custom DateTime Picker with Anti-Dead-Hours validation */}
-                          {showCustomTimeInput[post.id] && (
-                            <div className="pt-2 flex flex-wrap items-center gap-2 bg-white p-2.5 rounded-xl border border-slate-200">
-                              <label className="text-[11px] font-bold text-slate-600">Select Date &amp; Time:</label>
-                              <input
-                                type="datetime-local"
-                                onChange={(e) => handleSetCustomTiming(post.id, e.target.value)}
-                                className="px-2.5 py-1 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-900 font-mono focus:bg-white focus:outline-hidden"
-                              />
-                              {isOffPeakTime(postTiming[post.id]?.scheduledTime) && (
-                                <div className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1 flex items-center gap-1.5 font-medium">
-                                  <span>⚠️</span>
-                                  <span>Off-peak night hours: algorithm reach drops by ~70%.</span>
                                   <button
                                     type="button"
-                                    onClick={() => handleSetPostTimingPreset(post.id, 'PEAK_DWELL')}
-                                    className="underline font-bold text-amber-900 hover:text-black cursor-pointer ml-1"
+                                    onClick={() => handleUpdatePostDestination(post.id, 'BOTH', 'BOTH')}
+                                    className={`px-2 py-0.5 rounded-lg transition cursor-pointer flex items-center gap-1 ${post.targetPlatform === 'BOTH'
+                                      ? 'bg-amber-600 text-white shadow-2xs font-extrabold'
+                                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
+                                      }`}
+                                    title="Omnichannel: Publish to both LinkedIn and 𝕏 simultaneously"
                                   >
-                                    Snap to Peak (09:45 AM)
+                                    <span>🌐</span>
+                                    <span>Both</span>
                                   </button>
                                 </div>
-                              )}
+
+                                {/* Interactive Platform Selector Pill */}
+                                {(post.targetPlatform === 'BOTH' || post.xRootTweet) ? (
+                                  <div className="flex bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-[10px] font-bold">
+                                    <button
+                                      type="button"
+                                      onClick={() => setActivePlatformTab((prev) => ({ ...prev, [post.id]: 'LINKEDIN' }))}
+                                      className={`px-2.5 py-1 rounded-md transition cursor-pointer flex items-center gap-1 ${(activePlatformTab[post.id] ?? 'LINKEDIN') === 'LINKEDIN'
+                                        ? 'bg-blue-600 text-white shadow-2xs'
+                                        : 'text-slate-600 hover:text-slate-900'
+                                        }`}
+                                    >
+                                      <span>💼</span>
+                                      <span>LinkedIn &amp; Slides</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setActivePlatformTab((prev) => ({ ...prev, [post.id]: 'X' }))}
+                                      className={`px-2.5 py-1 rounded-md transition cursor-pointer flex items-center gap-1 ${activePlatformTab[post.id] === 'X'
+                                        ? 'bg-slate-900 text-white shadow-2xs'
+                                        : 'text-slate-600 hover:text-slate-900'
+                                        }`}
+                                    >
+                                      <span>𝕏</span>
+                                      <span>Post &amp; Thread</span>
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200/80 shadow-2xs">
+                                    {post.targetPlatform === 'X' || post.targetPlatform === 'X_TWITTER' ? '𝕏 Platform' : '💼 LinkedIn'}
+                                  </span>
+                                )}
+
+                                <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 shadow-2xs">
+                                  🔥 TOF
+                                </span>
+                              </div>
+
+                              <span className="text-xs font-bold text-emerald-700 bg-emerald-50/90 px-2.5 py-0.5 rounded-full border border-emerald-200 shadow-2xs flex items-center gap-1">
+                                <span>★</span>
+                                <span>
+                                  {activePlatformTab[post.id] === 'X'
+                                    ? (post.xCriticScore?.toFixed(1) || '8.5')
+                                    : (post.criticScore?.toFixed(1) || '9.4')} / 10
+                                </span>
+                                <span className="text-[10px] font-semibold text-emerald-600 ml-0.5">• Pass</span>
+                              </span>
                             </div>
-                          )}
-                        </div>
 
-                        {/* Card Action Controls (100% visible, beautifully balanced) */}
-                        <div className="flex items-center justify-between gap-2 pt-3.5 border-t border-slate-100 flex-wrap sm:flex-nowrap">
-                          {/* Secondary Utilities */}
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <Link
-                              href={`/editor/${post.id}`}
-                              className="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 hover:text-slate-900 transition shadow-2xs"
-                              title="Open in deep Studio editor"
-                            >
-                              ✏️ Studio
-                            </Link>
+                            {/* Dynamic View: 𝕏 (Twitter) vs LinkedIn */}
+                            {activePlatformTab[post.id] === 'X' ? (
+                              /* 𝕏 (Twitter) View */
+                              <div className="space-y-3">
+                                <div className="p-4 rounded-2xl bg-slate-900 text-white space-y-2.5 border border-slate-800 shadow-xs">
+                                  <div className="flex items-center justify-between text-xs text-slate-400 border-b border-slate-800 pb-2">
+                                    <div className="flex items-center gap-2">
+                                      <span className="font-extrabold text-white flex items-center gap-1">
+                                        <span className="text-base">𝕏</span>
+                                        <span>{xUsername ? `@${xUsername}` : '@Founder'}</span>
+                                      </span>
+                                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 font-mono font-bold">
+                                        Algorithm Optimized
+                                      </span>
+                                    </div>
+                                    <span className="text-[11px] font-mono text-emerald-400 font-bold">
+                                      ★ {post.xCriticScore?.toFixed(1) || '8.5'} Critic Score
+                                    </span>
+                                  </div>
 
-                            <button
-                              type="button"
-                              onClick={() => setViewingPdfPost(post)}
-                              className="px-3 py-1.5 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 transition flex items-center gap-1 cursor-pointer shadow-2xs"
-                              title="View full 1080x1350 multi-page PDF document"
-                            >
-                              <span>📄 View PDF</span>
-                            </button>
+                                  {/* Thread Stepper or Single Tweet */}
+                                  {Array.isArray(post.xThreadPosts) && post.xThreadPosts.length > 0 ? (
+                                    <div className="space-y-2 pt-1">
+                                      <div className="flex items-center justify-between">
+                                        <span className="text-[11px] font-mono font-bold text-blue-400 uppercase">
+                                          Post {(activeThreadIndex[post.id] ?? 0) + 1} of {post.xThreadPosts.length} 🧵
+                                        </span>
+                                        <div className="flex gap-1">
+                                          {post.xThreadPosts.map((_, tIdx) => (
+                                            <button
+                                              key={tIdx}
+                                              type="button"
+                                              onClick={() => setActiveThreadIndex((prev) => ({ ...prev, [post.id]: tIdx }))}
+                                              className={`w-4 h-4 rounded-full text-[9px] font-bold transition cursor-pointer ${(activeThreadIndex[post.id] ?? 0) === tIdx
+                                                ? 'bg-blue-600 text-white'
+                                                : 'bg-slate-800 text-slate-400 hover:bg-slate-700'
+                                                }`}
+                                            >
+                                              {tIdx + 1}
+                                            </button>
+                                          ))}
+                                        </div>
+                                      </div>
+                                      <p className="text-xs text-slate-200 leading-relaxed whitespace-pre-line font-sans">
+                                        {post.xThreadPosts[activeThreadIndex[post.id] ?? 0]?.content || post.xRootTweet}
+                                      </p>
+                                    </div>
+                                  ) : (
+                                    <p className="text-xs text-slate-200 leading-relaxed whitespace-pre-line font-sans pt-1">
+                                      {post.xRootTweet || post.finalText}
+                                    </p>
+                                  )}
+                                </div>
 
-                            <button
-                              type="button"
-                              onClick={() => handlePingToTelegram(post.id)}
-                              disabled={isPingingTelegramPostId === post.id}
-                              className="px-3 py-1.5 rounded-xl text-xs font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200/80 transition flex items-center gap-1 cursor-pointer shadow-2xs"
-                              title="Dispatch test review card and 5-slide PDF directly to your paired Telegram chat"
-                            >
-                              <span>{isPingingTelegramPostId === post.id ? '📲 Pinging...' : '📲 Ping to Phone'}</span>
-                            </button>
+                                {/* 16:9 X Terminal Code Card */}
+                                {post.xMediaUrl && (
+                                  <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800 flex items-center gap-3 shadow-xs">
+                                    <div className="w-24 h-14 rounded-lg overflow-hidden border border-slate-700 bg-black flex-shrink-0 shadow-2xs">
+                                      <img
+                                        src={post.xMediaUrl}
+                                        alt="16:9 X Terminal Card"
+                                        className="w-full h-full object-cover"
+                                        onError={(e) => {
+                                          // Fallback if cloud storage link was broken
+                                          const fallbackUrl = `/media/posts/${post.userId || userId}/1794539412759_x_card.png`;
+                                          if (e.currentTarget.src !== fallbackUrl) {
+                                            e.currentTarget.src = fallbackUrl;
+                                          }
+                                        }}
+                                      />
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                      <span className="font-bold text-xs text-white block">16:9 Code Terminal Card</span>
+                                      <p className="text-[10px] text-slate-400 truncate mt-0.5 font-mono">
+                                        High-Status Visual Hook • Dwell Time Booster
+                                      </p>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            ) : (
+                              /* LinkedIn View */
+                              <>
+                                {/* Hook Line 1 & Snippet Preview */}
+                                <div className="space-y-1.5">
+                                  <p className="text-sm font-extrabold text-slate-900 leading-snug line-clamp-2 tracking-tight">
+                                    {post.finalText.split('\n')[0] || 'Draft LinkedIn Post'}
+                                  </p>
 
-                            <button
-                              type="button"
-                              onClick={() => handleOpenBrutalReview(post)}
-                              className="px-3 py-1.5 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200/80 transition flex items-center gap-1 cursor-pointer shadow-2xs"
-                              title="Audit with 10+ Year Executive Ghostwriter Review Agent"
-                            >
-                              <span>🔍 Brutal Review</span>
-                            </button>
+                                  <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed font-sans">
+                                    {post.finalText.slice(0, 240)}...
+                                  </p>
+                                </div>
 
-                            {post.carouselSlides?.slides && post.carouselSlides.slides.length > 0 && (
-                              <button
-                                type="button"
-                                onClick={() => handleOpenSlideEditor(post)}
-                                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer shadow-2xs ${
-                                  editingPostSlidesId === post.id
-                                    ? 'bg-blue-600 text-white'
-                                    : 'text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200/80'
-                                }`}
-                                title="Quick edit headline and body text for each slide"
-                              >
-                                <span>🖼️ {editingPostSlidesId === post.id ? 'Close Slide Editor' : 'Edit Slides'}</span>
-                              </button>
+                                {/* Visual Satori Preview Thumbnail & 5-Slide Interactive Deck Viewer */}
+                                {(post.previewImageUrl || (post.carouselSlides?.slides && post.carouselSlides.slides.length > 0)) && (() => {
+                                  const currentSlideIdx = activeCardSlide[post.id] ?? 0;
+                                  const slides = post.carouselSlides?.slides || [];
+                                  const currentSlide = slides[currentSlideIdx];
+                                  const totalSlides = slides.length || 5;
+                                  const isCover = currentSlideIdx === 0;
+                                  const hasValidRemoteImage = post.previewImageUrl && post.previewImageUrl.startsWith('http') && !brokenImages[post.id];
+
+                                  return (
+                                    <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+                                      <div className="flex items-center gap-3">
+                                        {/* Slide Visual / Card Display */}
+                                        {isCover ? (
+                                          <div className="w-16 h-20 rounded-xl overflow-hidden border border-blue-900/40 bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900 text-white p-2 flex flex-col justify-between flex-shrink-0 shadow-2xs relative group-hover:scale-102 transition-transform">
+                                            {hasValidRemoteImage ? (
+                                              <img
+                                                src={post.previewImageUrl}
+                                                alt="Slide 1 Cover"
+                                                className="absolute inset-0 w-full h-full object-cover z-0"
+                                                onError={() => {
+                                                  setBrokenImages((prev) => ({ ...prev, [post.id]: true }));
+                                                }}
+                                              />
+                                            ) : (
+                                              <>
+                                                <div className="flex items-center justify-between text-[7px] font-mono font-bold text-blue-400 uppercase truncate">
+                                                  <span>{currentSlide?.tagline || 'NEW RULE'}</span>
+                                                  <span className="text-[6px] px-1 py-0.5 rounded bg-blue-500/25 text-blue-300 font-bold">COVER</span>
+                                                </div>
+                                                <span className="text-[8px] font-black leading-tight line-clamp-3 text-white">
+                                                  {currentSlide?.headline || post.finalText.split('\n')[0] || 'Executive Brief'}
+                                                </span>
+                                                <span className="text-[7px] text-blue-300/80 font-mono">
+                                                  1 / {totalSlides}
+                                                </span>
+                                              </>
+                                            )}
+                                          </div>
+                                        ) : (
+                                          <div className="w-16 h-20 rounded-xl overflow-hidden border border-slate-700 bg-gradient-to-br from-slate-900 to-slate-800 text-white p-2 flex flex-col justify-between flex-shrink-0 shadow-2xs group-hover:scale-102 transition-transform">
+                                            <span className="text-[7px] font-mono font-bold text-blue-400 uppercase truncate">
+                                              {currentSlide?.tagline || 'KEY TAKEAWAY'}
+                                            </span>
+                                            <span className="text-[8px] font-black leading-tight line-clamp-3">
+                                              {currentSlide?.headline || `Takeaway ${currentSlideIdx + 1}`}
+                                            </span>
+                                            <span className="text-[7px] text-slate-400 font-mono">
+                                              {currentSlideIdx + 1} / {totalSlides}
+                                            </span>
+                                          </div>
+                                        )}
+
+                                        <div className="flex-1 min-w-0 space-y-1">
+                                          <div className="flex items-center justify-between">
+                                            <span className="font-bold text-xs text-slate-900 truncate block">
+                                              {isCover
+                                                ? `Slide 1 (Cover): ${currentSlide?.headline || post.finalText.split('\n')[0] || 'Executive Brief'}`
+                                                : `Slide ${currentSlideIdx + 1}: ${currentSlide?.headline || 'Key Takeaway'}`}
+                                            </span>
+                                          </div>
+
+                                          <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed font-sans">
+                                            {currentSlide?.bodyText ||
+                                              (isCover
+                                                ? '1080x1350 Vector Carousel Cover Slide attached.'
+                                                : '5-Slide Carousel Deck ready for LinkedIn.')}
+                                          </p>
+
+                                          {/* Slide Deck Dots & Next/Prev Controls */}
+                                          <div className="flex items-center justify-between pt-1">
+                                            <div className="flex items-center gap-1">
+                                              {Array.from({ length: totalSlides }).map((_, slideIdx) => (
+                                                <button
+                                                  key={slideIdx}
+                                                  type="button"
+                                                  onClick={() => setActiveCardSlide((prev) => ({ ...prev, [post.id]: slideIdx }))}
+                                                  className={`h-1.5 rounded-full transition-all cursor-pointer ${currentSlideIdx === slideIdx
+                                                    ? 'w-4 bg-blue-600'
+                                                    : 'w-1.5 bg-slate-300 hover:bg-slate-400'
+                                                    }`}
+                                                  title={`Inspect Slide ${slideIdx + 1}`}
+                                                />
+                                              ))}
+                                            </div>
+
+                                            <div className="flex items-center gap-1 text-[11px]">
+                                              <button
+                                                type="button"
+                                                disabled={currentSlideIdx <= 0}
+                                                onClick={() =>
+                                                  setActiveCardSlide((prev) => ({
+                                                    ...prev,
+                                                    [post.id]: Math.max(0, (prev[post.id] ?? 0) - 1),
+                                                  }))
+                                                }
+                                                className="px-1.5 py-0.5 rounded text-slate-600 hover:bg-slate-200 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer font-bold"
+                                              >
+                                                ◀
+                                              </button>
+                                              <span className="text-slate-400 font-mono text-[10px]">
+                                                {currentSlideIdx + 1} / {totalSlides}
+                                              </span>
+                                              <button
+                                                type="button"
+                                                disabled={currentSlideIdx >= totalSlides - 1}
+                                                onClick={() =>
+                                                  setActiveCardSlide((prev) => ({
+                                                    ...prev,
+                                                    [post.id]: Math.min(totalSlides - 1, (prev[post.id] ?? 0) + 1),
+                                                  }))
+                                                }
+                                                className="px-1.5 py-0.5 rounded text-blue-600 hover:bg-blue-100 disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer font-bold"
+                                              >
+                                                ▶
+                                              </button>
+                                            </div>
+                                          </div>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  );
+                                })()}
+                              </>
                             )}
                           </div>
 
-                          {/* Primary Approval / Discard Actions */}
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => handleRejectPost(post.id)}
-                              disabled={discardingPostId === post.id}
-                              className="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-500 hover:text-rose-700 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 transition cursor-pointer shadow-2xs"
-                              title="Discard draft from review queue"
+                          {/* INLINE CAROUSEL SLIDE EDITOR ACCORDION */}
+                          {editingPostSlidesId === post.id && (
+                            <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-white space-y-4 animate-fadeIn">
+                              <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-xs font-mono font-bold text-blue-400 uppercase">
+                                    🖼️ Slide Deck Text Editor ({editingSlidesData.length} Slides)
+                                  </span>
+                                  <span className="text-[10px] text-slate-400">
+                                    Edits sync directly to vector PDF &amp; thumbnail
+                                  </span>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingPostSlidesId(null)}
+                                  className="text-slate-400 hover:text-white text-xs cursor-pointer"
+                                >
+                                  ✕ Close
+                                </button>
+                              </div>
+
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[360px] overflow-y-auto pr-1">
+                                {editingSlidesData.map((slide, sIdx) => (
+                                  <div key={sIdx} className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+                                    <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                                      <span className="font-bold text-blue-400">Slide {sIdx + 1}</span>
+                                      <input
+                                        type="text"
+                                        value={slide.tagline || ''}
+                                        onChange={(e) => {
+                                          const updated = [...editingSlidesData];
+                                          updated[sIdx].tagline = e.target.value;
+                                          setEditingSlidesData(updated);
+                                        }}
+                                        placeholder="Tagline"
+                                        className="text-[10px] font-mono bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-right text-slate-300 max-w-[130px]"
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className="text-[10px] font-mono text-slate-400 block mb-0.5">Headline</label>
+                                      <input
+                                        type="text"
+                                        value={slide.headline || ''}
+                                        onChange={(e) => {
+                                          const updated = [...editingSlidesData];
+                                          updated[sIdx].headline = e.target.value;
+                                          setEditingSlidesData(updated);
+                                        }}
+                                        className="w-full text-xs font-bold bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white focus:border-blue-500 focus:outline-hidden"
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className="text-[10px] font-mono text-slate-400 block mb-0.5">Body Copy</label>
+                                      <textarea
+                                        rows={2}
+                                        value={slide.bodyText || ''}
+                                        onChange={(e) => {
+                                          const updated = [...editingSlidesData];
+                                          updated[sIdx].bodyText = e.target.value;
+                                          setEditingSlidesData(updated);
+                                        }}
+                                        className="w-full text-[11px] bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-300 focus:border-blue-500 focus:outline-hidden resize-none"
+                                      />
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+
+                              <div className="flex items-center justify-between pt-2 border-t border-slate-800">
+                                <span className="text-[11px] text-slate-400 font-mono">
+                                  {slideSaveSuccess ? (
+                                    <span className="text-emerald-400 font-bold">{slideSaveSuccess}</span>
+                                  ) : (
+                                    'Click Save to update PostgreSQL carousel payload'
+                                  )}
+                                </span>
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingPostSlidesId(null)}
+                                    className="px-3 py-1.5 rounded-lg text-xs text-slate-400 hover:text-white transition cursor-pointer"
+                                  >
+                                    Cancel
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isSavingSlides}
+                                    onClick={() => handleSaveSlideEdits(post.id)}
+                                    className="px-4 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white transition flex items-center gap-1.5 shadow-sm disabled:opacity-50 cursor-pointer"
+                                  >
+                                    {isSavingSlides ? 'Saving...' : '💾 Save Slide Changes'}
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+
+                          {celebratingPostId === post.id && (
+                            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold flex items-center justify-center gap-2 animate-bounce">
+                              <span>🎉</span>
+                              <span>Post Approved! Publishing to LinkedIn &amp; 𝕏...</span>
+                            </div>
+                          )}
+
+                          {post.errorMessage && (
+                            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1.5">
+                              <div className="flex items-center justify-between font-bold">
+                                <span className="flex items-center gap-1.5 text-amber-800">
+                                  <span>⚠️</span>
+                                  <span>Delivery / Connection Notice</span>
+                                </span>
+                                {(post.targetPlatform === 'X_TWITTER' || post.targetPlatform === 'BOTH') && (
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <a
+                                      href={`https://x.com/intent/tweet?text=${encodeURIComponent(post.xRootTweet || post.finalText.slice(0, 280))}`}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-black text-white font-bold text-[10px] transition flex items-center gap-1 shadow-2xs"
+                                    >
+                                      <span>𝕏</span>
+                                      <span>Post on 𝕏 ↗</span>
+                                    </a>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleMarkPostPublished(post.id)}
+                                      className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[10px] transition cursor-pointer flex items-center gap-1"
+                                      title="Mark this post as published after posting on 𝕏"
+                                    >
+                                      <span>✓</span>
+                                      <span>Mark Published</span>
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-amber-800 font-mono leading-relaxed">
+                                {post.errorMessage}
+                              </p>
+                            </div>
+                          )}
+
+                          {/* Drop Timing & Anti-Dead-Hours Engine */}
+                          <div className="pt-3 border-t border-slate-100 space-y-2">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+                                <span>⏰</span>
+                                <span>Drop Timing:</span>
+                                <span className="font-mono text-blue-600 font-semibold">
+                                  {postTiming[post.id]?.label || 'Immediate Drop'}
+                                </span>
+                              </span>
+                              <span className="text-[10px] text-slate-400 font-mono">
+                                B2B Peak Windows
+                              </span>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                              <button
+                                type="button"
+                                onClick={() => handleSetPostTimingPreset(post.id, 'NOW')}
+                                className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${(postTiming[post.id]?.mode ?? 'NOW') === 'NOW'
+                                  ? 'bg-blue-600 text-white shadow-2xs'
+                                  : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                                  }`}
+                              >
+                                ⚡ Immediate
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleSetPostTimingPreset(post.id, 'PEAK_DWELL')}
+                                className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${postTiming[post.id]?.windowId === 'PEAK_DWELL'
+                                  ? 'bg-blue-600 text-white shadow-2xs'
+                                  : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                                  }`}
+                                title="Prime desktop dwell time when tech leaders review feeds (09:45 AM)"
+                              >
+                                ⭐ Peak Dwell (09:45 AM)
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleSetPostTimingPreset(post.id, 'COMMUTE')}
+                                className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${postTiming[post.id]?.windowId === 'COMMUTE'
+                                  ? 'bg-blue-600 text-white shadow-2xs'
+                                  : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                                  }`}
+                                title="High mobile open rate during morning transit (08:30 AM)"
+                              >
+                                🌅 Commute (08:30 AM)
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleSetPostTimingPreset(post.id, 'LUNCH')}
+                                className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${postTiming[post.id]?.windowId === 'LUNCH'
+                                  ? 'bg-blue-600 text-white shadow-2xs'
+                                  : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                                  }`}
+                                title="High informal scrolling during lunch break (12:45 PM)"
+                              >
+                                🥪 Lunch (12:45 PM)
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => handleSetPostTimingPreset(post.id, 'EVENING')}
+                                className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${postTiming[post.id]?.windowId === 'EVENING'
+                                  ? 'bg-blue-600 text-white shadow-2xs'
+                                  : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                                  }`}
+                                title="Engineers scanning discussions after sprint reviews (06:00 PM)"
+                              >
+                                🌆 Evening (06:00 PM)
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => setShowCustomTimeInput((prev) => ({ ...prev, [post.id]: !prev[post.id] }))}
+                                className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${postTiming[post.id]?.windowId === 'CUSTOM'
+                                  ? 'bg-blue-600 text-white shadow-2xs'
+                                  : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                                  }`}
+                              >
+                                📅 Custom Time...
+                              </button>
+                            </div>
+
+                            {/* Custom DateTime Picker with Anti-Dead-Hours validation */}
+                            {
+                              showCustomTimeInput[post.id] && (
+                                <div className="pt-2 flex flex-wrap items-center gap-2 bg-white p-2.5 rounded-xl border border-slate-200">
+                                  <label className="text-[11px] font-bold text-slate-600">Select Date &amp; Time:</label>
+                                  <input
+                                    type="datetime-local"
+                                    onChange={(e) => handleSetCustomTiming(post.id, e.target.value)}
+                                    className="px-2.5 py-1 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-900 font-mono focus:bg-white focus:outline-hidden"
+                                  />
+                                  {isOffPeakTime(postTiming[post.id]?.scheduledTime) && (
+                                    <div className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1 flex items-center gap-1.5 font-medium">
+                                      <span>⚠️</span>
+                                      <span>Off-peak night hours: algorithm reach drops by ~70%.</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleSetPostTimingPreset(post.id, 'PEAK_DWELL')}
+                                        className="underline font-bold text-amber-900 hover:text-black cursor-pointer ml-1"
+                                      >
+                                        Snap to Peak (09:45 AM)
+                                      </button>
+                                    </div>
+                                  )}
+                                </div>
+                              )
+                            }
+                          </div>
+
+                              {/* Card Action Controls (100% visible, beautifully balanced) */}
+                {(() => {
+                  const isXActive = post.targetPlatform === 'X_TWITTER' || activePlatformTab[post.id] === 'X';
+
+                  return (
+                    <div className="flex items-center justify-between gap-2 pt-3.5 border-t border-slate-100 flex-wrap sm:flex-nowrap">
+                      {/* Secondary Utilities */}
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <Link
+                          href={`/editor/${post.id}`}
+                          className="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 hover:text-slate-900 transition shadow-2xs"
+                          title="Open in deep Studio editor"
+                        >
+                          ✏️ Studio
+                        </Link>
+
+                        {post.targetPlatform !== 'X_TWITTER' && (
+                          <button
+                            type="button"
+                            onClick={() => setViewingPdfPost(post)}
+                            className="px-3 py-1.5 rounded-xl text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200/80 transition flex items-center gap-1 cursor-pointer shadow-2xs"
+                            title="View full 1080x1350 multi-page PDF document"
+                          >
+                            <span>📄 View PDF</span>
+                          </button>
+                        )}
+
+                        {post.targetPlatform !== 'X_TWITTER' && (
+                          <button
+                            type="button"
+                            onClick={() => setCompanyHubPost(post)}
+                            className="px-3 py-1.5 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/80 transition flex items-center gap-1 cursor-pointer shadow-2xs"
+                            title="Open 2-Way Company Distribution Hub (1-Tap Repost or 1-Click Asset Drop)"
+                          >
+                            <span>🏢 Company Hub</span>
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => handlePingToTelegram(post.id)}
+                          disabled={isPingingTelegramPostId === post.id}
+                          className="px-3 py-1.5 rounded-xl text-xs font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200/80 transition flex items-center gap-1 cursor-pointer shadow-2xs"
+                          title="Dispatch test review card and 5-slide PDF directly to your paired Telegram chat"
+                        >
+                          <span>{isPingingTelegramPostId === post.id ? '📲 Pinging...' : '📲 Ping to Phone'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleOpenBrutalReview(post)}
+                          className="px-3 py-1.5 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200/80 transition flex items-center gap-1 cursor-pointer shadow-2xs"
+                          title="Audit with 10+ Year Executive Ghostwriter Review Agent"
+                        >
+                          <span>🔍 Brutal Review</span>
+                        </button>
+
+                        {post.targetPlatform !== 'X_TWITTER' && post.carouselSlides?.slides && post.carouselSlides.slides.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenSlideEditor(post)}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer shadow-2xs ${editingPostSlidesId === post.id
+                              ? 'bg-blue-600 text-white'
+                              : 'text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200/80'
+                              }`}
+                            title="Quick edit headline and body text for each slide"
+                          >
+                            <span>🖼️ {editingPostSlidesId === post.id ? 'Close Slide Editor' : 'Edit Slides'}</span>
+                          </button>
+                        )}
+
+                        {post.targetPlatform === 'BOTH' && !isXActive && (
+                          <a
+                            href={`https://x.com/intent/tweet?text=${encodeURIComponent(post.xRootTweet || post.finalText.slice(0, 280))}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-200/80 transition flex items-center gap-1 cursor-pointer shadow-2xs"
+                            title="Open formatted text directly in 𝕏 composer"
+                          >
+                            <span className="font-mono text-xs">𝕏</span>
+                            <span>Post on 𝕏 ↗</span>
+                          </a>
+                        )}
+                      </div>
+
+                      {/* Primary Approval / Discard Actions */}
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleRejectPost(post.id)}
+                          disabled={discardingPostId === post.id}
+                          className="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-500 hover:text-rose-700 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 transition cursor-pointer shadow-2xs"
+                          title="Discard draft from review queue"
+                        >
+                          {discardingPostId === post.id ? 'Discarding...' : '🗑️ Reject'}
+                        </button>
+
+                        {isXActive ? (
+                          <div className="flex items-center gap-1.5">
+                            <a
+                              href={`https://x.com/intent/tweet?text=${encodeURIComponent(post.xRootTweet || post.finalText.slice(0, 280))}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-slate-900 hover:bg-black shadow-sm hover:shadow transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap active:scale-[0.98]"
+                              title="Open draft directly in 𝕏 composer to publish"
                             >
-                              {discardingPostId === post.id ? 'Discarding...' : '🗑️ Reject'}
-                            </button>
+                              <span className="font-mono text-sm">𝕏</span>
+                              <span>Post on 𝕏 ↗</span>
+                            </a>
 
                             <button
                               type="button"
-                              onClick={() => handleApprovePost(post.id, post)}
-                              className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 shadow-sm hover:shadow transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap active:scale-[0.98]"
-                              title="Approve and execute drop"
+                              onClick={() => handleMarkPostPublished(post.id)}
+                              className="px-3 py-2 rounded-xl text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition flex items-center gap-1 cursor-pointer whitespace-nowrap shadow-2xs"
+                              title="Mark this post as published on 𝕏 and move to archive"
                             >
-                              <span>
-                                {(postTiming[post.id]?.mode ?? 'NOW') === 'NOW'
-                                  ? '🚀 1-Tap Publish Now'
-                                  : '📅 Schedule Drop →'}
-                              </span>
+                              <span>✓</span>
+                              <span>Mark Published</span>
                             </button>
                           </div>
-                        </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleApprovePost(post.id, post)}
+                            className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 shadow-sm hover:shadow transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap active:scale-[0.98]"
+                            title="Approve and execute drop"
+                          >
+                            <span>
+                              {(postTiming[post.id]?.mode ?? 'NOW') === 'NOW'
+                                ? '🚀 1-Tap Publish Now'
+                                : '📅 Schedule Drop →'}
+                            </span>
+                          </button>
+                        )}
                       </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* SubTab B: Scheduled Posts */}
-
-            {queueSubTab === 'scheduled' && (
-
-              <div className="space-y-3">
-
-                {scheduledPosts.length === 0 ? (
-
-                  <div className="bg-white border border-slate-200/90 rounded-2xl p-10 text-center text-xs text-slate-500 shadow-xs">
-
-                    No future scheduled drops. Approved posts will appear here with designated publish dates.
-
-                  </div>
-
-                ) : (
-
-                  scheduledPosts
-                    .filter((p) => {
-                      if (queuePlatformFilter === 'ALL') return true;
-                      if (queuePlatformFilter === 'X') return p.targetPlatform === 'X_TWITTER' || p.targetPlatform === 'BOTH';
-                      if (queuePlatformFilter === 'PERSONAL') return (p.targetPlatform === 'LINKEDIN' || p.targetPlatform === 'BOTH') && (p.linkedinTargetType === 'PERSONAL' || !p.linkedinTargetType);
-                      if (queuePlatformFilter === 'COMPANY') return (p.targetPlatform === 'LINKEDIN' || p.targetPlatform === 'BOTH') && p.linkedinTargetType === 'ORGANIZATION';
-                      return true;
-                    })
-                    .map((post) => (
-
-                    <div
-
-                      key={post.id}
-
-                      className="bg-white border border-slate-200/90 rounded-xl p-4 flex items-center justify-between gap-4 shadow-xs"
-
-                    >
-
-                      <div className="space-y-1">
-
-                        <div className="flex items-center gap-2">
-
-                          <span className="text-xs font-bold text-slate-900 truncate max-w-md">
-
-                            {post.finalText.split('\n')[0]}
-
-                          </span>
-
-                          <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
-
-                            {post.selectedArchetype}
-
-                          </span>
-
-                          <span className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded border ${
-                            post.funnelStage === 'MOF'
-                              ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                              : post.funnelStage === 'BOF'
-                              ? 'bg-amber-50 text-amber-700 border-amber-200'
-                              : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          }`}>
-                            {post.funnelStage === 'MOF' ? '🧠 MOF' : post.funnelStage === 'BOF' ? '💰 BOF' : '📢 TOF'}
-                          </span>
-
-                        </div>
-
-                        <div className="text-[11px] text-slate-500 font-mono">
-
-                          Scheduled for: {post.scheduledAt ? new Date(post.scheduledAt).toLocaleString() : 'Next Drop'}
-
-                        </div>
-
-                      </div>
-
-                      <Link
-
-                        href={`/editor/${post.id}`}
-
-                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition"
-
-                      >
-
-                        Edit in Studio
-
-                      </Link>
-
                     </div>
-
-                  ))
-
-                )}
-
+                  );
+                })()}
               </div>
-
-            )}
-
-            {/* SubTab C: Published Archive */}
-
-            {queueSubTab === 'published' && (
-
-              <div className="space-y-3">
-
-                {publishedPosts.length === 0 ? (
-
-                  <div className="bg-white border border-slate-200/90 rounded-2xl p-10 text-center text-xs text-slate-500 shadow-xs">
-
-                    No published posts yet.
-
-                  </div>
-
-                ) : (
-
-                  publishedPosts
-                    .filter((p) => {
-                      if (queuePlatformFilter === 'ALL') return true;
-                      if (queuePlatformFilter === 'X') return p.targetPlatform === 'X_TWITTER' || p.targetPlatform === 'BOTH';
-                      if (queuePlatformFilter === 'PERSONAL') return (p.targetPlatform === 'LINKEDIN' || p.targetPlatform === 'BOTH') && (p.linkedinTargetType === 'PERSONAL' || !p.linkedinTargetType);
-                      if (queuePlatformFilter === 'COMPANY') return (p.targetPlatform === 'LINKEDIN' || p.targetPlatform === 'BOTH') && p.linkedinTargetType === 'ORGANIZATION';
-                      return true;
-                    })
-                    .map((post) => (
-
-                    <div
-
-                      key={post.id}
-
-                      className="bg-white border border-slate-200/90 rounded-xl p-4 flex items-center justify-between gap-4 shadow-xs"
-
-                    >
-
-                      <div className="space-y-1">
-
-                        <div className="text-xs font-bold text-slate-900 truncate max-w-md">
-
-                          {post.finalText.split('\n')[0]}
-
-                        </div>
-
-                        <div className="text-[11px] text-slate-500 font-mono">
-
-                          Published: {post.publishedAt ? new Date(post.publishedAt).toLocaleDateString() : 'Live'}
-
-                        </div>
-
-                      </div>
-
-                      {post.linkedinPostUrn ? (
-
-                        <a
-
-                          href={`https://www.linkedin.com/feed/update/${post.linkedinPostUrn}`}
-
-                          target="_blank"
-
-                          rel="noreferrer"
-
-                          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition"
-
-                        >
-
-                          View on LinkedIn →
-
-                        </a>
-
-                      ) : (
-
-                        <span className="text-xs text-emerald-600 font-semibold font-mono">✓ Published</span>
-
-                      )}
-
-                    </div>
-
-                  ))
-
-                )}
-
-              </div>
-
-            )}
-
+            ))}
           </div>
+        )}
+      </div>
+    )}
+
+    {/* SubTab B: Scheduled Posts */}
+    {queueSubTab === 'scheduled' && (() => {
+                const filteredScheduled = scheduledPosts.filter((p) => {
+                  if (queuePlatformFilter === 'ALL') return true;
+                  if (queuePlatformFilter === 'X') return p.targetPlatform === 'X_TWITTER' || p.targetPlatform === 'BOTH';
+                  if (queuePlatformFilter === 'PERSONAL') return (p.targetPlatform === 'LINKEDIN' || p.targetPlatform === 'BOTH') && (p.linkedinTargetType === 'PERSONAL' || !p.linkedinTargetType);
+                  if (queuePlatformFilter === 'COMPANY') return (p.targetPlatform === 'LINKEDIN' || p.targetPlatform === 'BOTH') && p.linkedinTargetType === 'ORGANIZATION';
+                  return true;
+                });
+
+                return (
+                  <div className="space-y-3">
+                    {scheduledPosts.length === 0 ? (
+                      <div className="bg-white border border-slate-200/90 rounded-2xl p-10 text-center text-xs text-slate-500 shadow-xs">
+                        No future scheduled drops. Approved posts will appear here with designated publish dates.
+                      </div>
+                    ) : filteredScheduled.length === 0 ? (
+                      <div className="bg-white border border-slate-200/90 rounded-2xl p-8 text-center space-y-3 shadow-xs">
+                        <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mx-auto text-lg">
+                          🔍
+                        </div>
+                        <p className="text-xs text-slate-600 font-medium">
+                          No scheduled drops match the <strong className="text-slate-900">&quot;{queuePlatformFilter === 'X' ? '𝕏 Only' : queuePlatformFilter === 'PERSONAL' ? 'Personal' : 'Company'}&quot;</strong> filter.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setQueuePlatformFilter('ALL')}
+                          className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition cursor-pointer"
+                        >
+                          View All {scheduledPosts.length} Scheduled Drop(s)
+                        </button>
+                      </div>
+                    ) : (
+                      filteredScheduled.map((post) => {
+                        const isCompany = post.linkedinTargetType === 'ORGANIZATION';
+                        const isX = post.targetPlatform === 'X_TWITTER';
+                        const isBoth = post.targetPlatform === 'BOTH';
+
+                        return (
+                          <div
+                            key={post.id}
+                            className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xs hover:border-slate-300 transition"
+                          >
+                            {/* Card Header: Badges & Destination */}
+                            <div className="flex items-center justify-between gap-3 flex-wrap">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                {/* Target Badge */}
+                                {isX ? (
+                                  <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-slate-900 text-white flex items-center gap-1 shadow-2xs font-mono">
+                                    <span>𝕏</span>
+                                    <span>𝕏 Platform</span>
+                                  </span>
+                                ) : isCompany ? (
+                                  <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/90 flex items-center gap-1 shadow-2xs font-mono">
+                                    <span>🏢</span>
+                                    <span>Company Page ({companyName ? companyName.slice(0, 10) : 'Company'})</span>
+                                  </span>
+                                ) : isBoth ? (
+                                  <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/90 flex items-center gap-1 shadow-2xs font-mono">
+                                    <span>🌐</span>
+                                    <span>LinkedIn + 𝕏</span>
+                                  </span>
+                                ) : (
+                                  <span className="text-[10px] font-black px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/90 flex items-center gap-1 shadow-2xs font-mono">
+                                    <span>👤</span>
+                                    <span>Personal Profile</span>
+                                  </span>
+                                )}
+
+                                {post.selectedArchetype && (
+                                  <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
+                                    {post.selectedArchetype}
+                                  </span>
+                                )}
+
+                                <span className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded border ${post.funnelStage === 'MOF'
+                                  ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                                  : post.funnelStage === 'BOF'
+                                    ? 'bg-amber-50 text-amber-700 border-amber-200'
+                                    : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  }`}>
+                                  {post.funnelStage === 'MOF' ? '🧠 MOF' : post.funnelStage === 'BOF' ? '💰 BOF' : '📢 TOF'}
+                                </span>
+                              </div>
+
+                              {/* Scheduled Time Pill */}
+                              <div className="flex items-center gap-1.5 text-xs text-slate-600 bg-slate-50 px-3 py-1 rounded-xl border border-slate-200/80 font-mono">
+                                <span>⏰</span>
+                                <span className="font-semibold text-slate-900">
+                                  {post.scheduledAt ? new Date(post.scheduledAt).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Pending Drop'}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Post Headline & Body Preview */}
+                            <div className="space-y-1">
+                              <h4 className="text-sm font-bold text-slate-900 line-clamp-1">
+                                {post.finalText.split('\n')[0]}
+                              </h4>
+                              <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                                {post.finalText.split('\n').slice(1).join(' ').trim() || post.finalText}
+                              </p>
+                            </div>
+
+                            {/* Inline Reschedule Time Picker Drawer */}
+                            {reschedulingPostId === post.id && (
+                              <div className="p-3 bg-slate-50 border border-blue-200 rounded-xl space-y-2.5 animate-in fade-in duration-150">
+                                <div className="flex items-center justify-between text-xs">
+                                  <span className="font-bold text-slate-800 flex items-center gap-1.5">
+                                    <span>📅</span> Change Scheduled Time:
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => setReschedulingPostId(null)}
+                                    className="text-slate-400 hover:text-slate-600 text-xs font-bold cursor-pointer"
+                                  >
+                                    ✕ Cancel
+                                  </button>
+                                </div>
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <input
+                                    type="datetime-local"
+                                    defaultValue={post.scheduledAt ? new Date(new Date(post.scheduledAt).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ''}
+                                    onChange={(e) => setRescheduleInputTime(e.target.value)}
+                                    className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-900 font-mono focus:outline-none focus:border-blue-500"
+                                  />
+                                  <button
+                                    type="button"
+                                    disabled={isUpdatingSchedule && actioningPostId === post.id}
+                                    onClick={() => handleUpdateScheduledTime(post.id, rescheduleInputTime || (post.scheduledAt ? new Date(post.scheduledAt).toISOString() : ''))}
+                                    className="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition cursor-pointer"
+                                  >
+                                    {isUpdatingSchedule && actioningPostId === post.id ? 'Saving...' : 'Save Time'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const tomorrow = new Date();
+                                      tomorrow.setDate(tomorrow.getDate() + 1);
+                                      tomorrow.setHours(9, 30, 0, 0);
+                                      handleUpdateScheduledTime(post.id, tomorrow.toISOString());
+                                    }}
+                                    className="px-2 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-semibold transition cursor-pointer"
+                                  >
+                                    Tomorrow 9:30 AM
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const in2Days = new Date();
+                                      in2Days.setDate(in2Days.getDate() + 2);
+                                      in2Days.setHours(9, 30, 0, 0);
+                                      handleUpdateScheduledTime(post.id, in2Days.toISOString());
+                                    }}
+                                    className="px-2 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-semibold transition cursor-pointer"
+                                  >
+                                    +2 Days
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Action Buttons Row */}
+                            <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100 flex-wrap">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                {/* 1. Change Time Button */}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (reschedulingPostId === post.id) {
+                                      setReschedulingPostId(null);
+                                    } else {
+                                      setReschedulingPostId(post.id);
+                                      setRescheduleInputTime(post.scheduledAt ? new Date(new Date(post.scheduledAt).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
+                                    }
+                                  }}
+                                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${reschedulingPostId === post.id
+                                    ? 'bg-blue-600 text-white'
+                                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                                    }`}
+                                  title="Change date and time for this drop"
+                                >
+                                  <span>📅</span>
+                                  <span>{reschedulingPostId === post.id ? 'Close Rescheduler' : 'Change Time'}</span>
+                                </button>
+
+                                {/* 2. Revert to Review Queue */}
+                                <button
+                                  type="button"
+                                  disabled={actioningPostId === post.id}
+                                  onClick={() => handleCancelScheduledDrop(post.id)}
+                                  className="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1 cursor-pointer"
+                                  title="Cancel schedule and move back to Review Queue"
+                                >
+                                  <span>↩</span>
+                                  <span>Revert to Queue</span>
+                                </button>
+
+                                {/* 3. Discard Permanently */}
+                                <button
+                                  type="button"
+                                  disabled={actioningPostId === post.id}
+                                  onClick={() => handleDeleteScheduledDrop(post.id)}
+                                  className="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-500 hover:text-rose-700 hover:bg-rose-50 transition flex items-center gap-1 cursor-pointer"
+                                  title="Permanently discard this scheduled drop"
+                                >
+                                  <span>🗑️</span>
+                                  <span>Discard</span>
+                                </button>
+
+                                {/* 4. Edit in Studio */}
+                                <Link
+                                  href={`/editor/${post.id}`}
+                                  className="px-3 py-1.5 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition flex items-center gap-1"
+                                  title="Open deep Studio editor"
+                                >
+                                  <span>✏️</span>
+                                  <span>Studio</span>
+                                </Link>
+                              </div>
+
+                              {/* 5. Publish Action (Post on 𝕏 for X_TWITTER, or Publish Now for LinkedIn) */}
+                              {post.targetPlatform === 'X_TWITTER' ? (
+                                <div className="flex items-center gap-1.5">
+                                  <a
+                                    href={`https://x.com/intent/tweet?text=${encodeURIComponent(post.xRootTweet || post.finalText.slice(0, 280))}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="px-4 py-1.5 rounded-xl text-xs font-bold text-white bg-slate-900 hover:bg-black shadow-sm transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap active:scale-[0.98]"
+                                    title="Open directly in 𝕏 composer to publish"
+                                  >
+                                    <span className="font-mono text-sm">𝕏</span>
+                                    <span>Post on 𝕏 ↗</span>
+                                  </a>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleMarkPostPublished(post.id)}
+                                    className="px-2.5 py-1.5 rounded-xl text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition flex items-center gap-1 cursor-pointer whitespace-nowrap shadow-2xs"
+                                    title="Mark as published on 𝕏 and move to archive"
+                                  >
+                                    <span>✓</span>
+                                    <span>Mark Published</span>
+                                  </button>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => handleApprovePost(post.id, post)}
+                                  className="px-4 py-1.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 shadow-sm transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap active:scale-[0.98]"
+                                  title="Publish this drop right now instead of waiting"
+                                >
+                                  <span>🚀</span>
+                                  <span>Publish Now</span>
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                );
+              })()}
+            {/* SubTab C: Published Archive */}
+            {
+              queueSubTab === 'published' && (() => {
+                const filteredPublished = publishedPosts.filter((p) => {
+                  if (queuePlatformFilter === 'ALL') return true;
+                  if (queuePlatformFilter === 'X') return p.targetPlatform === 'X_TWITTER' || p.targetPlatform === 'BOTH';
+                  if (queuePlatformFilter === 'PERSONAL') return (p.targetPlatform === 'LINKEDIN' || p.targetPlatform === 'BOTH') && (p.linkedinTargetType === 'PERSONAL' || !p.linkedinTargetType);
+                  if (queuePlatformFilter === 'COMPANY') return (p.targetPlatform === 'LINKEDIN' || p.targetPlatform === 'BOTH') && p.linkedinTargetType === 'ORGANIZATION';
+                  return true;
+                });
+
+                return (
+                  <div className="space-y-3">
+                    {publishedPosts.length === 0 ? (
+                      <div className="bg-white border border-slate-200/90 rounded-2xl p-10 text-center text-xs text-slate-500 shadow-xs">
+                        No published posts yet.
+                      </div>
+                    ) : filteredPublished.length === 0 ? (
+                      <div className="bg-white border border-slate-200/90 rounded-2xl p-8 text-center space-y-3 shadow-xs">
+                        <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mx-auto text-lg">
+                          🔍
+                        </div>
+                        <p className="text-xs text-slate-600 font-medium">
+                          No published posts match the <strong className="text-slate-900">&quot;{queuePlatformFilter === 'X' ? '𝕏 Only' : queuePlatformFilter === 'PERSONAL' ? 'Personal' : 'Company'}&quot;</strong> filter.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setQueuePlatformFilter('ALL')}
+                          className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition cursor-pointer"
+                        >
+                          View All {publishedPosts.length} Published Post(s)
+                        </button>
+                      </div>
+                    ) : (
+                      filteredPublished.map((post) => {
+                        const isCompany = post.linkedinTargetType === 'ORGANIZATION';
+                        const isX = post.targetPlatform === 'X_TWITTER';
+                        const isBoth = post.targetPlatform === 'BOTH';
+
+                        return (
+                          <div
+                            key={post.id}
+                            className="bg-white border border-slate-200/90 rounded-xl p-4 flex items-center justify-between gap-4 shadow-xs"
+                          >
+                            <div className="space-y-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                {/* Destination Pill */}
+                                {isX ? (
+                                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-900 text-white font-mono">
+                                    𝕏 Platform
+                                  </span>
+                                ) : isCompany ? (
+                                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/90 font-mono">
+                                    🏢 Company Page
+                                  </span>
+                                ) : isBoth ? (
+                                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/90 font-mono">
+                                    🌐 Both
+                                  </span>
+                                ) : (
+                                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/90 font-mono">
+                                    👤 Personal
+                                  </span>
+                                )}
+
+                                <span className="text-xs font-bold text-slate-900 truncate max-w-md">
+                                  {post.finalText.split('\n')[0]}
+                                </span>
+                              </div>
+
+                              <div className="text-[11px] text-slate-500 font-mono">
+                                Published: {post.publishedAt ? new Date(post.publishedAt).toLocaleDateString() : 'Live'}
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                              {post.linkedinPostUrn ? (
+                                <>
+                                  <a
+                                    href={`https://www.linkedin.com/feed/update/${post.linkedinPostUrn}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition"
+                                  >
+                                    View on LinkedIn →
+                                  </a>
+                                  {(post.linkedinTargetType === 'ORGANIZATION' || post.targetPlatform === 'BOTH') && (
+                                    <a
+                                      href={`https://www.linkedin.com/feed/update/${post.linkedinPostUrn}`}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition flex items-center gap-1"
+                                      title="1-Tap Repost to your LinkedIn Company Page"
+                                    >
+                                      <span>🏢 Repost on Company Page</span>
+                                    </a>
+                                  )}
+                                </>
+                              ) : (
+                                <span className="text-xs text-emerald-600 font-semibold font-mono">✓ Published</span>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                );
+              })()
+            }
+
+          </div >
 
         )}
 
@@ -3663,871 +4085,873 @@ export default function FounderDashboardPage() {
 
         {/* ===================================================================== */}
 
-        {activeTab === 'autopilot' && (
+        {
+          activeTab === 'autopilot' && (
 
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
+            <div className="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
 
-            <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-100 pb-4">
+              <div className="flex items-center justify-between flex-wrap gap-2 border-b border-slate-100 pb-4">
 
-              <div>
+                <div>
 
-                <h2 className="text-xl font-bold text-slate-900">Autopilot Engine Controls</h2>
+                  <h2 className="text-xl font-bold text-slate-900">Autopilot Engine Controls</h2>
 
-                <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-0.5">
 
-                  Configure passive trend mining, posting frequency, and quality gate thresholds.
+                    Configure passive trend mining, posting frequency, and quality gate thresholds.
 
-                </p>
+                  </p>
 
-              </div>
+                </div>
 
-              {/* Master Switch */}
+                {/* Master Switch */}
 
-              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3">
 
-                <span className="text-xs font-bold text-slate-700">
+                  <span className="text-xs font-bold text-slate-700">
 
-                  {autopilotEnabled ? 'Autopilot Active' : 'Autopilot Paused'}
+                    {autopilotEnabled ? 'Autopilot Active' : 'Autopilot Paused'}
 
-                </span>
+                  </span>
 
-                <button
+                  <button
 
-                  type="button"
+                    type="button"
 
-                  onClick={() => setAutopilotEnabled(!autopilotEnabled)}
+                    onClick={() => setAutopilotEnabled(!autopilotEnabled)}
 
-                  className={`w-12 h-6 rounded-full transition relative p-0.5 cursor-pointer ${autopilotEnabled ? 'bg-emerald-600' : 'bg-slate-300'
-
-                    }`}
-
-                >
-
-                  <div
-
-                    className={`w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${autopilotEnabled ? 'translate-x-6' : 'translate-x-0'
+                    className={`w-12 h-6 rounded-full transition relative p-0.5 cursor-pointer ${autopilotEnabled ? 'bg-emerald-600' : 'bg-slate-300'
 
                       }`}
 
-                  />
+                  >
 
-                </button>
+                    <div
+
+                      className={`w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${autopilotEnabled ? 'translate-x-6' : 'translate-x-0'
+
+                        }`}
+
+                    />
+
+                  </button>
+
+                </div>
 
               </div>
 
-            </div>
+              {/* Primary Execution Engine (Tri-Engine vs Single vs Voice) */}
+              <div className="space-y-3">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
+                  Operating Architecture
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setOperatingMode('DUAL_ENGINE')}
+                    className={`p-4 rounded-xl border text-left transition space-y-1.5 cursor-pointer ${operatingMode === 'DUAL_ENGINE'
+                      ? 'bg-blue-50/70 border-blue-500 text-slate-900 shadow-xs'
+                      : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300'
+                      }`}
+                  >
+                    <div className="text-sm font-bold text-slate-900 flex items-center justify-between">
+                      <span>⚡ Tri-Engine Omnichannel</span>
+                      <span className="text-[9px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-bold">
+                        Recommended
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Runs 3 distinct AI automations: 𝕏 Platform, LinkedIn Personal Profile, and LinkedIn Company Page on independent schedules.
+                    </p>
+                  </button>
 
-            {/* Primary Execution Engine (Tri-Engine vs Single vs Voice) */}
-            <div className="space-y-3">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
-                Operating Architecture
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setOperatingMode('DUAL_ENGINE')}
-                  className={`p-4 rounded-xl border text-left transition space-y-1.5 cursor-pointer ${operatingMode === 'DUAL_ENGINE'
-                    ? 'bg-blue-50/70 border-blue-500 text-slate-900 shadow-xs'
-                    : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300'
-                    }`}
-                >
-                  <div className="text-sm font-bold text-slate-900 flex items-center justify-between">
-                    <span>⚡ Tri-Engine Omnichannel</span>
-                    <span className="text-[9px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-bold">
-                      Recommended
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    Runs 3 distinct AI automations: 𝕏 Platform, LinkedIn Personal Profile, and LinkedIn Company Page on independent schedules.
-                  </p>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setOperatingMode('AUTOPILOT')}
+                    className={`p-4 rounded-xl border text-left transition space-y-1.5 cursor-pointer ${operatingMode === 'AUTOPILOT'
+                      ? 'bg-blue-50/70 border-blue-500 text-slate-900 shadow-xs'
+                      : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300'
+                      }`}
+                  >
+                    <div className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                      <span>🧑‍💼 Single Engine Mode</span>
+                    </div>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Publishes under one persona to your default destination on a single daily schedule.
+                    </p>
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => setOperatingMode('AUTOPILOT')}
-                  className={`p-4 rounded-xl border text-left transition space-y-1.5 cursor-pointer ${operatingMode === 'AUTOPILOT'
-                    ? 'bg-blue-50/70 border-blue-500 text-slate-900 shadow-xs'
-                    : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300'
-                    }`}
-                >
-                  <div className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                    <span>🧑‍💼 Single Engine Mode</span>
-                  </div>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    Publishes under one persona to your default destination on a single daily schedule.
-                  </p>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setOperatingMode('VOICE_TAKES')}
-                  className={`p-4 rounded-xl border text-left transition space-y-1.5 cursor-pointer ${operatingMode === 'VOICE_TAKES'
-                    ? 'bg-blue-50/70 border-blue-500 text-slate-900 shadow-xs'
-                    : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300'
-                    }`}
-                >
-                  <div className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                    <span>🎙️ Spoken Voice Takes</span>
-                  </div>
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    Record voice takes on Telegram whenever inspiration hits. VoiceSpread ghostwrites 3 archetypes + 5-slide carousel in 4s.
-                  </p>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setOperatingMode('VOICE_TAKES')}
+                    className={`p-4 rounded-xl border text-left transition space-y-1.5 cursor-pointer ${operatingMode === 'VOICE_TAKES'
+                      ? 'bg-blue-50/70 border-blue-500 text-slate-900 shadow-xs'
+                      : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300'
+                      }`}
+                  >
+                    <div className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                      <span>🎙️ Spoken Voice Takes</span>
+                    </div>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      Record voice takes on Telegram whenever inspiration hits. VoiceSpread ghostwrites 3 archetypes + 5-slide carousel in 4s.
+                    </p>
+                  </button>
+                </div>
               </div>
-            </div>
 
-            {/* TRI-ENGINE ARCHITECTURE CARDS */}
-            {operatingMode === 'DUAL_ENGINE' && (
-              <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 pt-2">
-                {/* ENGINE 1: 𝕏 Platform (Twitter) */}
-                <div className="bg-gradient-to-br from-slate-50 to-neutral-100/50 border border-slate-300/90 rounded-2xl p-5 sm:p-6 space-y-5 shadow-xs flex flex-col justify-between">
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-xl bg-slate-900 flex items-center justify-center text-white text-base shadow-sm shadow-slate-900/30">
-                          <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
-                            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-                          </svg>
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-1.5">
-                            <h3 className="text-sm font-extrabold text-slate-900">Engine 1: 𝕏 Platform</h3>
-                            <span className="text-[10px] bg-slate-900 text-white px-2 py-0.5 rounded-full font-bold">
-                              {xUsername ? `@${xUsername}` : '𝕏'}
-                            </span>
+              {/* TRI-ENGINE ARCHITECTURE CARDS */}
+              {operatingMode === 'DUAL_ENGINE' && (
+                <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 pt-2">
+                  {/* ENGINE 1: 𝕏 Platform (Twitter) */}
+                  <div className="bg-gradient-to-br from-slate-50 to-neutral-100/50 border border-slate-300/90 rounded-2xl p-5 sm:p-6 space-y-5 shadow-xs flex flex-col justify-between">
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-9 h-9 rounded-xl bg-slate-900 flex items-center justify-center text-white text-base shadow-sm shadow-slate-900/30">
+                            <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                            </svg>
                           </div>
-                          <p className="text-[11px] text-slate-500">Target: 𝕏 Post &amp; Unrolled Thread</p>
+                          <div>
+                            <div className="flex items-center gap-1.5">
+                              <h3 className="text-sm font-extrabold text-slate-900">Engine 1: 𝕏 Platform</h3>
+                              <span className="text-[10px] bg-slate-900 text-white px-2 py-0.5 rounded-full font-bold">
+                                {xUsername ? `@${xUsername}` : '𝕏'}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-slate-500">Target: 𝕏 Post &amp; Unrolled Thread</p>
+                          </div>
                         </div>
-                      </div>
 
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-slate-700">
-                          {xEnabled ? 'Active' : 'Paused'}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setXEnabled(!xEnabled)}
-                          className={`w-10 h-5 rounded-full transition relative p-0.5 cursor-pointer ${xEnabled ? 'bg-slate-900' : 'bg-slate-300'
-                            }`}
-                        >
-                          <div
-                            className={`w-4 h-4 rounded-full bg-white shadow-xs transition-transform ${xEnabled ? 'translate-x-5' : 'translate-x-0'
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-bold text-slate-700">
+                            {xEnabled ? 'Active' : 'Paused'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setXEnabled(!xEnabled)}
+                            className={`w-10 h-5 rounded-full transition relative p-0.5 cursor-pointer ${xEnabled ? 'bg-slate-900' : 'bg-slate-300'
                               }`}
-                          />
-                        </button>
-                      </div>
-                    </div>
-
-                    <p className="text-xs text-slate-600 leading-relaxed bg-white/70 p-3 rounded-xl border border-slate-200">
-                      <strong>Focus Domain:</strong> High-signal tech hooks, contrarian insights, unrolled threads, and 16:9 Code Terminal Cards tailored for @{xUsername || 'founder'}.
-                    </p>
-
-                    {/* 𝕏 Cadence */}
-                    <div className="space-y-2">
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                        Cadence (Daily Recommended)
-                      </label>
-                      <div className="grid grid-cols-3 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setXCadence('DAILY')}
-                          className={`py-2 px-1 text-center rounded-xl text-xs font-bold transition cursor-pointer ${xCadence === 'DAILY'
-                            ? 'bg-slate-900 text-white shadow-xs'
-                            : 'bg-white border border-slate-200 text-slate-700 hover:border-slate-400'
-                            }`}
-                        >
-                          <div>Daily</div>
-                          <div className="text-[10px] opacity-80">7 posts/wk</div>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setXCadence('MON_FRI')}
-                          className={`py-2 px-1 text-center rounded-xl text-xs font-bold transition cursor-pointer ${xCadence === 'MON_FRI'
-                            ? 'bg-slate-900 text-white shadow-xs'
-                            : 'bg-white border border-slate-200 text-slate-700 hover:border-slate-400'
-                            }`}
-                        >
-                          <div>Mon to Fri</div>
-                          <div className="text-[10px] opacity-80">5 posts/wk</div>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setXCadence('MON_WED_FRI')}
-                          className={`py-2 px-1 text-center rounded-xl text-xs font-bold transition cursor-pointer ${xCadence === 'MON_WED_FRI'
-                            ? 'bg-slate-900 text-white shadow-xs'
-                            : 'bg-white border border-slate-200 text-slate-700 hover:border-slate-400'
-                            }`}
-                        >
-                          <div>3x / Wk</div>
-                          <div className="text-[10px] opacity-80">M / W / F</div>
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* 𝕏 Timings */}
-                    <div className="grid grid-cols-2 gap-3 bg-white p-3 rounded-xl border border-slate-200">
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-600 block mb-1">
-                          ⏰ Draft Gen Time
-                        </span>
-                        <input
-                          type="time"
-                          value={xGenTime}
-                          onChange={(e) => setXGenTime(e.target.value)}
-                          className="w-full rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-xs text-slate-900 font-mono focus:outline-none focus:border-slate-900"
-                        />
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-600 block mb-1">
-                          🚀 Scheduled Drop
-                        </span>
-                        <input
-                          type="time"
-                          value={xPubTime}
-                          onChange={(e) => setXPubTime(e.target.value)}
-                          className="w-full rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-xs text-slate-900 font-mono focus:outline-none focus:border-slate-900"
-                        />
-                      </div>
-                    </div>
-
-                    {/* 𝕏 Approval Workflow */}
-                    <div className="space-y-1.5">
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                        Approval Workflow
-                      </label>
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setXApprovalMode('HIL')}
-                          className={`p-2.5 rounded-xl border text-left text-xs transition cursor-pointer ${xApprovalMode === 'HIL'
-                            ? 'bg-white border-slate-900 text-slate-900 shadow-xs'
-                            : 'bg-white/60 border-slate-200 text-slate-600'
-                            }`}
-                        >
-                          <div className="font-bold flex items-center justify-between">
-                            <span>Telegram 1-Tap</span>
-                            <span className="text-[9px] bg-slate-100 text-slate-800 px-1 rounded">HIL</span>
-                          </div>
-                          <p className="text-[10px] text-slate-500 mt-0.5">Dispatches to Telegram</p>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setXApprovalMode('AUTONOMOUS')}
-                          className={`p-2.5 rounded-xl border text-left text-xs transition cursor-pointer ${xApprovalMode === 'AUTONOMOUS'
-                            ? 'bg-white border-slate-900 text-slate-900 shadow-xs'
-                            : 'bg-white/60 border-slate-200 text-slate-600'
-                            }`}
-                        >
-                          <div className="font-bold flex items-center justify-between">
-                            <span>100% Auto</span>
-                            <span className="text-[9px] bg-emerald-100 text-emerald-800 px-1 rounded">≥8.0 Gate</span>
-                          </div>
-                          <p className="text-[10px] text-slate-500 mt-0.5">Auto-posts if score ≥ 8.0</p>
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Optional Custom Focus for 𝕏 */}
-                    <div className="space-y-1">
-                      <label className="block text-[10px] font-bold text-slate-700 uppercase">
-                        Optional 𝕏 Focus Override
-                      </label>
-                      <input
-                        type="text"
-                        value={xCustomFocus}
-                        onChange={(e) => setXCustomFocus(e.target.value)}
-                        placeholder="e.g. Focus on TypeScript tips, backend benchmarks & AI agent architecture"
-                        className="w-full rounded-lg bg-white border border-slate-200 px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-slate-800 placeholder:text-slate-400"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Test Button for 𝕏 Engine */}
-                  <button
-                    type="button"
-                    onClick={() => handleTriggerAutopilotTest('X')}
-                    disabled={isTriggeringAutopilot}
-                    className="w-full mt-3 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-slate-900 to-black hover:from-slate-800 hover:to-neutral-900 disabled:opacity-50 transition shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    {isTriggeringAutopilot && triggeringEngine === 'X' ? (
-                      <>
-                        <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                        <span>Drafting 𝕏 Post &amp; Card...</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>⚡ Test Generate 𝕏 Draft</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                {/* ENGINE 2: Personal LinkedIn Profile */}
-                <div className="bg-gradient-to-br from-slate-50 to-teal-50/30 border border-teal-200/80 rounded-2xl p-5 sm:p-6 space-y-5 shadow-xs flex flex-col justify-between">
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between border-b border-teal-100 pb-3">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-teal-600 to-emerald-600 flex items-center justify-center text-white text-base shadow-sm shadow-teal-500/20">
-                          🧑‍💼
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-1.5">
-                            <h3 className="text-sm font-extrabold text-slate-900">Engine 2: Personal Profile</h3>
-                            <span className="text-[10px] bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full font-bold">
-                              {userName ? userName.split(' ')[0] : 'Personal'}
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-slate-500">Target: Personal LinkedIn (urn:li:person)</p>
+                          >
+                            <div
+                              className={`w-4 h-4 rounded-full bg-white shadow-xs transition-transform ${xEnabled ? 'translate-x-5' : 'translate-x-0'
+                                }`}
+                            />
+                          </button>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-slate-700">
-                          {personalEnabled ? 'Active' : 'Paused'}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setPersonalEnabled(!personalEnabled)}
-                          className={`w-10 h-5 rounded-full transition relative p-0.5 cursor-pointer ${personalEnabled ? 'bg-teal-600' : 'bg-slate-300'
-                            }`}
-                        >
-                          <div
-                            className={`w-4 h-4 rounded-full bg-white shadow-xs transition-transform ${personalEnabled ? 'translate-x-5' : 'translate-x-0'
-                              }`}
-                          />
-                        </button>
-                      </div>
-                    </div>
+                      <p className="text-xs text-slate-600 leading-relaxed bg-white/70 p-3 rounded-xl border border-slate-200">
+                        <strong>Focus Domain:</strong> High-signal tech hooks, contrarian insights, unrolled threads, and 16:9 Code Terminal Cards tailored for @{xUsername || 'founder'}.
+                      </p>
 
-                    <p className="text-xs text-slate-600 leading-relaxed bg-white/70 p-3 rounded-xl border border-teal-100">
-                      <strong>Focus Domain:</strong> Executive thought leadership, real career lessons, operational scars, and 5-slide PDF carousels tailored for {userName || 'Founder'}.
-                    </p>
-
-                    {/* Personal Cadence */}
-                    <div className="space-y-2">
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                        Cadence (3 Posts / Week Recommended)
-                      </label>
-                      <div className="grid grid-cols-3 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setPersonalCadence('MON_WED_FRI')}
-                          className={`py-2 px-1 text-center rounded-xl text-xs font-bold transition cursor-pointer ${personalCadence === 'MON_WED_FRI'
-                            ? 'bg-teal-600 text-white shadow-xs'
-                            : 'bg-white border border-slate-200 text-slate-700 hover:border-teal-300'
-                            }`}
-                        >
-                          <div>Mon / Wed / Fri</div>
-                          <div className="text-[10px] opacity-80">3 posts/wk</div>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setPersonalCadence('MON_FRI')}
-                          className={`py-2 px-1 text-center rounded-xl text-xs font-bold transition cursor-pointer ${personalCadence === 'MON_FRI'
-                            ? 'bg-teal-600 text-white shadow-xs'
-                            : 'bg-white border border-slate-200 text-slate-700 hover:border-teal-300'
-                            }`}
-                        >
-                          <div>Mon to Fri</div>
-                          <div className="text-[10px] opacity-80">5 posts/wk</div>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setPersonalCadence('DAILY')}
-                          className={`py-2 px-1 text-center rounded-xl text-xs font-bold transition cursor-pointer ${personalCadence === 'DAILY'
-                            ? 'bg-teal-600 text-white shadow-xs'
-                            : 'bg-white border border-slate-200 text-slate-700 hover:border-teal-300'
-                            }`}
-                        >
-                          <div>Daily</div>
-                          <div className="text-[10px] opacity-80">7 posts/wk</div>
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Personal Timings */}
-                    <div className="grid grid-cols-2 gap-3 bg-white p-3 rounded-xl border border-teal-100">
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-600 block mb-1">
-                          ⏰ Draft Gen Time
-                        </span>
-                        <input
-                          type="time"
-                          value={personalGenTime}
-                          onChange={(e) => setPersonalGenTime(e.target.value)}
-                          className="w-full rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-xs text-slate-900 font-mono focus:outline-none focus:border-teal-500"
-                        />
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-600 block mb-1">
-                          🚀 Scheduled Drop
-                        </span>
-                        <input
-                          type="time"
-                          value={personalPubTime}
-                          onChange={(e) => setPersonalPubTime(e.target.value)}
-                          className="w-full rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-xs text-slate-900 font-mono focus:outline-none focus:border-teal-500"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Personal Approval Workflow */}
-                    <div className="space-y-1.5">
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                        Approval Workflow
-                      </label>
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setPersonalApprovalMode('HIL')}
-                          className={`p-2.5 rounded-xl border text-left text-xs transition cursor-pointer ${personalApprovalMode === 'HIL'
-                            ? 'bg-white border-teal-500 text-slate-900 shadow-xs'
-                            : 'bg-white/60 border-slate-200 text-slate-600'
-                            }`}
-                        >
-                          <div className="font-bold flex items-center justify-between">
-                            <span>Telegram 1-Tap</span>
-                            <span className="text-[9px] bg-teal-100 text-teal-800 px-1 rounded">HIL</span>
-                          </div>
-                          <p className="text-[10px] text-slate-500 mt-0.5">Dispatches to Telegram</p>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => setPersonalApprovalMode('AUTONOMOUS')}
-                          className={`p-2.5 rounded-xl border text-left text-xs transition cursor-pointer ${personalApprovalMode === 'AUTONOMOUS'
-                            ? 'bg-white border-teal-500 text-slate-900 shadow-xs'
-                            : 'bg-white/60 border-slate-200 text-slate-600'
-                            }`}
-                        >
-                          <div className="font-bold flex items-center justify-between">
-                            <span>100% Auto</span>
-                            <span className="text-[9px] bg-emerald-100 text-emerald-800 px-1 rounded">≥8.0 Gate</span>
-                          </div>
-                          <p className="text-[10px] text-slate-500 mt-0.5">Auto-posts if score ≥ 8.0</p>
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Optional Custom Focus for Personal */}
-                    <div className="space-y-1">
-                      <label className="block text-[10px] font-bold text-slate-700 uppercase">
-                        Optional Personal Focus Override
-                      </label>
-                      <input
-                        type="text"
-                        value={personalCustomFocus}
-                        onChange={(e) => setPersonalCustomFocus(e.target.value)}
-                        placeholder="e.g. Focus on leadership lessons, scaling culture & early founder mistakes"
-                        className="w-full rounded-lg bg-white border border-slate-200 px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-teal-500 placeholder:text-slate-400"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Test Button for Personal Engine */}
-                  <button
-                    type="button"
-                    onClick={() => handleTriggerAutopilotTest('PERSONAL')}
-                    disabled={isTriggeringAutopilot}
-                    className="w-full mt-3 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 disabled:opacity-50 transition shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    {isTriggeringAutopilot && triggeringEngine === 'PERSONAL' ? (
-                      <>
-                        <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                        <span>Ghostwriting Personal Draft...</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>⚡ Test Generate Personal Draft</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                {/* ENGINE 3: LinkedIn Company Page */}
-                <div className="bg-gradient-to-br from-slate-50 to-indigo-50/30 border border-indigo-200/80 rounded-2xl p-5 sm:p-6 space-y-5 shadow-xs flex flex-col justify-between">
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between border-b border-indigo-100 pb-3">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white text-base shadow-sm shadow-blue-500/20">
-                          🏢
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-1.5">
-                            <h3 className="text-sm font-extrabold text-slate-900">Engine 3: Company Page</h3>
-                            <span className="text-[10px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full font-bold">
-                              {companyName ? companyName.slice(0, 15) : 'Company'}
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-slate-500">Target: LinkedIn Company Page (urn:li:organization)</p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-slate-700">
-                          {companyEnabled ? 'Active' : 'Paused'}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setCompanyEnabled(!companyEnabled)}
-                          className={`w-10 h-5 rounded-full transition relative p-0.5 cursor-pointer ${companyEnabled ? 'bg-indigo-600' : 'bg-slate-300'
-                            }`}
-                        >
-                          <div
-                            className={`w-4 h-4 rounded-full bg-white shadow-xs transition-transform ${companyEnabled ? 'translate-x-5' : 'translate-x-0'
-                              }`}
-                          />
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* LinkedIn Company Organization ID Input */}
-                    <div className="space-y-1 bg-white p-3 rounded-xl border border-indigo-100">
-                      <div className="flex items-center justify-between">
-                        <label className="text-[10px] font-bold text-slate-800 uppercase">
-                          Company Page ID / Handle
+                      {/* 𝕏 Cadence */}
+                      <div className="space-y-2">
+                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                          Cadence (Daily Recommended)
                         </label>
-                        <span className="text-[9px] font-mono text-slate-400">
-                          e.g. 105849204 or voicespread
-                        </span>
+                        <div className="grid grid-cols-3 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setXCadence('DAILY')}
+                            className={`py-2 px-1 text-center rounded-xl text-xs font-bold transition cursor-pointer ${xCadence === 'DAILY'
+                              ? 'bg-slate-900 text-white shadow-xs'
+                              : 'bg-white border border-slate-200 text-slate-700 hover:border-slate-400'
+                              }`}
+                          >
+                            <div>Daily</div>
+                            <div className="text-[10px] opacity-80">7 posts/wk</div>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setXCadence('MON_FRI')}
+                            className={`py-2 px-1 text-center rounded-xl text-xs font-bold transition cursor-pointer ${xCadence === 'MON_FRI'
+                              ? 'bg-slate-900 text-white shadow-xs'
+                              : 'bg-white border border-slate-200 text-slate-700 hover:border-slate-400'
+                              }`}
+                          >
+                            <div>Mon to Fri</div>
+                            <div className="text-[10px] opacity-80">5 posts/wk</div>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setXCadence('MON_WED_FRI')}
+                            className={`py-2 px-1 text-center rounded-xl text-xs font-bold transition cursor-pointer ${xCadence === 'MON_WED_FRI'
+                              ? 'bg-slate-900 text-white shadow-xs'
+                              : 'bg-white border border-slate-200 text-slate-700 hover:border-slate-400'
+                              }`}
+                          >
+                            <div>3x / Wk</div>
+                            <div className="text-[10px] opacity-80">M / W / F</div>
+                          </button>
+                        </div>
                       </div>
-                      <input
-                        type="text"
-                        value={linkedinOrgId}
-                        onChange={(e) => {
-                          const raw = e.target.value.trim();
-                          const cleaned = raw
-                            .replace(/^urn:li:organization:/i, '')
-                            .replace(/https?:\/\/(?:www\.)?linkedin\.com\/company\/([^\/?#]+).*/i, '$1')
-                            .trim();
-                          setLinkedinOrgId(cleaned);
-                        }}
-                        placeholder="LinkedIn Company URL or numeric ID"
-                        className="w-full rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-xs text-slate-900 font-mono focus:outline-none focus:border-indigo-500"
-                      />
-                    </div>
 
-                    <p className="text-xs text-slate-600 leading-relaxed bg-white/70 p-3 rounded-xl border border-indigo-100">
-                      <strong>Focus Domain:</strong> Product features, case studies, customer ROI, and 5-slide PDF carousels with your 1:1 company logo watermark.
-                    </p>
-
-                    {/* Company Cadence */}
-                    <div className="space-y-2">
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                        Cadence (5 Posts / Week Recommended)
-                      </label>
-                      <div className="grid grid-cols-3 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setCompanyCadence('MON_FRI')}
-                          className={`py-2 px-1 text-center rounded-xl text-xs font-bold transition cursor-pointer ${companyCadence === 'MON_FRI'
-                            ? 'bg-indigo-600 text-white shadow-xs'
-                            : 'bg-white border border-slate-200 text-slate-700 hover:border-indigo-300'
-                            }`}
-                        >
-                          <div>Mon to Fri</div>
-                          <div className="text-[10px] opacity-80">5 posts/wk</div>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setCompanyCadence('MON_WED_FRI')}
-                          className={`py-2 px-1 text-center rounded-xl text-xs font-bold transition cursor-pointer ${companyCadence === 'MON_WED_FRI'
-                            ? 'bg-indigo-600 text-white shadow-xs'
-                            : 'bg-white border border-slate-200 text-slate-700 hover:border-indigo-300'
-                            }`}
-                        >
-                          <div>Mon / Wed / Fri</div>
-                          <div className="text-[10px] opacity-80">3 posts/wk</div>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setCompanyCadence('DAILY')}
-                          className={`py-2 px-1 text-center rounded-xl text-xs font-bold transition cursor-pointer ${companyCadence === 'DAILY'
-                            ? 'bg-indigo-600 text-white shadow-xs'
-                            : 'bg-white border border-slate-200 text-slate-700 hover:border-indigo-300'
-                            }`}
-                        >
-                          <div>Daily</div>
-                          <div className="text-[10px] opacity-80">7 posts/wk</div>
-                        </button>
+                      {/* 𝕏 Timings */}
+                      <div className="grid grid-cols-2 gap-3 bg-white p-3 rounded-xl border border-slate-200">
+                        <div>
+                          <span className="text-[10px] font-bold text-slate-600 block mb-1">
+                            ⏰ Draft Gen Time
+                          </span>
+                          <input
+                            type="time"
+                            value={xGenTime}
+                            onChange={(e) => setXGenTime(e.target.value)}
+                            className="w-full rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-xs text-slate-900 font-mono focus:outline-none focus:border-slate-900"
+                          />
+                        </div>
+                        <div>
+                          <span className="text-[10px] font-bold text-slate-600 block mb-1">
+                            🚀 Scheduled Drop
+                          </span>
+                          <input
+                            type="time"
+                            value={xPubTime}
+                            onChange={(e) => setXPubTime(e.target.value)}
+                            className="w-full rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-xs text-slate-900 font-mono focus:outline-none focus:border-slate-900"
+                          />
+                        </div>
                       </div>
-                    </div>
 
-                    {/* Company Timings */}
-                    <div className="grid grid-cols-2 gap-3 bg-white p-3 rounded-xl border border-indigo-100">
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-600 block mb-1">
-                          ⏰ Draft Gen Time
-                        </span>
+                      {/* 𝕏 Approval Workflow */}
+                      <div className="space-y-1.5">
+                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                          Approval Workflow
+                        </label>
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setXApprovalMode('HIL')}
+                            className={`p-2.5 rounded-xl border text-left text-xs transition cursor-pointer ${xApprovalMode === 'HIL'
+                              ? 'bg-white border-slate-900 text-slate-900 shadow-xs'
+                              : 'bg-white/60 border-slate-200 text-slate-600'
+                              }`}
+                          >
+                            <div className="font-bold flex items-center justify-between">
+                              <span>Telegram 1-Tap</span>
+                              <span className="text-[9px] bg-slate-100 text-slate-800 px-1 rounded">HIL</span>
+                            </div>
+                            <p className="text-[10px] text-slate-500 mt-0.5">Dispatches to Telegram</p>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setXApprovalMode('AUTONOMOUS')}
+                            className={`p-2.5 rounded-xl border text-left text-xs transition cursor-pointer ${xApprovalMode === 'AUTONOMOUS'
+                              ? 'bg-white border-slate-900 text-slate-900 shadow-xs'
+                              : 'bg-white/60 border-slate-200 text-slate-600'
+                              }`}
+                          >
+                            <div className="font-bold flex items-center justify-between">
+                              <span>100% Auto</span>
+                              <span className="text-[9px] bg-emerald-100 text-emerald-800 px-1 rounded">≥8.0 Gate</span>
+                            </div>
+                            <p className="text-[10px] text-slate-500 mt-0.5">Auto-posts if score ≥ 8.0</p>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Optional Custom Focus for 𝕏 */}
+                      <div className="space-y-1">
+                        <label className="block text-[10px] font-bold text-slate-700 uppercase">
+                          Optional 𝕏 Focus Override
+                        </label>
                         <input
-                          type="time"
-                          value={companyGenTime}
-                          onChange={(e) => setCompanyGenTime(e.target.value)}
+                          type="text"
+                          value={xCustomFocus}
+                          onChange={(e) => setXCustomFocus(e.target.value)}
+                          placeholder="e.g. Focus on TypeScript tips, backend benchmarks & AI agent architecture"
+                          className="w-full rounded-lg bg-white border border-slate-200 px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-slate-800 placeholder:text-slate-400"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Test Button for 𝕏 Engine */}
+                    <button
+                      type="button"
+                      onClick={() => handleTriggerAutopilotTest('X')}
+                      disabled={isTriggeringAutopilot}
+                      className="w-full mt-3 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-slate-900 to-black hover:from-slate-800 hover:to-neutral-900 disabled:opacity-50 transition shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      {isTriggeringAutopilot && triggeringEngine === 'X' ? (
+                        <>
+                          <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                          <span>Drafting 𝕏 Post &amp; Card...</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>⚡ Test Generate 𝕏 Draft</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  {/* ENGINE 2: Personal LinkedIn Profile */}
+                  <div className="bg-gradient-to-br from-slate-50 to-teal-50/30 border border-teal-200/80 rounded-2xl p-5 sm:p-6 space-y-5 shadow-xs flex flex-col justify-between">
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between border-b border-teal-100 pb-3">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-teal-600 to-emerald-600 flex items-center justify-center text-white text-base shadow-sm shadow-teal-500/20">
+                            🧑‍💼
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-1.5">
+                              <h3 className="text-sm font-extrabold text-slate-900">Engine 2: Personal Profile</h3>
+                              <span className="text-[10px] bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full font-bold">
+                                {userName ? userName.split(' ')[0] : 'Personal'}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-slate-500">Target: Personal LinkedIn (urn:li:person)</p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-bold text-slate-700">
+                            {personalEnabled ? 'Active' : 'Paused'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setPersonalEnabled(!personalEnabled)}
+                            className={`w-10 h-5 rounded-full transition relative p-0.5 cursor-pointer ${personalEnabled ? 'bg-teal-600' : 'bg-slate-300'
+                              }`}
+                          >
+                            <div
+                              className={`w-4 h-4 rounded-full bg-white shadow-xs transition-transform ${personalEnabled ? 'translate-x-5' : 'translate-x-0'
+                                }`}
+                            />
+                          </button>
+                        </div>
+                      </div>
+
+                      <p className="text-xs text-slate-600 leading-relaxed bg-white/70 p-3 rounded-xl border border-teal-100">
+                        <strong>Focus Domain:</strong> Executive thought leadership, real career lessons, operational scars, and 5-slide PDF carousels tailored for {userName || 'Founder'}.
+                      </p>
+
+                      {/* Personal Cadence */}
+                      <div className="space-y-2">
+                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                          Cadence (3 Posts / Week Recommended)
+                        </label>
+                        <div className="grid grid-cols-3 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setPersonalCadence('MON_WED_FRI')}
+                            className={`py-2 px-1 text-center rounded-xl text-xs font-bold transition cursor-pointer ${personalCadence === 'MON_WED_FRI'
+                              ? 'bg-teal-600 text-white shadow-xs'
+                              : 'bg-white border border-slate-200 text-slate-700 hover:border-teal-300'
+                              }`}
+                          >
+                            <div>Mon / Wed / Fri</div>
+                            <div className="text-[10px] opacity-80">3 posts/wk</div>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPersonalCadence('MON_FRI')}
+                            className={`py-2 px-1 text-center rounded-xl text-xs font-bold transition cursor-pointer ${personalCadence === 'MON_FRI'
+                              ? 'bg-teal-600 text-white shadow-xs'
+                              : 'bg-white border border-slate-200 text-slate-700 hover:border-teal-300'
+                              }`}
+                          >
+                            <div>Mon to Fri</div>
+                            <div className="text-[10px] opacity-80">5 posts/wk</div>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPersonalCadence('DAILY')}
+                            className={`py-2 px-1 text-center rounded-xl text-xs font-bold transition cursor-pointer ${personalCadence === 'DAILY'
+                              ? 'bg-teal-600 text-white shadow-xs'
+                              : 'bg-white border border-slate-200 text-slate-700 hover:border-teal-300'
+                              }`}
+                          >
+                            <div>Daily</div>
+                            <div className="text-[10px] opacity-80">7 posts/wk</div>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Personal Timings */}
+                      <div className="grid grid-cols-2 gap-3 bg-white p-3 rounded-xl border border-teal-100">
+                        <div>
+                          <span className="text-[10px] font-bold text-slate-600 block mb-1">
+                            ⏰ Draft Gen Time
+                          </span>
+                          <input
+                            type="time"
+                            value={personalGenTime}
+                            onChange={(e) => setPersonalGenTime(e.target.value)}
+                            className="w-full rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-xs text-slate-900 font-mono focus:outline-none focus:border-teal-500"
+                          />
+                        </div>
+                        <div>
+                          <span className="text-[10px] font-bold text-slate-600 block mb-1">
+                            🚀 Scheduled Drop
+                          </span>
+                          <input
+                            type="time"
+                            value={personalPubTime}
+                            onChange={(e) => setPersonalPubTime(e.target.value)}
+                            className="w-full rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-xs text-slate-900 font-mono focus:outline-none focus:border-teal-500"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Personal Approval Workflow */}
+                      <div className="space-y-1.5">
+                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                          Approval Workflow
+                        </label>
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setPersonalApprovalMode('HIL')}
+                            className={`p-2.5 rounded-xl border text-left text-xs transition cursor-pointer ${personalApprovalMode === 'HIL'
+                              ? 'bg-white border-teal-500 text-slate-900 shadow-xs'
+                              : 'bg-white/60 border-slate-200 text-slate-600'
+                              }`}
+                          >
+                            <div className="font-bold flex items-center justify-between">
+                              <span>Telegram 1-Tap</span>
+                              <span className="text-[9px] bg-teal-100 text-teal-800 px-1 rounded">HIL</span>
+                            </div>
+                            <p className="text-[10px] text-slate-500 mt-0.5">Dispatches to Telegram</p>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setPersonalApprovalMode('AUTONOMOUS')}
+                            className={`p-2.5 rounded-xl border text-left text-xs transition cursor-pointer ${personalApprovalMode === 'AUTONOMOUS'
+                              ? 'bg-white border-teal-500 text-slate-900 shadow-xs'
+                              : 'bg-white/60 border-slate-200 text-slate-600'
+                              }`}
+                          >
+                            <div className="font-bold flex items-center justify-between">
+                              <span>100% Auto</span>
+                              <span className="text-[9px] bg-emerald-100 text-emerald-800 px-1 rounded">≥8.0 Gate</span>
+                            </div>
+                            <p className="text-[10px] text-slate-500 mt-0.5">Auto-posts if score ≥ 8.0</p>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Optional Custom Focus for Personal */}
+                      <div className="space-y-1">
+                        <label className="block text-[10px] font-bold text-slate-700 uppercase">
+                          Optional Personal Focus Override
+                        </label>
+                        <input
+                          type="text"
+                          value={personalCustomFocus}
+                          onChange={(e) => setPersonalCustomFocus(e.target.value)}
+                          placeholder="e.g. Focus on leadership lessons, scaling culture & early founder mistakes"
+                          className="w-full rounded-lg bg-white border border-slate-200 px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-teal-500 placeholder:text-slate-400"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Test Button for Personal Engine */}
+                    <button
+                      type="button"
+                      onClick={() => handleTriggerAutopilotTest('PERSONAL')}
+                      disabled={isTriggeringAutopilot}
+                      className="w-full mt-3 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 disabled:opacity-50 transition shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      {isTriggeringAutopilot && triggeringEngine === 'PERSONAL' ? (
+                        <>
+                          <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                          <span>Ghostwriting Personal Draft...</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>⚡ Test Generate Personal Draft</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  {/* ENGINE 3: LinkedIn Company Page */}
+                  <div className="bg-gradient-to-br from-slate-50 to-indigo-50/30 border border-indigo-200/80 rounded-2xl p-5 sm:p-6 space-y-5 shadow-xs flex flex-col justify-between">
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between border-b border-indigo-100 pb-3">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white text-base shadow-sm shadow-blue-500/20">
+                            🏢
+                          </div>
+                          <div>
+                            <div className="flex items-center gap-1.5">
+                              <h3 className="text-sm font-extrabold text-slate-900">Engine 3: Company Page</h3>
+                              <span className="text-[10px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full font-bold">
+                                {companyName ? companyName.slice(0, 15) : 'Company'}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-slate-500">Target: LinkedIn Company Page (urn:li:organization)</p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-bold text-slate-700">
+                            {companyEnabled ? 'Active' : 'Paused'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setCompanyEnabled(!companyEnabled)}
+                            className={`w-10 h-5 rounded-full transition relative p-0.5 cursor-pointer ${companyEnabled ? 'bg-indigo-600' : 'bg-slate-300'
+                              }`}
+                          >
+                            <div
+                              className={`w-4 h-4 rounded-full bg-white shadow-xs transition-transform ${companyEnabled ? 'translate-x-5' : 'translate-x-0'
+                                }`}
+                            />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* LinkedIn Company Organization ID Input */}
+                      <div className="space-y-1 bg-white p-3 rounded-xl border border-indigo-100">
+                        <div className="flex items-center justify-between">
+                          <label className="text-[10px] font-bold text-slate-800 uppercase">
+                            Company Page ID / Handle
+                          </label>
+                          <span className="text-[9px] font-mono text-slate-400">
+                            e.g. 105849204 or voicespread
+                          </span>
+                        </div>
+                        <input
+                          type="text"
+                          value={linkedinOrgId}
+                          onChange={(e) => {
+                            const raw = e.target.value.trim();
+                            const cleaned = raw
+                              .replace(/^urn:li:organization:/i, '')
+                              .replace(/https?:\/\/(?:www\.)?linkedin\.com\/company\/([^\/?#]+).*/i, '$1')
+                              .trim();
+                            setLinkedinOrgId(cleaned);
+                          }}
+                          placeholder="LinkedIn Company URL or numeric ID"
                           className="w-full rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-xs text-slate-900 font-mono focus:outline-none focus:border-indigo-500"
                         />
                       </div>
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-600 block mb-1">
-                          🚀 Scheduled Drop
-                        </span>
+
+                      <p className="text-xs text-slate-600 leading-relaxed bg-white/70 p-3 rounded-xl border border-indigo-100">
+                        <strong>Focus Domain:</strong> Product features, case studies, customer ROI, and 5-slide PDF carousels with your 1:1 company logo watermark.
+                      </p>
+
+                      {/* Company Cadence */}
+                      <div className="space-y-2">
+                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                          Cadence (5 Posts / Week Recommended)
+                        </label>
+                        <div className="grid grid-cols-3 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setCompanyCadence('MON_FRI')}
+                            className={`py-2 px-1 text-center rounded-xl text-xs font-bold transition cursor-pointer ${companyCadence === 'MON_FRI'
+                              ? 'bg-indigo-600 text-white shadow-xs'
+                              : 'bg-white border border-slate-200 text-slate-700 hover:border-indigo-300'
+                              }`}
+                          >
+                            <div>Mon to Fri</div>
+                            <div className="text-[10px] opacity-80">5 posts/wk</div>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setCompanyCadence('MON_WED_FRI')}
+                            className={`py-2 px-1 text-center rounded-xl text-xs font-bold transition cursor-pointer ${companyCadence === 'MON_WED_FRI'
+                              ? 'bg-indigo-600 text-white shadow-xs'
+                              : 'bg-white border border-slate-200 text-slate-700 hover:border-indigo-300'
+                              }`}
+                          >
+                            <div>Mon / Wed / Fri</div>
+                            <div className="text-[10px] opacity-80">3 posts/wk</div>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setCompanyCadence('DAILY')}
+                            className={`py-2 px-1 text-center rounded-xl text-xs font-bold transition cursor-pointer ${companyCadence === 'DAILY'
+                              ? 'bg-indigo-600 text-white shadow-xs'
+                              : 'bg-white border border-slate-200 text-slate-700 hover:border-indigo-300'
+                              }`}
+                          >
+                            <div>Daily</div>
+                            <div className="text-[10px] opacity-80">7 posts/wk</div>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Company Timings */}
+                      <div className="grid grid-cols-2 gap-3 bg-white p-3 rounded-xl border border-indigo-100">
+                        <div>
+                          <span className="text-[10px] font-bold text-slate-600 block mb-1">
+                            ⏰ Draft Gen Time
+                          </span>
+                          <input
+                            type="time"
+                            value={companyGenTime}
+                            onChange={(e) => setCompanyGenTime(e.target.value)}
+                            className="w-full rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-xs text-slate-900 font-mono focus:outline-none focus:border-indigo-500"
+                          />
+                        </div>
+                        <div>
+                          <span className="text-[10px] font-bold text-slate-600 block mb-1">
+                            🚀 Scheduled Drop
+                          </span>
+                          <input
+                            type="time"
+                            value={companyPubTime}
+                            onChange={(e) => setCompanyPubTime(e.target.value)}
+                            className="w-full rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-xs text-slate-900 font-mono focus:outline-none focus:border-indigo-500"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Company Approval Workflow */}
+                      <div className="space-y-1.5">
+                        <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                          Approval Workflow
+                        </label>
+                        <div className="grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setCompanyApprovalMode('HIL')}
+                            className={`p-2.5 rounded-xl border text-left text-xs transition cursor-pointer ${companyApprovalMode === 'HIL'
+                              ? 'bg-white border-indigo-500 text-slate-900 shadow-xs'
+                              : 'bg-white/60 border-slate-200 text-slate-600'
+                              }`}
+                          >
+                            <div className="font-bold flex items-center justify-between">
+                              <span>Telegram 1-Tap</span>
+                              <span className="text-[9px] bg-indigo-100 text-indigo-800 px-1 rounded">HIL</span>
+                            </div>
+                            <p className="text-[10px] text-slate-500 mt-0.5">Dispatches to Telegram</p>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setCompanyApprovalMode('AUTONOMOUS')}
+                            className={`p-2.5 rounded-xl border text-left text-xs transition cursor-pointer ${companyApprovalMode === 'AUTONOMOUS'
+                              ? 'bg-white border-indigo-500 text-slate-900 shadow-xs'
+                              : 'bg-white/60 border-slate-200 text-slate-600'
+                              }`}
+                          >
+                            <div className="font-bold flex items-center justify-between">
+                              <span>100% Auto</span>
+                              <span className="text-[9px] bg-emerald-100 text-emerald-800 px-1 rounded">≥8.0 Gate</span>
+                            </div>
+                            <p className="text-[10px] text-slate-500 mt-0.5">Auto-posts if score ≥ 8.0</p>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Optional Custom Focus for Company */}
+                      <div className="space-y-1">
+                        <label className="block text-[10px] font-bold text-slate-700 uppercase">
+                          Optional Company Focus Override
+                        </label>
                         <input
-                          type="time"
-                          value={companyPubTime}
-                          onChange={(e) => setCompanyPubTime(e.target.value)}
-                          className="w-full rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-xs text-slate-900 font-mono focus:outline-none focus:border-indigo-500"
+                          type="text"
+                          value={companyCustomFocus}
+                          onChange={(e) => setCompanyCustomFocus(e.target.value)}
+                          placeholder="e.g. Focus on product feature releases, customer ROI metrics & demo previews"
+                          className="w-full rounded-lg bg-white border border-slate-200 px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-indigo-500 placeholder:text-slate-400"
                         />
                       </div>
                     </div>
 
-                    {/* Company Approval Workflow */}
-                    <div className="space-y-1.5">
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                        Approval Workflow
-                      </label>
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setCompanyApprovalMode('HIL')}
-                          className={`p-2.5 rounded-xl border text-left text-xs transition cursor-pointer ${companyApprovalMode === 'HIL'
-                            ? 'bg-white border-indigo-500 text-slate-900 shadow-xs'
-                            : 'bg-white/60 border-slate-200 text-slate-600'
-                            }`}
-                        >
-                          <div className="font-bold flex items-center justify-between">
-                            <span>Telegram 1-Tap</span>
-                            <span className="text-[9px] bg-indigo-100 text-indigo-800 px-1 rounded">HIL</span>
-                          </div>
-                          <p className="text-[10px] text-slate-500 mt-0.5">Dispatches to Telegram</p>
-                        </button>
+                    {/* Test Button for Company Page Engine */}
+                    <button
+                      type="button"
+                      onClick={() => handleTriggerAutopilotTest('COMPANY')}
+                      disabled={isTriggeringAutopilot}
+                      className="w-full mt-3 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 disabled:opacity-50 transition shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      {isTriggeringAutopilot && triggeringEngine === 'COMPANY' ? (
+                        <>
+                          <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                          <span>Drafting Company Post...</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>🏢 Test Generate Company Draft</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )}
 
-                        <button
-                          type="button"
-                          onClick={() => setCompanyApprovalMode('AUTONOMOUS')}
-                          className={`p-2.5 rounded-xl border text-left text-xs transition cursor-pointer ${companyApprovalMode === 'AUTONOMOUS'
-                            ? 'bg-white border-indigo-500 text-slate-900 shadow-xs'
-                            : 'bg-white/60 border-slate-200 text-slate-600'
-                            }`}
-                        >
-                          <div className="font-bold flex items-center justify-between">
-                            <span>100% Auto</span>
-                            <span className="text-[9px] bg-emerald-100 text-emerald-800 px-1 rounded">≥8.0 Gate</span>
-                          </div>
-                          <p className="text-[10px] text-slate-500 mt-0.5">Auto-posts if score ≥ 8.0</p>
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Optional Custom Focus for Company */}
-                    <div className="space-y-1">
-                      <label className="block text-[10px] font-bold text-slate-700 uppercase">
-                        Optional Company Focus Override
-                      </label>
-                      <input
-                        type="text"
-                        value={companyCustomFocus}
-                        onChange={(e) => setCompanyCustomFocus(e.target.value)}
-                        placeholder="e.g. Focus on product feature releases, customer ROI metrics & demo previews"
-                        className="w-full rounded-lg bg-white border border-slate-200 px-3 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-indigo-500 placeholder:text-slate-400"
-                      />
+              {/* Single Engine Settings (Fallback if user selects Single Mode) */}
+              {operatingMode === 'AUTOPILOT' && (
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-5 space-y-4">
+                  <div className="space-y-2">
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
+                      Single Mode Target Destination
+                    </label>
+                    <div className="grid grid-cols-3 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setLinkedinTargetMode('PERSONAL')}
+                        className={`p-2.5 rounded-xl border text-center text-xs font-bold transition cursor-pointer ${linkedinTargetMode === 'PERSONAL'
+                          ? 'bg-blue-600 text-white border-blue-600'
+                          : 'bg-white text-slate-700 border-slate-200'
+                          }`}
+                      >
+                        🧑‍💻 Personal Profile
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLinkedinTargetMode('ORGANIZATION')}
+                        className={`p-2.5 rounded-xl border text-center text-xs font-bold transition cursor-pointer ${linkedinTargetMode === 'ORGANIZATION'
+                          ? 'bg-blue-600 text-white border-blue-600'
+                          : 'bg-white text-slate-700 border-slate-200'
+                          }`}
+                      >
+                        🏢 Company Page
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLinkedinTargetMode('BOTH')}
+                        className={`p-2.5 rounded-xl border text-center text-xs font-bold transition cursor-pointer ${linkedinTargetMode === 'BOTH'
+                          ? 'bg-blue-600 text-white border-blue-600'
+                          : 'bg-white text-slate-700 border-slate-200'
+                          }`}
+                      >
+                        ⚡ Both
+                      </button>
                     </div>
                   </div>
 
-                  {/* Test Button for Company Page Engine */}
-                  <button
-                    type="button"
-                    onClick={() => handleTriggerAutopilotTest('COMPANY')}
-                    disabled={isTriggeringAutopilot}
-                    className="w-full mt-3 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 disabled:opacity-50 transition shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <span className="text-[11px] font-semibold text-slate-600 block mb-1">Draft Generation Time</span>
+                      <input
+                        type="time"
+                        value={scheduleTime}
+                        onChange={(e) => setScheduleTime(e.target.value)}
+                        className="w-full rounded-lg bg-white border border-slate-300 px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-blue-500"
+                      />
+                    </div>
+                    <div>
+                      <span className="text-[11px] font-semibold text-slate-600 block mb-1">LinkedIn Publish Time</span>
+                      <input
+                        type="time"
+                        value={publishTime}
+                        onChange={(e) => setPublishTime(e.target.value)}
+                        className="w-full rounded-lg bg-white border border-slate-300 px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-blue-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Timings, Timezone & Quality Gate */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                <div>
+                  <span className="text-[11px] font-semibold text-slate-600 block mb-1">
+                    Operating Timezone
+                  </span>
+                  <select
+                    value={timezone}
+                    onChange={(e) => setTimezone(e.target.value)}
+                    className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 font-medium cursor-pointer"
                   >
-                    {isTriggeringAutopilot && triggeringEngine === 'COMPANY' ? (
-                      <>
-                        <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                        <span>Drafting Company Post...</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>🏢 Test Generate Company Draft</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Single Engine Settings (Fallback if user selects Single Mode) */}
-            {operatingMode === 'AUTOPILOT' && (
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-5 space-y-4">
-                <div className="space-y-2">
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
-                    Single Mode Target Destination
-                  </label>
-                  <div className="grid grid-cols-3 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setLinkedinTargetMode('PERSONAL')}
-                      className={`p-2.5 rounded-xl border text-center text-xs font-bold transition cursor-pointer ${linkedinTargetMode === 'PERSONAL'
-                        ? 'bg-blue-600 text-white border-blue-600'
-                        : 'bg-white text-slate-700 border-slate-200'
-                        }`}
-                    >
-                      🧑‍💻 Personal Profile
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setLinkedinTargetMode('ORGANIZATION')}
-                      className={`p-2.5 rounded-xl border text-center text-xs font-bold transition cursor-pointer ${linkedinTargetMode === 'ORGANIZATION'
-                        ? 'bg-blue-600 text-white border-blue-600'
-                        : 'bg-white text-slate-700 border-slate-200'
-                        }`}
-                    >
-                      🏢 Company Page
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setLinkedinTargetMode('BOTH')}
-                      className={`p-2.5 rounded-xl border text-center text-xs font-bold transition cursor-pointer ${linkedinTargetMode === 'BOTH'
-                        ? 'bg-blue-600 text-white border-blue-600'
-                        : 'bg-white text-slate-700 border-slate-200'
-                        }`}
-                    >
-                      ⚡ Both
-                    </button>
-                  </div>
+                    <optgroup label="India & South Asia">
+                      <option value="Asia/Kolkata">Asia/Kolkata (India Standard Time • IST • UTC+5:30)</option>
+                      <option value="Asia/Calcutta">Asia/Calcutta (IST • UTC+5:30)</option>
+                      <option value="Asia/Dubai">Asia/Dubai (Gulf Standard Time • GST • UTC+4:00)</option>
+                      <option value="Asia/Colombo">Asia/Colombo (Sri Lanka • UTC+5:30)</option>
+                      <option value="Asia/Dhaka">Asia/Dhaka (Bangladesh • UTC+6:00)</option>
+                    </optgroup>
+                    <optgroup label="United States & Canada">
+                      <option value="America/New_York">America/New_York (Eastern Time • ET • UTC-5/-4)</option>
+                      <option value="America/Chicago">America/Chicago (Central Time • CT • UTC-6/-5)</option>
+                      <option value="America/Denver">America/Denver (Mountain Time • MT • UTC-7/-6)</option>
+                      <option value="America/Los_Angeles">America/Los_Angeles (Pacific Time • PT • UTC-8/-7)</option>
+                      <option value="America/Phoenix">America/Phoenix (Mountain Standard • MST • UTC-7)</option>
+                      <option value="America/Toronto">America/Toronto (Eastern Canada • UTC-5/-4)</option>
+                      <option value="America/Vancouver">America/Vancouver (Pacific Canada • UTC-8/-7)</option>
+                      <option value="America/Sao_Paulo">America/Sao_Paulo (Brazil • BRT • UTC-3)</option>
+                    </optgroup>
+                    <optgroup label="Europe & United Kingdom">
+                      <option value="Europe/London">Europe/London (London, Dublin • GMT/BST • UTC+0/+1)</option>
+                      <option value="Europe/Paris">Europe/Paris (Paris, Brussels • CET/CEST • UTC+1/+2)</option>
+                      <option value="Europe/Berlin">Europe/Berlin (Berlin, Frankfurt • CET/CEST • UTC+1/+2)</option>
+                      <option value="Europe/Amsterdam">Europe/Amsterdam (Amsterdam • CET/CEST • UTC+1/+2)</option>
+                    </optgroup>
+                    <optgroup label="Asia-Pacific & Australia">
+                      <option value="Asia/Singapore">Asia/Singapore (Singapore & Malaysia • SGT • UTC+8:00)</option>
+                      <option value="Asia/Hong_Kong">Asia/Hong_Kong (Hong Kong • HKT • UTC+8:00)</option>
+                      <option value="Asia/Tokyo">Asia/Tokyo (Tokyo, Japan • JST • UTC+9:00)</option>
+                      <option value="Australia/Sydney">Australia/Sydney (Sydney, Melbourne • AEST • UTC+10/+11)</option>
+                      <option value="Australia/Perth">Australia/Perth (Perth • AWST • UTC+8:00)</option>
+                      <option value="Pacific/Auckland">Pacific/Auckland (Auckland, NZ • NZST • UTC+12/+13)</option>
+                    </optgroup>
+                    <optgroup label="Universal">
+                      <option value="UTC">UTC (Coordinated Universal Time • UTC+0)</option>
+                    </optgroup>
+                    {![
+                      'Asia/Kolkata', 'Asia/Calcutta', 'Asia/Dubai', 'Asia/Colombo', 'Asia/Dhaka',
+                      'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles',
+                      'America/Phoenix', 'America/Toronto', 'America/Vancouver', 'America/Sao_Paulo',
+                      'Europe/London', 'Europe/Paris', 'Europe/Berlin', 'Europe/Amsterdam',
+                      'Asia/Singapore', 'Asia/Hong_Kong', 'Asia/Tokyo', 'Australia/Sydney', 'Australia/Perth',
+                      'Pacific/Auckland', 'UTC'
+                    ].includes(timezone) && timezone && (
+                        <option value={timezone}>{timezone} (Current Custom)</option>
+                      )}
+                  </select>
+                  <span className="text-[10px] text-slate-500 mt-1 block">
+                    Autopilot runs on this schedule to drop posts at peak executive transit hours.
+                  </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <span className="text-[11px] font-semibold text-slate-600 block mb-1">Draft Generation Time</span>
-                    <input
-                      type="time"
-                      value={scheduleTime}
-                      onChange={(e) => setScheduleTime(e.target.value)}
-                      className="w-full rounded-lg bg-white border border-slate-300 px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-blue-500"
-                    />
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-slate-700">Minimum Critic Quality Gate</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                        {Math.min(8.0, Math.max(5.0, minQualityScore || 8.0)) <= 6.0
+                          ? 'Relaxed'
+                          : Math.min(8.0, Math.max(5.0, minQualityScore || 8.0)) <= 7.5
+                            ? 'Balanced'
+                            : 'Elite Standard'}
+                      </span>
+                      <span className="font-bold font-mono text-emerald-700">
+                        {Math.min(8.0, Math.max(5.0, minQualityScore || 8.0)).toFixed(1)} / 8.0
+                      </span>
+                    </div>
                   </div>
-                  <div>
-                    <span className="text-[11px] font-semibold text-slate-600 block mb-1">LinkedIn Publish Time</span>
-                    <input
-                      type="time"
-                      value={publishTime}
-                      onChange={(e) => setPublishTime(e.target.value)}
-                      className="w-full rounded-lg bg-white border border-slate-300 px-3 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-blue-500"
-                    />
+                  <input
+                    type="range"
+                    min="5.0"
+                    max="8.0"
+                    step="0.5"
+                    value={Math.min(8.0, Math.max(5.0, minQualityScore || 8.0))}
+                    onChange={(e) => setMinQualityScore(parseFloat(e.target.value))}
+                    className="w-full accent-blue-600 cursor-pointer"
+                  />
+                  <div className="flex justify-between text-[10px] text-slate-500 font-medium">
+                    <span>5.0 (Relaxed)</span>
+                    <span>6.5 (Balanced)</span>
+                    <span>8.0 (Elite Max)</span>
                   </div>
+                  <span className="text-[10px] text-slate-500 block leading-tight">
+                    Clamped between 5.0 and 8.0 (max 3 auto-revision passes) to prevent infinite loops while protecting your brand.
+                  </span>
                 </div>
-              </div>
-            )}
-
-            {/* Timings, Timezone & Quality Gate */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
-              <div>
-                <span className="text-[11px] font-semibold text-slate-600 block mb-1">
-                  Operating Timezone
-                </span>
-                <select
-                  value={timezone}
-                  onChange={(e) => setTimezone(e.target.value)}
-                  className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-500 font-medium cursor-pointer"
-                >
-                  <optgroup label="India & South Asia">
-                    <option value="Asia/Kolkata">Asia/Kolkata (India Standard Time • IST • UTC+5:30)</option>
-                    <option value="Asia/Calcutta">Asia/Calcutta (IST • UTC+5:30)</option>
-                    <option value="Asia/Dubai">Asia/Dubai (Gulf Standard Time • GST • UTC+4:00)</option>
-                    <option value="Asia/Colombo">Asia/Colombo (Sri Lanka • UTC+5:30)</option>
-                    <option value="Asia/Dhaka">Asia/Dhaka (Bangladesh • UTC+6:00)</option>
-                  </optgroup>
-                  <optgroup label="United States & Canada">
-                    <option value="America/New_York">America/New_York (Eastern Time • ET • UTC-5/-4)</option>
-                    <option value="America/Chicago">America/Chicago (Central Time • CT • UTC-6/-5)</option>
-                    <option value="America/Denver">America/Denver (Mountain Time • MT • UTC-7/-6)</option>
-                    <option value="America/Los_Angeles">America/Los_Angeles (Pacific Time • PT • UTC-8/-7)</option>
-                    <option value="America/Phoenix">America/Phoenix (Mountain Standard • MST • UTC-7)</option>
-                    <option value="America/Toronto">America/Toronto (Eastern Canada • UTC-5/-4)</option>
-                    <option value="America/Vancouver">America/Vancouver (Pacific Canada • UTC-8/-7)</option>
-                    <option value="America/Sao_Paulo">America/Sao_Paulo (Brazil • BRT • UTC-3)</option>
-                  </optgroup>
-                  <optgroup label="Europe & United Kingdom">
-                    <option value="Europe/London">Europe/London (London, Dublin • GMT/BST • UTC+0/+1)</option>
-                    <option value="Europe/Paris">Europe/Paris (Paris, Brussels • CET/CEST • UTC+1/+2)</option>
-                    <option value="Europe/Berlin">Europe/Berlin (Berlin, Frankfurt • CET/CEST • UTC+1/+2)</option>
-                    <option value="Europe/Amsterdam">Europe/Amsterdam (Amsterdam • CET/CEST • UTC+1/+2)</option>
-                  </optgroup>
-                  <optgroup label="Asia-Pacific & Australia">
-                    <option value="Asia/Singapore">Asia/Singapore (Singapore & Malaysia • SGT • UTC+8:00)</option>
-                    <option value="Asia/Hong_Kong">Asia/Hong_Kong (Hong Kong • HKT • UTC+8:00)</option>
-                    <option value="Asia/Tokyo">Asia/Tokyo (Tokyo, Japan • JST • UTC+9:00)</option>
-                    <option value="Australia/Sydney">Australia/Sydney (Sydney, Melbourne • AEST • UTC+10/+11)</option>
-                    <option value="Australia/Perth">Australia/Perth (Perth • AWST • UTC+8:00)</option>
-                    <option value="Pacific/Auckland">Pacific/Auckland (Auckland, NZ • NZST • UTC+12/+13)</option>
-                  </optgroup>
-                  <optgroup label="Universal">
-                    <option value="UTC">UTC (Coordinated Universal Time • UTC+0)</option>
-                  </optgroup>
-                  {![
-                    'Asia/Kolkata', 'Asia/Calcutta', 'Asia/Dubai', 'Asia/Colombo', 'Asia/Dhaka',
-                    'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles',
-                    'America/Phoenix', 'America/Toronto', 'America/Vancouver', 'America/Sao_Paulo',
-                    'Europe/London', 'Europe/Paris', 'Europe/Berlin', 'Europe/Amsterdam',
-                    'Asia/Singapore', 'Asia/Hong_Kong', 'Asia/Tokyo', 'Australia/Sydney', 'Australia/Perth',
-                    'Pacific/Auckland', 'UTC'
-                  ].includes(timezone) && timezone && (
-                    <option value={timezone}>{timezone} (Current Custom)</option>
-                  )}
-                </select>
-                <span className="text-[10px] text-slate-500 mt-1 block">
-                  Autopilot runs on this schedule to drop posts at peak executive transit hours.
-                </span>
               </div>
 
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-slate-700">Minimum Critic Quality Gate</span>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
-                      {Math.min(8.0, Math.max(5.0, minQualityScore || 8.0)) <= 6.0
-                        ? 'Relaxed'
-                        : Math.min(8.0, Math.max(5.0, minQualityScore || 8.0)) <= 7.5
-                        ? 'Balanced'
-                        : 'Elite Standard'}
-                    </span>
-                    <span className="font-bold font-mono text-emerald-700">
-                      {Math.min(8.0, Math.max(5.0, minQualityScore || 8.0)).toFixed(1)} / 8.0
-                    </span>
-                  </div>
-                </div>
-                <input
-                  type="range"
-                  min="5.0"
-                  max="8.0"
-                  step="0.5"
-                  value={Math.min(8.0, Math.max(5.0, minQualityScore || 8.0))}
-                  onChange={(e) => setMinQualityScore(parseFloat(e.target.value))}
-                  className="w-full accent-blue-600 cursor-pointer"
-                />
-                <div className="flex justify-between text-[10px] text-slate-500 font-medium">
-                  <span>5.0 (Relaxed)</span>
-                  <span>6.5 (Balanced)</span>
-                  <span>8.0 (Elite Max)</span>
-                </div>
-                <span className="text-[10px] text-slate-500 block leading-tight">
-                  Clamped between 5.0 and 8.0 (max 3 auto-revision passes) to prevent infinite loops while protecting your brand.
-                </span>
-              </div>
+              {/* Save Autopilot Button */}
+              <button
+                type="button"
+                onClick={handleSaveAutopilotConfig}
+                className="w-full py-3.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-500 hover:to-indigo-500 transition shadow-sm hover:shadow-md shadow-blue-500/20 active:scale-[0.98] cursor-pointer"
+              >
+                Save Tri-Engine Autopilot Configuration
+              </button>
+
             </div>
 
-            {/* Save Autopilot Button */}
-            <button
-              type="button"
-              onClick={handleSaveAutopilotConfig}
-              className="w-full py-3.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-500 hover:to-indigo-500 transition shadow-sm hover:shadow-md shadow-blue-500/20 active:scale-[0.98] cursor-pointer"
-            >
-              Save Tri-Engine Autopilot Configuration
-            </button>
-
-          </div>
-
-        )}
+          )
+        }
 
         {/* ===================================================================== */}
 
@@ -4535,586 +4959,588 @@ export default function FounderDashboardPage() {
 
         {/* ===================================================================== */}
 
-        {activeTab === 'brandbrain' && (
+        {
+          activeTab === 'brandbrain' && (
 
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
-
-            <div>
-
-              <h2 className="text-xl font-bold text-slate-900">BrandBrain &amp; Founder DNA</h2>
-
-              <p className="text-xs text-slate-500 mt-0.5">
-
-                The permanent context memory powering your ghostwritten drafts and vector carousels.
-
-              </p>
-
-            </div>
-
-            <form onSubmit={handleSaveBrandBrain} className="space-y-5">
-
-              {/* Headline */}
+            <div className="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
 
               <div>
 
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
+                <h2 className="text-xl font-bold text-slate-900">BrandBrain &amp; Founder DNA</h2>
 
-                  Founder LinkedIn Headline
+                <p className="text-xs text-slate-500 mt-0.5">
 
-                </label>
+                  The permanent context memory powering your ghostwritten drafts and vector carousels.
 
-                <input
-
-                  type="text"
-
-                  value={headline}
-
-                  onChange={(e) => setHeadline(e.target.value)}
-
-                  className="mt-1 block w-full rounded-xl bg-slate-50 border border-slate-200 px-4 py-2.5 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
-
-                />
+                </p>
 
               </div>
 
-              {/* Target ICP */}
+              <form onSubmit={handleSaveBrandBrain} className="space-y-5">
 
-              <div>
+                {/* Headline */}
 
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
-
-                  Target B2B Audience (ICP)
-
-                </label>
-
-                <input
-
-                  type="text"
-
-                  value={targetAudience}
-
-                  onChange={(e) => setTargetAudience(e.target.value)}
-
-                  className="mt-1 block w-full rounded-xl bg-slate-50 border border-slate-200 px-4 py-2.5 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
-
-                />
-
-              </div>
-
-              {/* Website URL */}
-
-              <div>
-
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
-
-                  Company Website URL
-
-                </label>
-
-                <input
-
-                  type="url"
-
-                  value={websiteUrl}
-
-                  onChange={(e) => setWebsiteUrl(e.target.value)}
-
-                  className="mt-1 block w-full rounded-xl bg-slate-50 border border-slate-200 px-4 py-2.5 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
-
-                />
-
-              </div>
-
-              {/* Company Grounding Documents / Knowledge Base Card */}
-              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2">
-                      📄 Company Knowledge Base &amp; Context Documents
-                    </span>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
-                      Upload pitch decks, architecture whitepapers, or case studies so the AI ghostwriter writes with 100% factual accuracy.
-                    </p>
-                  </div>
-                  <span className="text-[10px] font-bold text-blue-700 bg-blue-100/70 border border-blue-200 px-2 py-0.5 rounded-full">
-                    {featureInputs.length} Grounded
-                  </span>
-                </div>
-
-                {/* Document Upload Button & Dropzone */}
                 <div>
-                  <input
-                    type="file"
-                    id="doc-upload-input"
-                    accept=".pdf,.docx,.doc,.txt,.md,.markdown,.json,.csv"
-                    onChange={handleDocumentUpload}
-                    disabled={isUploadingDoc}
-                    className="hidden"
-                  />
-                  <label
-                    htmlFor="doc-upload-input"
-                    className={`flex flex-col items-center justify-center p-4 rounded-xl border-2 border-dashed transition cursor-pointer text-center ${isUploadingDoc
-                      ? 'border-blue-400 bg-blue-50/50 cursor-wait'
-                      : 'border-slate-300 hover:border-blue-500 bg-white hover:bg-blue-50/20'
-                      }`}
-                  >
-                    {isUploadingDoc ? (
-                      <div className="flex items-center gap-2 text-xs font-semibold text-blue-600">
-                        <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                        </svg>
-                        Parsing document &amp; extracting operational benefits...
-                      </div>
-                    ) : (
-                      <>
-                        <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
-                          <span className="text-base">📤</span> Click to Upload Company Document
-                        </div>
-                        <p className="text-[11px] text-slate-500 mt-1">
-                          Supports PDF, DOCX, TXT, MD, JSON (up to 10MB)
-                        </p>
-                      </>
-                    )}
+
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
+
+                    Founder LinkedIn Headline
+
                   </label>
-                  {docUploadError && (
-                    <p className="text-[11px] text-red-600 font-medium mt-1.5 flex items-center gap-1">
-                      ⚠️ {docUploadError}
-                    </p>
-                  )}
+
+                  <input
+
+                    type="text"
+
+                    value={headline}
+
+                    onChange={(e) => setHeadline(e.target.value)}
+
+                    className="mt-1 block w-full rounded-xl bg-slate-50 border border-slate-200 px-4 py-2.5 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
+
+                  />
+
                 </div>
 
-                {/* Grounded Documents List */}
-                {featureInputs.length > 0 ? (
-                  <div className="space-y-2 pt-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 flex items-center gap-2">
-                        <span>Active Grounded Sources</span>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                          {featureInputs.length} Grounded
-                        </span>
+                {/* Target ICP */}
+
+                <div>
+
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
+
+                    Target B2B Audience (ICP)
+
+                  </label>
+
+                  <input
+
+                    type="text"
+
+                    value={targetAudience}
+
+                    onChange={(e) => setTargetAudience(e.target.value)}
+
+                    className="mt-1 block w-full rounded-xl bg-slate-50 border border-slate-200 px-4 py-2.5 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
+
+                  />
+
+                </div>
+
+                {/* Website URL */}
+
+                <div>
+
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
+
+                    Company Website URL
+
+                  </label>
+
+                  <input
+
+                    type="url"
+
+                    value={websiteUrl}
+
+                    onChange={(e) => setWebsiteUrl(e.target.value)}
+
+                    className="mt-1 block w-full rounded-xl bg-slate-50 border border-slate-200 px-4 py-2.5 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
+
+                  />
+
+                </div>
+
+                {/* Company Grounding Documents / Knowledge Base Card */}
+                <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2">
+                        📄 Company Knowledge Base &amp; Context Documents
                       </span>
-                      {featureInputs.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={handleDeleteAllKnowledgeDocs}
-                          disabled={deletingDocId === 'all'}
-                          className="text-[10px] font-bold text-rose-600 hover:text-rose-700 hover:underline transition cursor-pointer disabled:opacity-50"
-                        >
-                          {deletingDocId === 'all' ? 'Purging All...' : 'Purge All'}
-                        </button>
-                      )}
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Upload pitch decks, architecture whitepapers, or case studies so the AI ghostwriter writes with 100% factual accuracy.
+                      </p>
                     </div>
-                    <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-                      {featureInputs.map((doc: any, idx: number) => {
-                        const docIdentifier = doc.id || doc.title || `doc_${idx}`;
-                        const isDeleting = deletingDocId === docIdentifier || deletingDocId === doc.id || deletingDocId === doc.title;
-                        return (
-                          <div
-                            key={doc.id || idx}
-                            className={`p-3 rounded-xl bg-white border border-slate-200 flex items-start justify-between gap-3 shadow-2xs hover:border-slate-300 transition ${isDeleting ? 'opacity-40 pointer-events-none' : ''
-                              }`}
-                          >
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-2">
-                                <span className="text-xs">📑</span>
-                                <span className="text-xs font-bold text-slate-900 truncate">
-                                  {doc.title || doc.sourceName || `Document #${idx + 1}`}
-                                </span>
-                                <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
-                                  ✓ Grounded
-                                </span>
-                              </div>
-                              {Array.isArray(doc.keyBenefits) && doc.keyBenefits.length > 0 && (
-                                <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">
-                                  {doc.keyBenefits.join(' • ')}
-                                </p>
-                              )}
-                            </div>
-                            <div className="flex items-center gap-2.5 flex-shrink-0">
-                              <span className="text-[10px] text-slate-400 font-mono whitespace-nowrap">
-                                {doc.createdAt ? new Date(doc.createdAt).toLocaleDateString() : 'Active'}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteKnowledgeDoc(doc.id || doc.title, doc.title)}
-                                disabled={isDeleting}
-                                className="px-2.5 py-1 text-[11px] font-bold text-rose-600 hover:text-white bg-rose-50 hover:bg-rose-600 border border-rose-200/90 hover:border-rose-600 rounded-lg transition-all flex items-center gap-1 cursor-pointer disabled:opacity-50 shadow-2xs active:scale-95"
-                                title={`Permanently delete "${doc.title || 'document'}" from database and AI post generation`}
-                              >
-                                {isDeleting ? (
-                                  <span className="text-[10px] animate-pulse">Deleting...</span>
-                                ) : (
-                                  <>
-                                    <span>🗑️</span>
-                                    <span>Delete</span>
-                                  </>
-                                )}
-                              </button>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ) : (
-                  <div className="text-[11px] text-slate-400 text-center py-4 bg-white/70 rounded-xl border border-slate-200/80">
-                    No documents uploaded yet. Upload a company spec or pitch deck above to feed your BrandBrain.
-                  </div>
-                )}
-              </div>
-
-              {/* 1:1 Logo & Placement Card */}
-              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-800 block">
-                      1:1 Brand Logo &amp; Placement
+                    <span className="text-[10px] font-bold text-blue-700 bg-blue-100/70 border border-blue-200 px-2 py-0.5 rounded-full">
+                      {featureInputs.length} Grounded
                     </span>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
-                      Watermark your 1080x1350 PDF carousels with your brand mark.
-                    </p>
                   </div>
 
-                  {/* Mode Toggle: File Upload vs URL */}
-                  <div className="flex items-center gap-1 bg-white border border-slate-200 p-0.5 rounded-lg text-[11px] font-semibold">
-                    <button
-                      type="button"
-                      onClick={() => setLogoInputMode('upload')}
-                      className={`px-2.5 py-1 rounded-md transition cursor-pointer ${logoInputMode === 'upload'
-                        ? 'bg-blue-600 text-white font-bold shadow-2xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                        }`}
-                    >
-                      📁 Upload File
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setLogoInputMode('url')}
-                      className={`px-2.5 py-1 rounded-md transition cursor-pointer ${logoInputMode === 'url'
-                        ? 'bg-blue-600 text-white font-bold shadow-2xs'
-                        : 'text-slate-600 hover:text-slate-900'
-                        }`}
-                    >
-                      🔗 Image URL
-                    </button>
-                  </div>
-                </div>
-
-                {/* Input Area (Upload or URL) */}
-                {logoInputMode === 'upload' ? (
+                  {/* Document Upload Button & Dropzone */}
                   <div>
                     <input
                       type="file"
-                      id="dashboard-logo-upload-input"
-                      accept="image/png,image/jpeg,image/svg+xml,image/webp"
-                      onChange={handleLogoFileChange}
+                      id="doc-upload-input"
+                      accept=".pdf,.docx,.doc,.txt,.md,.markdown,.json,.csv"
+                      onChange={handleDocumentUpload}
+                      disabled={isUploadingDoc}
                       className="hidden"
                     />
                     <label
-                      htmlFor="dashboard-logo-upload-input"
-                      className="flex items-center justify-between p-3.5 rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 bg-white hover:bg-blue-50/20 transition cursor-pointer"
+                      htmlFor="doc-upload-input"
+                      className={`flex flex-col items-center justify-center p-4 rounded-xl border-2 border-dashed transition cursor-pointer text-center ${isUploadingDoc
+                        ? 'border-blue-400 bg-blue-50/50 cursor-wait'
+                        : 'border-slate-300 hover:border-blue-500 bg-white hover:bg-blue-50/20'
+                        }`}
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-lg bg-slate-100 p-1.5 flex items-center justify-center border border-slate-200 flex-shrink-0">
-                          {companyLogoUrl ? (
-                            <img src={companyLogoUrl} alt="Logo" className="w-full h-full object-contain" />
-                          ) : (
-                            <span className="text-[10px] font-bold text-slate-400">1:1 Logo</span>
-                          )}
+                      {isUploadingDoc ? (
+                        <div className="flex items-center gap-2 text-xs font-semibold text-blue-600">
+                          <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                          </svg>
+                          Parsing document &amp; extracting operational benefits...
                         </div>
-                        <div>
-                          <div className="text-xs font-bold text-slate-800">
-                            {companyLogoUrl ? '✓ Logo Loaded — Click to Change' : '📁 Click to Browse 1:1 Logo'}
+                      ) : (
+                        <>
+                          <div className="flex items-center gap-2 text-xs font-bold text-slate-800">
+                            <span className="text-base">📤</span> Click to Upload Company Document
                           </div>
-                          <p className="text-[11px] text-slate-500 mt-0.5">
-                            PNG, JPG, SVG, WebP (Square 1:1 ratio recommended, up to 5MB)
+                          <p className="text-[11px] text-slate-500 mt-1">
+                            Supports PDF, DOCX, TXT, MD, JSON (up to 10MB)
                           </p>
-                        </div>
+                        </>
+                      )}
+                    </label>
+                    {docUploadError && (
+                      <p className="text-[11px] text-red-600 font-medium mt-1.5 flex items-center gap-1">
+                        ⚠️ {docUploadError}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Grounded Documents List */}
+                  {featureInputs.length > 0 ? (
+                    <div className="space-y-2 pt-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 flex items-center gap-2">
+                          <span>Active Grounded Sources</span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                            {featureInputs.length} Grounded
+                          </span>
+                        </span>
+                        {featureInputs.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={handleDeleteAllKnowledgeDocs}
+                            disabled={deletingDocId === 'all'}
+                            className="text-[10px] font-bold text-rose-600 hover:text-rose-700 hover:underline transition cursor-pointer disabled:opacity-50"
+                          >
+                            {deletingDocId === 'all' ? 'Purging All...' : 'Purge All'}
+                          </button>
+                        )}
                       </div>
+                      <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                        {featureInputs.map((doc: any, idx: number) => {
+                          const docIdentifier = doc.id || doc.title || `doc_${idx}`;
+                          const isDeleting = deletingDocId === docIdentifier || deletingDocId === doc.id || deletingDocId === doc.title;
+                          return (
+                            <div
+                              key={doc.id || idx}
+                              className={`p-3 rounded-xl bg-white border border-slate-200 flex items-start justify-between gap-3 shadow-2xs hover:border-slate-300 transition ${isDeleting ? 'opacity-40 pointer-events-none' : ''
+                                }`}
+                            >
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-xs">📑</span>
+                                  <span className="text-xs font-bold text-slate-900 truncate">
+                                    {doc.title || doc.sourceName || `Document #${idx + 1}`}
+                                  </span>
+                                  <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                                    ✓ Grounded
+                                  </span>
+                                </div>
+                                {Array.isArray(doc.keyBenefits) && doc.keyBenefits.length > 0 && (
+                                  <p className="text-[11px] text-slate-500 mt-1 line-clamp-2">
+                                    {doc.keyBenefits.join(' • ')}
+                                  </p>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-2.5 flex-shrink-0">
+                                <span className="text-[10px] text-slate-400 font-mono whitespace-nowrap">
+                                  {doc.createdAt ? new Date(doc.createdAt).toLocaleDateString() : 'Active'}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteKnowledgeDoc(doc.id || doc.title, doc.title)}
+                                  disabled={isDeleting}
+                                  className="px-2.5 py-1 text-[11px] font-bold text-rose-600 hover:text-white bg-rose-50 hover:bg-rose-600 border border-rose-200/90 hover:border-rose-600 rounded-lg transition-all flex items-center gap-1 cursor-pointer disabled:opacity-50 shadow-2xs active:scale-95"
+                                  title={`Permanently delete "${doc.title || 'document'}" from database and AI post generation`}
+                                >
+                                  {isDeleting ? (
+                                    <span className="text-[10px] animate-pulse">Deleting...</span>
+                                  ) : (
+                                    <>
+                                      <span>🗑️</span>
+                                      <span>Delete</span>
+                                    </>
+                                  )}
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="text-[11px] text-slate-400 text-center py-4 bg-white/70 rounded-xl border border-slate-200/80">
+                      No documents uploaded yet. Upload a company spec or pitch deck above to feed your BrandBrain.
+                    </div>
+                  )}
+                </div>
+
+                {/* 1:1 Logo & Placement Card */}
+                <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-800 block">
+                        1:1 Brand Logo &amp; Placement
+                      </span>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Watermark your 1080x1350 PDF carousels with your brand mark.
+                      </p>
+                    </div>
+
+                    {/* Mode Toggle: File Upload vs URL */}
+                    <div className="flex items-center gap-1 bg-white border border-slate-200 p-0.5 rounded-lg text-[11px] font-semibold">
+                      <button
+                        type="button"
+                        onClick={() => setLogoInputMode('upload')}
+                        className={`px-2.5 py-1 rounded-md transition cursor-pointer ${logoInputMode === 'upload'
+                          ? 'bg-blue-600 text-white font-bold shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                      >
+                        📁 Upload File
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLogoInputMode('url')}
+                        className={`px-2.5 py-1 rounded-md transition cursor-pointer ${logoInputMode === 'url'
+                          ? 'bg-blue-600 text-white font-bold shadow-2xs'
+                          : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                      >
+                        🔗 Image URL
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Input Area (Upload or URL) */}
+                  {logoInputMode === 'upload' ? (
+                    <div>
+                      <input
+                        type="file"
+                        id="dashboard-logo-upload-input"
+                        accept="image/png,image/jpeg,image/svg+xml,image/webp"
+                        onChange={handleLogoFileChange}
+                        className="hidden"
+                      />
+                      <label
+                        htmlFor="dashboard-logo-upload-input"
+                        className="flex items-center justify-between p-3.5 rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 bg-white hover:bg-blue-50/20 transition cursor-pointer"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="w-12 h-12 rounded-lg bg-slate-100 p-1.5 flex items-center justify-center border border-slate-200 flex-shrink-0">
+                            {companyLogoUrl ? (
+                              <img src={companyLogoUrl} alt="Logo" className="w-full h-full object-contain" />
+                            ) : (
+                              <span className="text-[10px] font-bold text-slate-400">1:1 Logo</span>
+                            )}
+                          </div>
+                          <div>
+                            <div className="text-xs font-bold text-slate-800">
+                              {companyLogoUrl ? '✓ Logo Loaded — Click to Change' : '📁 Click to Browse 1:1 Logo'}
+                            </div>
+                            <p className="text-[11px] text-slate-500 mt-0.5">
+                              PNG, JPG, SVG, WebP (Square 1:1 ratio recommended, up to 5MB)
+                            </p>
+                          </div>
+                        </div>
+                        {companyLogoUrl && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              setCompanyLogoUrl('');
+                            }}
+                            className="px-2 py-1 text-[11px] font-bold text-red-600 hover:bg-red-50 rounded-md border border-red-200 transition"
+                          >
+                            × Remove
+                          </button>
+                        )}
+                      </label>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-xl bg-white p-1.5 shadow-2xs flex items-center justify-center border border-slate-200 flex-shrink-0">
+                        {companyLogoUrl ? (
+                          <img src={companyLogoUrl} alt="Logo" className="w-full h-full object-contain" />
+                        ) : (
+                          <span className="text-slate-400 text-[10px] font-bold">1:1 Logo</span>
+                        )}
+                      </div>
+                      <input
+                        type="url"
+                        value={companyLogoUrl}
+                        onChange={(e) => setCompanyLogoUrl(e.target.value)}
+                        placeholder="https://example.com/logo.png"
+                        className="flex-1 rounded-xl bg-white border border-slate-200 px-3.5 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-blue-500"
+                      />
                       {companyLogoUrl && (
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            setCompanyLogoUrl('');
-                          }}
-                          className="px-2 py-1 text-[11px] font-bold text-red-600 hover:bg-red-50 rounded-md border border-red-200 transition"
+                          onClick={() => setCompanyLogoUrl('')}
+                          className="px-2.5 py-2 text-xs font-bold text-red-600 hover:bg-red-50 rounded-xl border border-red-200 transition"
                         >
-                          × Remove
+                          × Clear
                         </button>
                       )}
+                    </div>
+                  )}
+
+                  {/* Placement Options */}
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-2">
+                      Default Carousel Logo Placement
                     </label>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-white p-1.5 shadow-2xs flex items-center justify-center border border-slate-200 flex-shrink-0">
-                      {companyLogoUrl ? (
-                        <img src={companyLogoUrl} alt="Logo" className="w-full h-full object-contain" />
-                      ) : (
-                        <span className="text-slate-400 text-[10px] font-bold">1:1 Logo</span>
-                      )}
+                    <div className="grid grid-cols-4 gap-2">
+                      {([
+                        { id: 'TOP_LEFT', label: 'Top Left' },
+                        { id: 'TOP_RIGHT', label: 'Top Right' },
+                        { id: 'BOTTOM_RIGHT', label: 'Bottom Right' },
+                        { id: 'NONE', label: 'No Logo (Clean)' },
+                      ] as const).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setLogoPlacement(opt.id)}
+                          className={`p-2 rounded-xl border text-center text-xs font-bold transition cursor-pointer ${logoPlacement === opt.id
+                            ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                            : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+                            }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
                     </div>
-                    <input
-                      type="url"
-                      value={companyLogoUrl}
-                      onChange={(e) => setCompanyLogoUrl(e.target.value)}
-                      placeholder="https://example.com/logo.png"
-                      className="flex-1 rounded-xl bg-white border border-slate-200 px-3.5 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-blue-500"
-                    />
-                    {companyLogoUrl && (
-                      <button
-                        type="button"
-                        onClick={() => setCompanyLogoUrl('')}
-                        className="px-2.5 py-2 text-xs font-bold text-red-600 hover:bg-red-50 rounded-xl border border-red-200 transition"
-                      >
-                        × Clear
-                      </button>
-                    )}
-                  </div>
-                )}
-
-                {/* Placement Options */}
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-2">
-                    Default Carousel Logo Placement
-                  </label>
-                  <div className="grid grid-cols-4 gap-2">
-                    {([
-                      { id: 'TOP_LEFT', label: 'Top Left' },
-                      { id: 'TOP_RIGHT', label: 'Top Right' },
-                      { id: 'BOTTOM_RIGHT', label: 'Bottom Right' },
-                      { id: 'NONE', label: 'No Logo (Clean)' },
-                    ] as const).map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => setLogoPlacement(opt.id)}
-                        className={`p-2 rounded-xl border text-center text-xs font-bold transition cursor-pointer ${logoPlacement === opt.id
-                          ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-                          : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
-                          }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
                   </div>
                 </div>
-              </div>
 
-              {/* Content Pillars Chips */}
+                {/* Content Pillars Chips */}
 
-              <div className="space-y-2">
+                <div className="space-y-2">
 
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-700 block">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-700 block">
 
-                  Core Content Pillars ({corePillars.length} Active)
-
-                </span>
-
-                <div className="flex flex-wrap gap-2">
-
-                  {corePillars.map((p, idx) => (
-
-                    <div
-
-                      key={idx}
-
-                      className="px-3 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold flex items-center gap-2"
-
-                    >
-
-                      <span>{p}</span>
-
-                      <button type="button" onClick={() => removePillar(idx)} className="text-slate-400 hover:text-slate-700">
-
-                        ×
-
-                      </button>
-
-                    </div>
-
-                  ))}
-
-                </div>
-
-                <div className="flex gap-2 pt-1">
-
-                  <input
-
-                    type="text"
-
-                    value={newPillarInput}
-
-                    onChange={(e) => setNewPillarInput(e.target.value)}
-
-                    placeholder="Add new pillar..."
-
-                    className="flex-1 rounded-lg bg-slate-50 border border-slate-200 px-3 py-1.5 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
-
-                  />
-
-                  <button
-
-                    type="button"
-
-                    onClick={addPillar}
-
-                    disabled={!newPillarInput.trim()}
-
-                    className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 cursor-pointer"
-
-                  >
-
-                    + Add
-
-                  </button>
-
-                </div>
-
-              </div>
-
-              {/* Contrarian Beliefs */}
-
-              <div className="space-y-2">
-
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-700 block">
-
-                  Contrarian Convictions ({contrarianBeliefs.length} Active)
-
-                </span>
-
-                <div className="flex flex-wrap gap-2">
-
-                  {contrarianBeliefs.map((c, idx) => (
-
-                    <div
-
-                      key={idx}
-
-                      className="px-3 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2"
-
-                    >
-
-                      <span>✓ {c}</span>
-
-                      <button type="button" onClick={() => removeContrarian(idx)} className="text-slate-400 hover:text-slate-700">
-
-                        ×
-
-                      </button>
-
-                    </div>
-
-                  ))}
-
-                </div>
-
-                <div className="flex gap-2 pt-1">
-
-                  <input
-
-                    type="text"
-
-                    value={newContrarianInput}
-
-                    onChange={(e) => setNewContrarianInput(e.target.value)}
-
-                    placeholder="Add contrarian stance..."
-
-                    className="flex-1 rounded-lg bg-slate-50 border border-slate-200 px-3 py-1.5 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
-
-                  />
-
-                  <button
-
-                    type="button"
-
-                    onClick={addContrarian}
-
-                    disabled={!newContrarianInput.trim()}
-
-                    className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 cursor-pointer"
-
-                  >
-
-                    + Add
-
-                  </button>
-
-                </div>
-
-              </div>
-
-              {/* Continuous Learning Tone Memory */}
-
-              {styleCorrections.length > 0 && (
-
-                <div className="bg-purple-50/60 border border-purple-200 rounded-xl p-4 space-y-2">
-
-                  <span className="text-xs font-bold uppercase tracking-wider text-purple-800 block">
-
-                    Learned Tone Rules (Continuous Learning Loop)
+                    Core Content Pillars ({corePillars.length} Active)
 
                   </span>
 
-                  <ul className="space-y-1 text-xs text-purple-900 list-disc pl-4">
+                  <div className="flex flex-wrap gap-2">
 
-                    {styleCorrections.map((rule, idx) => (
+                    {corePillars.map((p, idx) => (
 
-                      <li key={idx}>{rule}</li>
+                      <div
+
+                        key={idx}
+
+                        className="px-3 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold flex items-center gap-2"
+
+                      >
+
+                        <span>{p}</span>
+
+                        <button type="button" onClick={() => removePillar(idx)} className="text-slate-400 hover:text-slate-700">
+
+                          ×
+
+                        </button>
+
+                      </div>
 
                     ))}
 
-                  </ul>
+                  </div>
+
+                  <div className="flex gap-2 pt-1">
+
+                    <input
+
+                      type="text"
+
+                      value={newPillarInput}
+
+                      onChange={(e) => setNewPillarInput(e.target.value)}
+
+                      placeholder="Add new pillar..."
+
+                      className="flex-1 rounded-lg bg-slate-50 border border-slate-200 px-3 py-1.5 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
+
+                    />
+
+                    <button
+
+                      type="button"
+
+                      onClick={addPillar}
+
+                      disabled={!newPillarInput.trim()}
+
+                      className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 cursor-pointer"
+
+                    >
+
+                      + Add
+
+                    </button>
+
+                  </div>
 
                 </div>
 
-              )}
+                {/* Contrarian Beliefs */}
 
-              <button
-                type="submit"
-                disabled={isSavingBrandBrain}
-                className="w-full py-3 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-500 transition shadow-sm disabled:opacity-50 cursor-pointer"
-              >
-                {isSavingBrandBrain ? 'Saving to Database...' : 'Save BrandBrain & 1:1 Logo Changes'}
-              </button>
-            </form>
+                <div className="space-y-2">
 
-            {/* Danger Zone: Account Deletion */}
-            <div className="border-t border-rose-200/80 pt-6 mt-8">
-              <div className="bg-rose-50/60 border border-rose-200/90 rounded-2xl p-5 sm:p-6 space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-rose-950">⚠️ Danger Zone: Delete Account</span>
-                      <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200">
-                        Destructive Action
-                      </span>
-                    </div>
-                    <p className="text-xs text-rose-700/90 leading-relaxed max-w-xl">
-                      Permanently delete your account and all associated workspace data. All active publishing queues, scheduled drafts, and autopilot engines will be halted immediately.
-                    </p>
+                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-700 block">
+
+                    Contrarian Convictions ({contrarianBeliefs.length} Active)
+
+                  </span>
+
+                  <div className="flex flex-wrap gap-2">
+
+                    {contrarianBeliefs.map((c, idx) => (
+
+                      <div
+
+                        key={idx}
+
+                        className="px-3 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2"
+
+                      >
+
+                        <span>✓ {c}</span>
+
+                        <button type="button" onClick={() => removeContrarian(idx)} className="text-slate-400 hover:text-slate-700">
+
+                          ×
+
+                        </button>
+
+                      </div>
+
+                    ))}
+
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDeleteConfirmationInput('');
-                      setDeleteError(null);
-                      setIsDeleteModalOpen(true);
-                    }}
-                    className="px-4 py-2.5 rounded-xl bg-white hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-300 font-bold text-xs shadow-2xs hover:shadow-sm transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 self-start sm:self-auto"
-                  >
-                    <span>🗑️</span>
-                    <span>Delete Account...</span>
-                  </button>
+
+                  <div className="flex gap-2 pt-1">
+
+                    <input
+
+                      type="text"
+
+                      value={newContrarianInput}
+
+                      onChange={(e) => setNewContrarianInput(e.target.value)}
+
+                      placeholder="Add contrarian stance..."
+
+                      className="flex-1 rounded-lg bg-slate-50 border border-slate-200 px-3 py-1.5 text-xs text-slate-900 focus:bg-white focus:outline-none focus:border-blue-500"
+
+                    />
+
+                    <button
+
+                      type="button"
+
+                      onClick={addContrarian}
+
+                      disabled={!newContrarianInput.trim()}
+
+                      className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 cursor-pointer"
+
+                    >
+
+                      + Add
+
+                    </button>
+
+                  </div>
+
+                </div>
+
+                {/* Continuous Learning Tone Memory */}
+
+                {styleCorrections.length > 0 && (
+
+                  <div className="bg-purple-50/60 border border-purple-200 rounded-xl p-4 space-y-2">
+
+                    <span className="text-xs font-bold uppercase tracking-wider text-purple-800 block">
+
+                      Learned Tone Rules (Continuous Learning Loop)
+
+                    </span>
+
+                    <ul className="space-y-1 text-xs text-purple-900 list-disc pl-4">
+
+                      {styleCorrections.map((rule, idx) => (
+
+                        <li key={idx}>{rule}</li>
+
+                      ))}
+
+                    </ul>
+
+                  </div>
+
+                )}
+
+                <button
+                  type="submit"
+                  disabled={isSavingBrandBrain}
+                  className="w-full py-3 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-500 transition shadow-sm disabled:opacity-50 cursor-pointer"
+                >
+                  {isSavingBrandBrain ? 'Saving to Database...' : 'Save BrandBrain & 1:1 Logo Changes'}
+                </button>
+              </form>
+
+              {/* Danger Zone: Account Deletion */}
+              <div className="border-t border-rose-200/80 pt-6 mt-8">
+                <div className="bg-rose-50/60 border border-rose-200/90 rounded-2xl p-5 sm:p-6 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-bold text-rose-950">⚠️ Danger Zone: Delete Account</span>
+                        <span className="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200">
+                          Destructive Action
+                        </span>
+                      </div>
+                      <p className="text-xs text-rose-700/90 leading-relaxed max-w-xl">
+                        Permanently delete your account and all associated workspace data. All active publishing queues, scheduled drafts, and autopilot engines will be halted immediately.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDeleteConfirmationInput('');
+                        setDeleteError(null);
+                        setIsDeleteModalOpen(true);
+                      }}
+                      className="px-4 py-2.5 rounded-xl bg-white hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-300 font-bold text-xs shadow-2xs hover:shadow-sm transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 self-start sm:self-auto"
+                    >
+                      <span>🗑️</span>
+                      <span>Delete Account...</span>
+                    </button>
+                  </div>
                 </div>
               </div>
+
             </div>
 
-          </div>
-
-        )}
+          )
+        }
 
         {/* ===================================================================== */}
 
@@ -5122,1053 +5548,1104 @@ export default function FounderDashboardPage() {
 
         {/* ===================================================================== */}
 
-        {activeTab === 'analytics' && (
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
-            <div>
-              <h2 className="text-xl font-bold text-slate-900">Audience Velocity &amp; Pipeline Analytics</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Track how high-depth carousels and contrarian hooks build enterprise pipeline.
-              </p>
+        {
+          activeTab === 'analytics' && (
+            <div className="bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-8 shadow-xs space-y-6">
+              <div>
+                <h2 className="text-xl font-bold text-slate-900">Audience Velocity &amp; Pipeline Analytics</h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Track how high-depth carousels and contrarian hooks build enterprise pipeline.
+                </p>
+              </div>
+
+              {publishedPosts.length === 0 && scheduledPosts.length === 0 ? (
+                <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-8 text-center space-y-4">
+                  <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center mx-auto text-xl">
+                    📊
+                  </div>
+                  <div className="max-w-md mx-auto space-y-1.5">
+                    <h3 className="text-base font-bold text-slate-900">No Published Posts Yet</h3>
+                    <p className="text-xs text-slate-500 leading-relaxed">
+                      Archetype velocity, dwell-time metrics, and comment debate rates will populate dynamically as your voice memos are approved and published.
+                    </p>
+                  </div>
+                  <div className="flex justify-center gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('queue')}
+                      className="px-4 py-2 rounded-xl text-xs font-bold text-blue-600 bg-white border border-slate-200 hover:bg-slate-100 transition shadow-2xs cursor-pointer"
+                    >
+                      Go to Review Queue →
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  {(() => {
+                    const reviewed = [...publishedPosts, ...scheduledPosts];
+                    const contrarianCount = reviewed.filter((p) => p.archetype === 'CONTRARIAN').length;
+                    const playbookCount = reviewed.filter((p) => p.archetype === 'PLAYBOOK' || p.archetype === 'CASE_STUDY').length;
+                    const storyCount = reviewed.filter((p) => p.archetype === 'STORY' || p.archetype === 'BUILDING_IN_PUBLIC').length;
+                    const total = reviewed.length || 1;
+
+                    return (
+                      <>
+                        <div className="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-1">
+                          <span className="text-xs text-slate-500 font-semibold uppercase">Contrarian Archetype</span>
+                          <div className="text-2xl font-extrabold text-blue-600">{Math.round((contrarianCount / total) * 100)}%</div>
+                          <span className="text-[10px] text-slate-500">{contrarianCount} post(s) generated</span>
+                        </div>
+                        <div className="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-1">
+                          <span className="text-xs text-slate-500 font-semibold uppercase">Actionable Playbook</span>
+                          <div className="text-2xl font-extrabold text-emerald-600">{Math.round((playbookCount / total) * 100)}%</div>
+                          <span className="text-[10px] text-slate-500">{playbookCount} post(s) generated</span>
+                        </div>
+                        <div className="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-1">
+                          <span className="text-xs text-slate-500 font-semibold uppercase">Founder Story</span>
+                          <div className="text-2xl font-extrabold text-purple-600">{Math.round((storyCount / total) * 100)}%</div>
+                          <span className="text-[10px] text-slate-500">{storyCount} post(s) generated</span>
+                        </div>
+                      </>
+                    );
+                  })()}
+                </div>
+              )}
+
+              <div className="bg-blue-50/70 border border-blue-200/80 rounded-xl p-5 text-xs text-slate-700 leading-relaxed space-y-2">
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-blue-600 text-white">
+                    Platform Benchmark
+                  </span>
+                  <h4 className="font-bold text-slate-900">Why Depth Score Matters on LinkedIn &amp; 𝕏</h4>
+                </div>
+                <p>
+                  In 2026, algorithmic distribution penalizes superficial AI platitudes and rewards <strong>dwell time</strong> and <strong>document saves</strong>. 5-slide PDF carousels formatted at 1080×1350 generate 4.2x longer dwell time than plain text posts, establishing genuine category authority.
+                </p>
+              </div>
             </div>
+          )
+        }
 
-            {publishedPosts.length === 0 && scheduledPosts.length === 0 ? (
-              <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-8 text-center space-y-4">
-                <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center mx-auto text-xl">
-                  📊
-                </div>
-                <div className="max-w-md mx-auto space-y-1.5">
-                  <h3 className="text-base font-bold text-slate-900">No Published Posts Yet</h3>
-                  <p className="text-xs text-slate-500 leading-relaxed">
-                    Archetype velocity, dwell-time metrics, and comment debate rates will populate dynamically as your voice memos are approved and published.
-                  </p>
-                </div>
-                <div className="flex justify-center gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('queue')}
-                    className="px-4 py-2 rounded-xl text-xs font-bold text-blue-600 bg-white border border-slate-200 hover:bg-slate-100 transition shadow-2xs cursor-pointer"
-                  >
-                    Go to Review Queue →
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {(() => {
-                  const reviewed = [...publishedPosts, ...scheduledPosts];
-                  const contrarianCount = reviewed.filter((p) => p.archetype === 'CONTRARIAN').length;
-                  const playbookCount = reviewed.filter((p) => p.archetype === 'PLAYBOOK' || p.archetype === 'CASE_STUDY').length;
-                  const storyCount = reviewed.filter((p) => p.archetype === 'STORY' || p.archetype === 'BUILDING_IN_PUBLIC').length;
-                  const total = reviewed.length || 1;
-
-                  return (
-                    <>
-                      <div className="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-1">
-                        <span className="text-xs text-slate-500 font-semibold uppercase">Contrarian Archetype</span>
-                        <div className="text-2xl font-extrabold text-blue-600">{Math.round((contrarianCount / total) * 100)}%</div>
-                        <span className="text-[10px] text-slate-500">{contrarianCount} post(s) generated</span>
-                      </div>
-                      <div className="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-1">
-                        <span className="text-xs text-slate-500 font-semibold uppercase">Actionable Playbook</span>
-                        <div className="text-2xl font-extrabold text-emerald-600">{Math.round((playbookCount / total) * 100)}%</div>
-                        <span className="text-[10px] text-slate-500">{playbookCount} post(s) generated</span>
-                      </div>
-                      <div className="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-1">
-                        <span className="text-xs text-slate-500 font-semibold uppercase">Founder Story</span>
-                        <div className="text-2xl font-extrabold text-purple-600">{Math.round((storyCount / total) * 100)}%</div>
-                        <span className="text-[10px] text-slate-500">{storyCount} post(s) generated</span>
-                      </div>
-                    </>
-                  );
-                })()}
-              </div>
-            )}
-
-            <div className="bg-blue-50/70 border border-blue-200/80 rounded-xl p-5 text-xs text-slate-700 leading-relaxed space-y-2">
-              <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-blue-600 text-white">
-                  Platform Benchmark
-                </span>
-                <h4 className="font-bold text-slate-900">Why Depth Score Matters on LinkedIn &amp; 𝕏</h4>
-              </div>
-              <p>
-                In 2026, algorithmic distribution penalizes superficial AI platitudes and rewards <strong>dwell time</strong> and <strong>document saves</strong>. 5-slide PDF carousels formatted at 1080×1350 generate 4.2x longer dwell time than plain text posts, establishing genuine category authority.
-              </p>
-            </div>
-          </div>
-        )}
-
-      </main>
+      </main >
 
       {/* ===================================================================== */}
       {/* TELEGRAM PAIRING MODAL (1-TAP OMNICHANNEL SETUP)                       */}
       {/* ===================================================================== */}
-      {isTelegramModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white border border-slate-200 rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl space-y-6 animate-scaleUp my-auto">
-            <div className="flex items-start justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-2xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center text-2xl shadow-xs">
-                  ✈️
+      {
+        isTelegramModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
+            <div className="bg-white border border-slate-200 rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl space-y-6 animate-scaleUp my-auto">
+              <div className="flex items-start justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-2xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center text-2xl shadow-xs">
+                    ✈️
+                  </div>
+                  <div>
+                    <h3 className="font-extrabold text-lg text-slate-900">Pair Telegram Bot</h3>
+                    <p className="text-xs text-slate-500">Omnichannel Edge Client Setup</p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-extrabold text-lg text-slate-900">Pair Telegram Bot</h3>
-                  <p className="text-xs text-slate-500">Omnichannel Edge Client Setup</p>
+                <button
+                  type="button"
+                  onClick={() => setIsTelegramModalOpen(false)}
+                  className="text-slate-400 hover:text-slate-600 text-lg w-8 h-8 rounded-full flex items-center justify-center hover:bg-slate-100 transition cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-bold text-slate-700">Pairing Code:</span>
+                  <div className="flex items-center gap-2">
+                    <code className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-mono font-bold text-blue-700 text-xs shadow-2xs">
+                      {telegramPairCode || 'VS-FOUNDER'}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard.writeText(telegramPairCode || 'VS-FOUNDER');
+                        setCopiedTelegramCode(true);
+                        setTimeout(() => setCopiedTelegramCode(false), 2000);
+                      }}
+                      className="px-2.5 py-1 rounded-lg text-xs font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition cursor-pointer"
+                    >
+                      {copiedTelegramCode ? '✓ Copied' : 'Copy'}
+                    </button>
+                  </div>
+                </div>
+
+                <a
+                  href={telegramDeepLink}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-full py-3.5 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-500 transition shadow-md shadow-blue-500/25 flex items-center justify-center gap-2 text-center cursor-pointer active:scale-98"
+                >
+                  <span>✈️ Open in Telegram App (1-Tap)</span>
+                  <span>→</span>
+                </a>
+              </div>
+
+              <div className="space-y-2 text-xs text-slate-600 border-t border-slate-100 pt-3">
+                <div className="flex items-start gap-2">
+                  <span className="font-bold text-blue-600">1.</span>
+                  <span>Tap the blue button above or search <b>@VoiceSpread_bot</b> on Telegram.</span>
+                </div>
+                <div className="flex items-start gap-2">
+                  <span className="font-bold text-blue-600">2.</span>
+                  <span>Send <b>/start {telegramPairCode || ''}</b> to link your founder account.</span>
+                </div>
+                <div className="flex items-start gap-2">
+                  <span className="font-bold text-blue-600">3.</span>
+                  <span>Record any 60-second voice note. Your drafts will arrive on your phone automatically.</span>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setIsTelegramModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 text-lg w-8 h-8 rounded-full flex items-center justify-center hover:bg-slate-100 transition cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
 
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-slate-700">Pairing Code:</span>
+              <div className="flex items-center justify-between pt-1 border-t border-slate-100">
                 <div className="flex items-center gap-2">
-                  <code className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-mono font-bold text-blue-700 text-xs shadow-2xs">
-                    {telegramPairCode || 'VS-FOUNDER'}
-                  </code>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText(telegramPairCode || 'VS-FOUNDER');
-                      setCopiedTelegramCode(true);
-                      setTimeout(() => setCopiedTelegramCode(false), 2000);
-                    }}
-                    className="px-2.5 py-1 rounded-lg text-xs font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition cursor-pointer"
-                  >
-                    {copiedTelegramCode ? '✓ Copied' : 'Copy'}
-                  </button>
+                  <span className={`w-2.5 h-2.5 rounded-full ${telegramConnected ? 'bg-emerald-500' : 'bg-amber-400 animate-pulse'}`} />
+                  <span className="text-xs font-mono text-slate-600">
+                    {telegramConnected ? '✓ Telegram Paired & Active' : 'Waiting for mobile connection...'}
+                  </span>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setIsTelegramModalOpen(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+                >
+                  Done
+                </button>
               </div>
-
-              <a
-                href={telegramDeepLink}
-                target="_blank"
-                rel="noreferrer"
-                className="w-full py-3.5 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-500 transition shadow-md shadow-blue-500/25 flex items-center justify-center gap-2 text-center cursor-pointer active:scale-98"
-              >
-                <span>✈️ Open in Telegram App (1-Tap)</span>
-                <span>→</span>
-              </a>
-            </div>
-
-            <div className="space-y-2 text-xs text-slate-600 border-t border-slate-100 pt-3">
-              <div className="flex items-start gap-2">
-                <span className="font-bold text-blue-600">1.</span>
-                <span>Tap the blue button above or search <b>@VoiceSpread_bot</b> on Telegram.</span>
-              </div>
-              <div className="flex items-start gap-2">
-                <span className="font-bold text-blue-600">2.</span>
-                <span>Send <b>/start {telegramPairCode || ''}</b> to link your founder account.</span>
-              </div>
-              <div className="flex items-start gap-2">
-                <span className="font-bold text-blue-600">3.</span>
-                <span>Record any 60-second voice note. Your drafts will arrive on your phone automatically.</span>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between pt-1 border-t border-slate-100">
-              <div className="flex items-center gap-2">
-                <span className={`w-2.5 h-2.5 rounded-full ${telegramConnected ? 'bg-emerald-500' : 'bg-amber-400 animate-pulse'}`} />
-                <span className="text-xs font-mono text-slate-600">
-                  {telegramConnected ? '✓ Telegram Paired & Active' : 'Waiting for mobile connection...'}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsTelegramModalOpen(false)}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
-              >
-                Done
-              </button>
             </div>
           </div>
-        </div>
-      )}
+        )
+      }
 
       {/* ===================================================================== */}
       {/* LINKEDIN ACCOUNT DETAILS MODAL / DRAWER (IMAGE 2 FIX) */}
       {/* ===================================================================== */}
 
-      {isLinkedInModalOpen && (
+      {
+        isLinkedInModalOpen && (
 
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fadeIn overflow-y-auto">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fadeIn overflow-y-auto">
 
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 sm:p-7 shadow-2xl space-y-5 animate-scaleUp max-h-[88vh] overflow-y-auto my-auto flex flex-col">
+            <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 sm:p-7 shadow-2xl space-y-5 animate-scaleUp max-h-[88vh] overflow-y-auto my-auto flex flex-col">
 
-            {/* Modal Header */}
+              {/* Modal Header */}
 
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-4">
 
-              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3">
 
-                <div className="w-9 h-9 rounded-xl bg-[#0A66C2] flex items-center justify-center text-white text-base font-bold shadow-xs">
+                  <div className="w-9 h-9 rounded-xl bg-[#0A66C2] flex items-center justify-center text-white text-base font-bold shadow-xs">
 
-                  in
+                    in
 
-                </div>
+                  </div>
 
-                <div>
+                  <div>
 
-                  <h3 className="text-base font-bold text-slate-900">LinkedIn Account Health</h3>
+                    <h3 className="text-base font-bold text-slate-900">LinkedIn Account Health</h3>
 
-                  <p className="text-xs text-slate-500">OAuth 2.0 Identity &amp; Publishing Connection</p>
-
-                </div>
-
-              </div>
-
-              <button
-
-                type="button"
-
-                onClick={() => setIsLinkedInModalOpen(false)}
-
-                className="text-slate-400 hover:text-slate-700 text-lg font-bold p-1 rounded-lg hover:bg-slate-100 transition"
-
-              >
-
-                ✕
-
-              </button>
-
-            </div>
-
-            {/* Account Card */}
-
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-4">
-
-              <div className="w-12 h-12 rounded-full bg-blue-600 text-white font-extrabold text-base flex items-center justify-center shadow-xs">
-
-                {userName.charAt(0).toUpperCase()}
-
-              </div>
-
-              <div className="flex-1 min-w-0">
-
-                <div className="flex items-center gap-2">
-
-                  <h4 className="text-sm font-bold text-slate-900 truncate">{userName}</h4>
-
-                  <span
-
-                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${linkedinConnected
-
-                      ? 'bg-emerald-100 text-emerald-800'
-
-                      : 'bg-amber-100 text-amber-800'
-
-                      }`}
-
-                  >
-
-                    {linkedinConnected ? '● Active' : '○ Disconnected'}
-
-                  </span>
-
-                </div>
-
-                <p className="text-xs text-slate-500 truncate">{userEmail || 'founder@voicespread.com'}</p>
-
-                {headline && <p className="text-[11px] text-slate-600 truncate mt-0.5">{headline}</p>}
-
-              </div>
-
-            </div>
-
-            {/* LinkedIn Member URN & 60-Day Progress (Shown only when connected) */}
-            {linkedinConnected && (
-              <>
-                <div className="space-y-1.5">
-
-                  <span className="text-xs font-semibold text-slate-700 block">LinkedIn Member URN / Identifier</span>
-
-                  <div className="flex items-center gap-2">
-
-                    <input
-
-                      type="text"
-
-                      readOnly
-
-                      value={linkedinMemberId || 'urn:li:person:not_connected'}
-
-                      className="flex-1 rounded-lg bg-slate-50 border border-slate-200 px-3 py-1.5 text-xs text-slate-700 font-mono select-all"
-
-                    />
-
-                    <button
-
-                      type="button"
-
-                      onClick={() => {
-
-                        if (linkedinMemberId) {
-
-                          navigator.clipboard.writeText(linkedinMemberId);
-
-                          setCopiedUrn(true);
-
-                          setTimeout(() => setCopiedUrn(false), 2000);
-
-                        }
-
-                      }}
-
-                      className="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
-
-                    >
-
-                      {copiedUrn ? '✓ Copied' : 'Copy'}
-
-                    </button>
+                    <p className="text-xs text-slate-500">OAuth 2.0 Identity &amp; Publishing Connection</p>
 
                   </div>
 
                 </div>
 
-                <div className="space-y-2 p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <button
 
-                  <div className="flex items-center justify-between text-xs">
+                  type="button"
 
-                    <span className="font-semibold text-slate-700">60-Day OAuth Token Lifecycle</span>
+                  onClick={() => setIsLinkedInModalOpen(false)}
 
-                    <span className="font-bold text-blue-700">
+                  className="text-slate-400 hover:text-slate-700 text-lg font-bold p-1 rounded-lg hover:bg-slate-100 transition"
 
-                      {`${linkedinDaysRemaining ?? 58} days remaining`}
+                >
+
+                  ✕
+
+                </button>
+
+              </div>
+
+              {/* Account Card */}
+
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-4">
+
+                <div className="w-12 h-12 rounded-full bg-blue-600 text-white font-extrabold text-base flex items-center justify-center shadow-xs">
+
+                  {userName.charAt(0).toUpperCase()}
+
+                </div>
+
+                <div className="flex-1 min-w-0">
+
+                  <div className="flex items-center gap-2">
+
+                    <h4 className="text-sm font-bold text-slate-900 truncate">{userName}</h4>
+
+                    <span
+
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${linkedinConnected
+
+                        ? 'bg-emerald-100 text-emerald-800'
+
+                        : 'bg-amber-100 text-amber-800'
+
+                        }`}
+
+                    >
+
+                      {linkedinConnected ? '● Active' : '○ Disconnected'}
 
                     </span>
 
                   </div>
 
-                  <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                  <p className="text-xs text-slate-500 truncate">{userEmail || 'founder@voicespread.com'}</p>
 
-                    <div
-
-                      className="bg-blue-600 h-2 rounded-full transition-all duration-500"
-
-                      style={{ width: `${Math.min(100, Math.max(5, ((linkedinDaysRemaining ?? 58) / 60) * 100))}%` }}
-
-                    />
-
-                  </div>
-
-                  <div className="flex items-center justify-between text-[11px] text-slate-500">
-
-                    <span>Auto-refresh watchdog: Active</span>
-
-                    <span>Security: AES-256-GCM Encrypted</span>
-
-                  </div>
+                  {headline && <p className="text-[11px] text-slate-600 truncate mt-0.5">{headline}</p>}
 
                 </div>
-              </>
-            )}
 
-            {/* LinkedIn Connection Experience (Streamlined 1-Tap for Non-Technical Users) */}
-            {!linkedinConnected && (
-              <div className="space-y-4">
-                {/* 1-Tap Guided Experience Box */}
-                <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-blue-50/90 via-indigo-50/30 to-slate-50 border border-blue-200/80 space-y-4 shadow-xs">
-                  <div>
+              </div>
+
+              {/* LinkedIn Member URN & 60-Day Progress (Shown only when connected) */}
+              {linkedinConnected && (
+                <>
+                  <div className="space-y-1.5">
+
+                    <span className="text-xs font-semibold text-slate-700 block">LinkedIn Member URN / Identifier</span>
+
                     <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-blue-600 animate-pulse"></span>
-                      <h4 className="text-sm font-bold text-slate-900">1-Tap LinkedIn Authorization</h4>
-                      <span className="text-[10px] font-black uppercase tracking-wider bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
-                        Recommended
+
+                      <input
+
+                        type="text"
+
+                        readOnly
+
+                        value={linkedinMemberId || 'urn:li:person:not_connected'}
+
+                        className="flex-1 rounded-lg bg-slate-50 border border-slate-200 px-3 py-1.5 text-xs text-slate-700 font-mono select-all"
+
+                      />
+
+                      <button
+
+                        type="button"
+
+                        onClick={() => {
+
+                          if (linkedinMemberId) {
+
+                            navigator.clipboard.writeText(linkedinMemberId);
+
+                            setCopiedUrn(true);
+
+                            setTimeout(() => setCopiedUrn(false), 2000);
+
+                          }
+
+                        }}
+
+                        className="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
+
+                      >
+
+                        {copiedUrn ? '✓ Copied' : 'Copy'}
+
+                      </button>
+
+                    </div>
+
+                  </div>
+
+                  <div className="space-y-2 p-4 rounded-xl bg-slate-50 border border-slate-200">
+
+                    <div className="flex items-center justify-between text-xs">
+
+                      <span className="font-semibold text-slate-700">60-Day OAuth Token Lifecycle</span>
+
+                      <span className="font-bold text-blue-700">
+
+                        {`${linkedinDaysRemaining ?? 58} days remaining`}
+
                       </span>
-                    </div>
-                    <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                      Pair your LinkedIn profile in 10 seconds. No developer accounts or technical configuration required.
-                    </p>
-                  </div>
 
-                  {/* Visual 3-Step Guide */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                    <div className="p-2.5 bg-white rounded-xl border border-blue-100/90 shadow-2xs flex items-start gap-2">
-                      <div className="w-5 h-5 rounded-full bg-blue-600 text-white font-black text-[11px] flex items-center justify-center shrink-0">1</div>
-                      <div>
-                        <span className="font-bold text-slate-900 block text-[11px]">Tap Connect</span>
-                        <span className="text-[10px] text-slate-500">Launch official OAuth flow</span>
+                    </div>
+
+                    <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+
+                      <div
+
+                        className="bg-blue-600 h-2 rounded-full transition-all duration-500"
+
+                        style={{ width: `${Math.min(100, Math.max(5, ((linkedinDaysRemaining ?? 58) / 60) * 100))}%` }}
+
+                      />
+
+                    </div>
+
+                    <div className="flex items-center justify-between text-[11px] text-slate-500">
+
+                      <span>Auto-refresh watchdog: Active</span>
+
+                      <span>Security: AES-256-GCM Encrypted</span>
+
+                    </div>
+
+                  </div>
+                </>
+              )}
+
+              {/* LinkedIn Connection Experience (Streamlined 1-Tap for Non-Technical Users) */}
+              {!linkedinConnected && (
+                <div className="space-y-4">
+                  {/* 1-Tap Guided Experience Box */}
+                  <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-blue-50/90 via-indigo-50/30 to-slate-50 border border-blue-200/80 space-y-4 shadow-xs">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="w-2.5 h-2.5 rounded-full bg-blue-600 animate-pulse"></span>
+                        <h4 className="text-sm font-bold text-slate-900">1-Tap LinkedIn Authorization</h4>
+                        <span className="text-[10px] font-black uppercase tracking-wider bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
+                          Recommended
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                        Pair your LinkedIn profile in 10 seconds. No developer accounts or technical configuration required.
+                      </p>
+                    </div>
+
+                    {/* Visual 3-Step Guide */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                      <div className="p-2.5 bg-white rounded-xl border border-blue-100/90 shadow-2xs flex items-start gap-2">
+                        <div className="w-5 h-5 rounded-full bg-blue-600 text-white font-black text-[11px] flex items-center justify-center shrink-0">1</div>
+                        <div>
+                          <span className="font-bold text-slate-900 block text-[11px]">Tap Connect</span>
+                          <span className="text-[10px] text-slate-500">Launch official OAuth flow</span>
+                        </div>
+                      </div>
+                      <div className="p-2.5 bg-white rounded-xl border border-blue-100/90 shadow-2xs flex items-start gap-2">
+                        <div className="w-5 h-5 rounded-full bg-blue-600 text-white font-black text-[11px] flex items-center justify-center shrink-0">2</div>
+                        <div>
+                          <span className="font-bold text-slate-900 block text-[11px]">Click Allow</span>
+                          <span className="text-[10px] text-slate-500">Grant posting permissions</span>
+                        </div>
+                      </div>
+                      <div className="p-2.5 bg-white rounded-xl border border-blue-100/90 shadow-2xs flex items-start gap-2">
+                        <div className="w-5 h-5 rounded-full bg-emerald-600 text-white font-black text-[11px] flex items-center justify-center shrink-0">3</div>
+                        <div>
+                          <span className="font-bold text-slate-900 block text-[11px]">Auto-Sync</span>
+                          <span className="text-[10px] text-slate-500">Carousels start publishing</span>
+                        </div>
                       </div>
                     </div>
-                    <div className="p-2.5 bg-white rounded-xl border border-blue-100/90 shadow-2xs flex items-start gap-2">
-                      <div className="w-5 h-5 rounded-full bg-blue-600 text-white font-black text-[11px] flex items-center justify-center shrink-0">2</div>
-                      <div>
-                        <span className="font-bold text-slate-900 block text-[11px]">Click Allow</span>
-                        <span className="text-[10px] text-slate-500">Grant posting permissions</span>
+
+                    {/* Trust & Privacy Guarantees */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-blue-100/80 text-[10px] font-semibold">
+                      <div className="flex items-center gap-1.5 text-emerald-800">
+                        <span>🛡️</span>
+                        <span>Zero DM Access</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-blue-800">
+                        <span>🔒</span>
+                        <span>Zero Passwords Stored</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-slate-700">
+                        <span>⚡</span>
+                        <span>1-Click Disconnect</span>
                       </div>
                     </div>
-                    <div className="p-2.5 bg-white rounded-xl border border-blue-100/90 shadow-2xs flex items-start gap-2">
-                      <div className="w-5 h-5 rounded-full bg-emerald-600 text-white font-black text-[11px] flex items-center justify-center shrink-0">3</div>
-                      <div>
-                        <span className="font-bold text-slate-900 block text-[11px]">Auto-Sync</span>
-                        <span className="text-[10px] text-slate-500">Carousels start publishing</span>
+
+                    {/* 1-on-1 Founder Concierge Support */}
+                    <div className="p-2.5 rounded-xl bg-white/95 border border-slate-200 text-[11px] text-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
+                      <div className="flex items-center gap-2">
+                        <span className="text-base">🤝</span>
+                        <span>Need help pairing? Email founder directly at <a href="mailto:arjunpatel89806@gmail.com" className="text-blue-600 font-bold hover:underline">arjunpatel89806@gmail.com</a></span>
                       </div>
-                    </div>
-                  </div>
-
-                  {/* Trust & Privacy Guarantees */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-blue-100/80 text-[10px] font-semibold">
-                    <div className="flex items-center gap-1.5 text-emerald-800">
-                      <span>🛡️</span>
-                      <span>Zero DM Access</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-blue-800">
-                      <span>🔒</span>
-                      <span>Zero Passwords Stored</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-slate-700">
-                      <span>⚡</span>
-                      <span>1-Click Disconnect</span>
-                    </div>
-                  </div>
-
-                  {/* 1-on-1 Founder Concierge Support */}
-                  <div className="p-2.5 rounded-xl bg-white/95 border border-slate-200 text-[11px] text-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
-                    <div className="flex items-center gap-2">
-                      <span className="text-base">🤝</span>
-                      <span>Need help pairing? Email founder directly at <a href="mailto:arjunpatel89806@gmail.com" className="text-blue-600 font-bold hover:underline">arjunpatel89806@gmail.com</a></span>
-                    </div>
-                    <a
-                      href="https://calendly.com/arjunpatel89806/30min"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 font-bold text-[10px] text-center whitespace-nowrap"
-                    >
-                      Book 1-on-1 Setup Call ↗
-                    </a>
-                  </div>
-                </div>
-
-                {/* Optional Advanced Accordion for Custom Developer Keys */}
-                <details className="group border border-slate-200 rounded-xl bg-slate-50/80 p-3 text-xs transition">
-                  <summary className="font-bold text-slate-700 cursor-pointer flex items-center justify-between select-none list-none">
-                    <div className="flex items-center gap-2">
-                      <span>⚙️</span>
-                      <span>Advanced: Custom White-Label Developer Keys (Optional)</span>
-                    </div>
-                    <span className="text-slate-400 group-open:rotate-180 transition-transform">▼</span>
-                  </summary>
-
-                  <div className="mt-3 space-y-3 pt-3 border-t border-slate-200">
-                    <p className="text-[11px] text-slate-500">
-                      Only required if your enterprise demands white-labeled publishing under your company&apos;s custom LinkedIn Developer App name.
-                    </p>
-
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-800">Custom App Setup Guide</span>
                       <a
-                        href="https://www.linkedin.com/developers/apps"
+                        href="https://calendly.com/arjunpatel89806/30min"
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[11px] text-blue-600 hover:underline font-semibold"
+                        className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 font-bold text-[10px] text-center whitespace-nowrap"
                       >
-                        LinkedIn Developer Portal ↗
+                        Book 1-on-1 Setup Call ↗
                       </a>
                     </div>
-
-                    <div className="text-[11px] text-slate-600 space-y-1 bg-white p-2.5 rounded-lg border border-slate-200">
-                      <p className="font-semibold text-slate-800">2-step custom configuration:</p>
-                      <p>1. In <strong>Products</strong> tab: Request access to <strong>&quot;Share on LinkedIn&quot;</strong> &amp; <strong>&quot;Sign In with LinkedIn using OpenID Connect&quot;</strong>.</p>
-                      <p>2. In <strong>Auth</strong> tab: Add this Authorized Redirect URL:</p>
-                      <div className="flex items-center gap-2 mt-1">
-                        <code className="text-[10px] bg-slate-100 px-2 py-1 rounded text-slate-800 font-mono select-all flex-1 truncate">
-                          {typeof window !== 'undefined' ? `${window.location.origin}/api/auth/linkedin/callback` : '/api/auth/linkedin/callback'}
-                        </code>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const cb = typeof window !== 'undefined' ? `${window.location.origin}/api/auth/linkedin/callback` : 'https://voicespread.com/api/auth/linkedin/callback';
-                            navigator.clipboard.writeText(cb);
-                            setActionMessage({ text: '✓ Copied LinkedIn redirect URL to clipboard!', type: 'success' });
-                          }}
-                          className="px-2 py-1 rounded bg-blue-100 text-blue-800 text-[10px] font-bold hover:bg-blue-200 cursor-pointer"
-                        >
-                          Copy URL
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <div>
-                        <label className="text-[11px] font-bold text-slate-700 block mb-1">LinkedIn Client ID</label>
-                        <input
-                          type="text"
-                          value={inputLinkedinClientId}
-                          onChange={(e) => setInputLinkedinClientId(e.target.value)}
-                          placeholder="e.g. 78xxxxxxxxxxxx"
-                          className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[11px] font-bold text-slate-700 block mb-1">LinkedIn Client Secret</label>
-                        <input
-                          type="password"
-                          value={inputLinkedinClientSecret}
-                          onChange={(e) => setInputLinkedinClientSecret(e.target.value)}
-                          placeholder="Enter Primary Client Secret"
-                          className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        />
-                      </div>
-                    </div>
                   </div>
-                </details>
+
+                  {/* Optional Advanced Accordion for Custom Developer Keys */}
+                  <details className="group border border-slate-200 rounded-xl bg-slate-50/80 p-3 text-xs transition">
+                    <summary className="font-bold text-slate-700 cursor-pointer flex items-center justify-between select-none list-none">
+                      <div className="flex items-center gap-2">
+                        <span>⚙️</span>
+                        <span>Advanced: Custom White-Label Developer Keys (Optional)</span>
+                      </div>
+                      <span className="text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+                    </summary>
+
+                    <div className="mt-3 space-y-3 pt-3 border-t border-slate-200">
+                      <p className="text-[11px] text-slate-500">
+                        Only required if your enterprise demands white-labeled publishing under your company&apos;s custom LinkedIn Developer App name.
+                      </p>
+
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-800">Custom App Setup Guide</span>
+                        <a
+                          href="https://www.linkedin.com/developers/apps"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-[11px] text-blue-600 hover:underline font-semibold"
+                        >
+                          LinkedIn Developer Portal ↗
+                        </a>
+                      </div>
+
+                      <div className="text-[11px] text-slate-600 space-y-1 bg-white p-2.5 rounded-lg border border-slate-200">
+                        <p className="font-semibold text-slate-800">2-step custom configuration:</p>
+                        <p>1. In <strong>Products</strong> tab: Request access to <strong>&quot;Share on LinkedIn&quot;</strong> &amp; <strong>&quot;Sign In with LinkedIn using OpenID Connect&quot;</strong>.</p>
+                        <p>2. In <strong>Auth</strong> tab: Add this Authorized Redirect URL:</p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <code className="text-[10px] bg-slate-100 px-2 py-1 rounded text-slate-800 font-mono select-all flex-1 truncate">
+                            {typeof window !== 'undefined' ? `${window.location.origin}/api/auth/linkedin/callback` : '/api/auth/linkedin/callback'}
+                          </code>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const cb = typeof window !== 'undefined' ? `${window.location.origin}/api/auth/linkedin/callback` : 'https://voicespread.com/api/auth/linkedin/callback';
+                              navigator.clipboard.writeText(cb);
+                              setActionMessage({ text: '✓ Copied LinkedIn redirect URL to clipboard!', type: 'success' });
+                            }}
+                            className="px-2 py-1 rounded bg-blue-100 text-blue-800 text-[10px] font-bold hover:bg-blue-200 cursor-pointer"
+                          >
+                            Copy URL
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-700 block mb-1">LinkedIn Client ID</label>
+                          <input
+                            type="text"
+                            value={inputLinkedinClientId}
+                            onChange={(e) => setInputLinkedinClientId(e.target.value)}
+                            placeholder="e.g. 78xxxxxxxxxxxx"
+                            className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-700 block mb-1">LinkedIn Client Secret</label>
+                          <input
+                            type="password"
+                            value={inputLinkedinClientSecret}
+                            onChange={(e) => setInputLinkedinClientSecret(e.target.value)}
+                            placeholder="Enter Primary Client Secret"
+                            className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </details>
+                </div>
+              )}
+
+              {/* Permitted LinkedIn Scopes Matrix */}
+
+              <div className="space-y-2">
+
+                <span className="text-xs font-semibold text-slate-700 block">Granted Permissions &amp; Capabilities</span>
+
+                <div className="grid grid-cols-2 gap-2 text-xs">
+
+                  <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-800 flex items-center gap-1.5">
+
+                    <span>✓</span>
+
+                    <span className="font-medium">w_member_social</span>
+
+                  </div>
+
+                  <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-800 flex items-center gap-1.5">
+
+                    <span>✓</span>
+
+                    <span className="font-medium">openid &amp; profile</span>
+
+                  </div>
+
+                  <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-800 flex items-center gap-1.5">
+
+                    <span>✓</span>
+
+                    <span className="font-medium">PDF Carousel API</span>
+
+                  </div>
+
+                  <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-800 flex items-center gap-1.5">
+
+                    <span>✓</span>
+
+                    <span className="font-medium">First-Comment Automation</span>
+
+                  </div>
+
+                </div>
+
               </div>
-            )}
 
-            {/* Permitted LinkedIn Scopes Matrix */}
-
-            <div className="space-y-2">
-
-              <span className="text-xs font-semibold text-slate-700 block">Granted Permissions &amp; Capabilities</span>
-
-              <div className="grid grid-cols-2 gap-2 text-xs">
-
-                <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-800 flex items-center gap-1.5">
-
-                  <span>✓</span>
-
-                  <span className="font-medium">w_member_social</span>
-
-                </div>
-
-                <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-800 flex items-center gap-1.5">
-
-                  <span>✓</span>
-
-                  <span className="font-medium">openid &amp; profile</span>
-
-                </div>
-
-                <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-800 flex items-center gap-1.5">
-
-                  <span>✓</span>
-
-                  <span className="font-medium">PDF Carousel API</span>
-
-                </div>
-
-                <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-800 flex items-center gap-1.5">
-
-                  <span>✓</span>
-
-                  <span className="font-medium">First-Comment Automation</span>
-
-                </div>
-
-              </div>
-
-            </div>
-
-            {/* Modal Actions (Sticky bottom bar) */}
-            <div className="sticky bottom-0 bg-white pt-3 pb-1 border-t border-slate-100 flex items-center justify-between gap-3 mt-3 z-10">
-              {linkedinConnected ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={handleDisconnectLinkedIn}
-                    disabled={isDisconnectingLinkedIn}
-                    className="px-4 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer"
-                  >
-                    {isDisconnectingLinkedIn ? 'Disconnecting...' : 'Disconnect Account'}
-                  </button>
-
-                  <div className="flex items-center gap-2">
+              {/* Modal Actions (Sticky bottom bar) */}
+              <div className="sticky bottom-0 bg-white pt-3 pb-1 border-t border-slate-100 flex items-center justify-between gap-3 mt-3 z-10">
+                {linkedinConnected ? (
+                  <>
                     <button
                       type="button"
-                      onClick={handleConnectLinkedInDirect}
-                      disabled={isConnectingLinkedIn}
-                      className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-500 transition shadow-sm cursor-pointer"
+                      onClick={handleDisconnectLinkedIn}
+                      disabled={isDisconnectingLinkedIn}
+                      className="px-4 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer"
                     >
-                      {isConnectingLinkedIn ? 'Refreshing...' : '🔄 Refresh Connection'}
+                      {isDisconnectingLinkedIn ? 'Disconnecting...' : 'Disconnect Account'}
                     </button>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleConnectLinkedInDirect}
+                        disabled={isConnectingLinkedIn}
+                        className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-500 transition shadow-sm cursor-pointer"
+                      >
+                        {isConnectingLinkedIn ? 'Refreshing...' : '🔄 Refresh Connection'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setIsLinkedInModalOpen(false)}
+                        className="px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
+                      >
+                        Close
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
                     <button
                       type="button"
                       onClick={() => setIsLinkedInModalOpen(false)}
                       className="px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
                     >
-                      Close
+                      Cancel
                     </button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setIsLinkedInModalOpen(false)}
-                    className="px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      if (inputLinkedinClientId.trim() || inputLinkedinClientSecret.trim()) {
-                        setIsConnectingLinkedIn(true);
-                        try {
-                          await fetch('/api/auth/credentials', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                              linkedinClientId: inputLinkedinClientId.trim(),
-                              linkedinClientSecret: inputLinkedinClientSecret.trim(),
-                            }),
-                          });
-                        } catch { }
-                      }
-                      handleConnectLinkedInDirect();
-                    }}
-                    disabled={isConnectingLinkedIn}
-                    className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-[#0A66C2] hover:bg-[#004182] transition shadow-sm flex items-center gap-2 cursor-pointer"
-                  >
-                    <span>{isConnectingLinkedIn ? 'Connecting...' : '🔗 Connect LinkedIn Profile with 1-Tap'}</span>
-                  </button>
-                </>
-              )}
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (inputLinkedinClientId.trim() || inputLinkedinClientSecret.trim()) {
+                          setIsConnectingLinkedIn(true);
+                          try {
+                            await fetch('/api/auth/credentials', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({
+                                linkedinClientId: inputLinkedinClientId.trim(),
+                                linkedinClientSecret: inputLinkedinClientSecret.trim(),
+                              }),
+                            });
+                          } catch { }
+                        }
+                        handleConnectLinkedInDirect();
+                      }}
+                      disabled={isConnectingLinkedIn}
+                      className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-[#0A66C2] hover:bg-[#004182] transition shadow-sm flex items-center gap-2 cursor-pointer"
+                    >
+                      <span>{isConnectingLinkedIn ? 'Connecting...' : '🔗 Connect LinkedIn Profile with 1-Tap'}</span>
+                    </button>
+                  </>
+                )}
+              </div>
+
             </div>
 
           </div>
 
-        </div>
-
-      )}
+        )
+      }
 
       {/* ===================================================================== */}
       {/* 𝕏 (TWITTER) ACCOUNT DETAILS MODAL */}
       {/* ===================================================================== */}
-      {isXModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fadeIn overflow-y-auto">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 sm:p-7 shadow-2xl space-y-5 animate-scaleUp max-h-[88vh] overflow-y-auto my-auto flex flex-col">
-            {/* Header */}
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-black flex items-center justify-center text-white text-base font-bold shadow-xs">
-                  𝕏
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">𝕏 (Twitter) Account Health</h3>
-                  <p className="text-xs text-slate-500">OAuth 2.0 PKCE Automated Ghostwriter Publishing</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsXModalOpen(false)}
-                className="text-slate-400 hover:text-slate-700 text-lg font-bold p-1 rounded-lg hover:bg-slate-100 transition cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            {/* Profile Card */}
-            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-black text-white font-extrabold text-base flex items-center justify-center shadow-xs">
-                {xUsername ? xUsername.charAt(0).toUpperCase() : '𝕏'}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <h4 className="text-sm font-bold text-slate-900 truncate">
-                    {xUsername ? `@${xUsername}` : 'Not Connected'}
-                  </h4>
-                  <span
-                    className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${xConnected
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : 'bg-amber-100 text-amber-800'
-                      }`}
-                  >
-                    {xConnected ? '● Active' : '○ Disconnected'}
-                  </span>
-                </div>
-                <p className="text-xs text-slate-500 truncate">{userEmail || 'founder@voicespread.com'}</p>
-                <p className="text-[11px] text-slate-600 truncate mt-0.5 font-mono">
-                  Engine: X API v2 (Single Tweets + Checkpointed Threads)
-                </p>
-              </div>
-            </div>
-
-            {/* 𝕏 Connection Experience (Streamlined 1-Tap for Non-Technical Users) */}
-            {!xConnected && (
-              <div className="space-y-4">
-                {/* 1-Tap Guided Experience Box */}
-                <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-slate-900/5 via-slate-800/5 to-slate-100 border border-slate-300 space-y-4 shadow-xs">
+      {
+        isXModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fadeIn overflow-y-auto">
+            <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 sm:p-7 shadow-2xl space-y-5 animate-scaleUp max-h-[88vh] overflow-y-auto my-auto flex flex-col">
+              {/* Header */}
+              <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-black flex items-center justify-center text-white text-base font-bold shadow-xs">
+                    𝕏
+                  </div>
                   <div>
-                    <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-black animate-pulse"></span>
-                      <h4 className="text-sm font-bold text-slate-900">1-Tap 𝕏 (Twitter) Authorization</h4>
-                      <span className="text-[10px] font-black uppercase tracking-wider bg-black text-white px-2 py-0.5 rounded-full">
-                        Recommended
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                      Connect your 𝕏 account in 10 seconds. No developer portal accounts or technical configuration required.
-                    </p>
-                  </div>
-
-                  {/* Visual 3-Step Guide */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                    <div className="p-2.5 bg-white rounded-xl border border-slate-200 shadow-2xs flex items-start gap-2">
-                      <div className="w-5 h-5 rounded-full bg-black text-white font-black text-[11px] flex items-center justify-center shrink-0">1</div>
-                      <div>
-                        <span className="font-bold text-slate-900 block text-[11px]">Tap Connect</span>
-                        <span className="text-[10px] text-slate-500">Launch official OAuth flow</span>
-                      </div>
-                    </div>
-                    <div className="p-2.5 bg-white rounded-xl border border-slate-200 shadow-2xs flex items-start gap-2">
-                      <div className="w-5 h-5 rounded-full bg-black text-white font-black text-[11px] flex items-center justify-center shrink-0">2</div>
-                      <div>
-                        <span className="font-bold text-slate-900 block text-[11px]">Authorize App</span>
-                        <span className="text-[10px] text-slate-500">Approve tweet publishing</span>
-                      </div>
-                    </div>
-                    <div className="p-2.5 bg-white rounded-xl border border-slate-200 shadow-2xs flex items-start gap-2">
-                      <div className="w-5 h-5 rounded-full bg-emerald-600 text-white font-black text-[11px] flex items-center justify-center shrink-0">3</div>
-                      <div>
-                        <span className="font-bold text-slate-900 block text-[11px]">Auto-Publish</span>
-                        <span className="text-[10px] text-slate-500">Live threads &amp; takes sync</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Trust & Privacy Guarantees */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-200 text-[10px] font-semibold">
-                    <div className="flex items-center gap-1.5 text-emerald-800">
-                      <span>🛡️</span>
-                      <span>Zero DM Access</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-slate-900">
-                      <span>🔒</span>
-                      <span>Zero Passwords Stored</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-slate-700">
-                      <span>⚡</span>
-                      <span>1-Click Disconnect</span>
-                    </div>
-                  </div>
-
-                  {/* 1-on-1 Founder Concierge Support */}
-                  <div className="p-2.5 rounded-xl bg-white border border-slate-200 text-[11px] text-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
-                    <div className="flex items-center gap-2">
-                      <span className="text-base">🤝</span>
-                      <span>Need help pairing? Email founder directly at <a href="mailto:arjunpatel89806@gmail.com" className="text-blue-600 font-bold hover:underline">arjunpatel89806@gmail.com</a></span>
-                    </div>
-                    <a
-                      href="https://calendly.com/arjunpatel89806/30min"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[10px] text-center whitespace-nowrap"
-                    >
-                      Book 1-on-1 Setup Call ↗
-                    </a>
+                    <h3 className="text-base font-bold text-slate-900">𝕏 (Twitter) Account Health</h3>
+                    <p className="text-xs text-slate-500">OAuth 2.0 PKCE Automated Ghostwriter Publishing</p>
                   </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setIsXModalOpen(false)}
+                  className="text-slate-400 hover:text-slate-700 text-lg font-bold p-1 rounded-lg hover:bg-slate-100 transition cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
 
-                {/* Optional Advanced Accordion for Custom Developer Keys */}
-                <details className="group border border-slate-200 rounded-xl bg-slate-50/80 p-3 text-xs transition">
-                  <summary className="font-bold text-slate-700 cursor-pointer flex items-center justify-between select-none list-none">
-                    <div className="flex items-center gap-2">
-                      <span>⚙️</span>
-                      <span>Advanced: Custom White-Label 𝕏 Developer Keys (Optional)</span>
+              {/* Profile Card */}
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-4">
+                <div className="w-12 h-12 rounded-full bg-black text-white font-extrabold text-base flex items-center justify-center shadow-xs">
+                  {xUsername ? xUsername.charAt(0).toUpperCase() : '𝕏'}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h4 className="text-sm font-bold text-slate-900 truncate">
+                      {xUsername ? `@${xUsername}` : 'Not Connected'}
+                    </h4>
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${xConnected
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-amber-100 text-amber-800'
+                        }`}
+                    >
+                      {xConnected ? '● Active' : '○ Disconnected'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 truncate">{userEmail || 'founder@voicespread.com'}</p>
+                  <p className="text-[11px] text-slate-600 truncate mt-0.5 font-mono">
+                    Engine: X API v2 (Single Tweets + Checkpointed Threads)
+                  </p>
+                </div>
+              </div>
+
+              {/* 𝕏 Connection Experience (Streamlined 1-Tap for Non-Technical Users) */}
+              {!xConnected && (
+                <div className="space-y-4">
+                  {/* 1-Tap Guided Experience Box */}
+                  <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-slate-900/5 via-slate-800/5 to-slate-100 border border-slate-300 space-y-4 shadow-xs">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="w-2.5 h-2.5 rounded-full bg-black animate-pulse"></span>
+                        <h4 className="text-sm font-bold text-slate-900">1-Tap 𝕏 (Twitter) Authorization</h4>
+                        <span className="text-[10px] font-black uppercase tracking-wider bg-black text-white px-2 py-0.5 rounded-full">
+                          Recommended
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                        Connect your 𝕏 account in 10 seconds. No developer portal accounts or technical configuration required.
+                      </p>
                     </div>
-                    <span className="text-slate-400 group-open:rotate-180 transition-transform">▼</span>
-                  </summary>
 
-                  <div className="mt-3 space-y-3 pt-3 border-t border-slate-200">
-                    <p className="text-[11px] text-slate-500">
-                      Only required if your enterprise demands white-labeled publishing under your company&apos;s custom 𝕏 Developer App name.
-                    </p>
+                    {/* Visual 3-Step Guide */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                      <div className="p-2.5 bg-white rounded-xl border border-slate-200 shadow-2xs flex items-start gap-2">
+                        <div className="w-5 h-5 rounded-full bg-black text-white font-black text-[11px] flex items-center justify-center shrink-0">1</div>
+                        <div>
+                          <span className="font-bold text-slate-900 block text-[11px]">Tap Connect</span>
+                          <span className="text-[10px] text-slate-500">Launch official OAuth flow</span>
+                        </div>
+                      </div>
+                      <div className="p-2.5 bg-white rounded-xl border border-slate-200 shadow-2xs flex items-start gap-2">
+                        <div className="w-5 h-5 rounded-full bg-black text-white font-black text-[11px] flex items-center justify-center shrink-0">2</div>
+                        <div>
+                          <span className="font-bold text-slate-900 block text-[11px]">Authorize App</span>
+                          <span className="text-[10px] text-slate-500">Approve tweet publishing</span>
+                        </div>
+                      </div>
+                      <div className="p-2.5 bg-white rounded-xl border border-slate-200 shadow-2xs flex items-start gap-2">
+                        <div className="w-5 h-5 rounded-full bg-emerald-600 text-white font-black text-[11px] flex items-center justify-center shrink-0">3</div>
+                        <div>
+                          <span className="font-bold text-slate-900 block text-[11px]">Auto-Publish</span>
+                          <span className="text-[10px] text-slate-500">Live threads &amp; takes sync</span>
+                        </div>
+                      </div>
+                    </div>
 
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-800">Custom App Setup Guide</span>
+                    {/* Trust & Privacy Guarantees */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-200 text-[10px] font-semibold">
+                      <div className="flex items-center gap-1.5 text-emerald-800">
+                        <span>🛡️</span>
+                        <span>Zero DM Access</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-slate-900">
+                        <span>🔒</span>
+                        <span>Zero Passwords Stored</span>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-slate-700">
+                        <span>⚡</span>
+                        <span>1-Click Disconnect</span>
+                      </div>
+                    </div>
+
+                    {/* 1-on-1 Founder Concierge Support */}
+                    <div className="p-2.5 rounded-xl bg-white border border-slate-200 text-[11px] text-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
+                      <div className="flex items-center gap-2">
+                        <span className="text-base">🤝</span>
+                        <span>Need help pairing? Email founder directly at <a href="mailto:arjunpatel89806@gmail.com" className="text-blue-600 font-bold hover:underline">arjunpatel89806@gmail.com</a></span>
+                      </div>
                       <a
-                        href="https://developer.x.com"
+                        href="https://calendly.com/arjunpatel89806/30min"
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[11px] text-blue-600 hover:underline font-semibold"
+                        className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[10px] text-center whitespace-nowrap"
                       >
-                        𝕏 Developer Portal ↗
+                        Book 1-on-1 Setup Call ↗
                       </a>
                     </div>
-
-                    <div className="text-[11px] text-slate-600 space-y-1 bg-white p-2.5 rounded-lg border border-slate-200">
-                      <p className="font-semibold text-slate-800">2-step custom configuration:</p>
-                      <p>1. Under User authentication settings: Select <strong>&quot;Read and Write&quot;</strong> &amp; Type: <strong>&quot;Web App, Automated App or Bot&quot;</strong>.</p>
-                      <p>2. Add this Callback URI / Redirect URL:</p>
-                      <div className="flex items-center gap-2 mt-1">
-                        <code className="text-[10px] bg-slate-100 px-2 py-1 rounded text-slate-800 font-mono select-all flex-1 truncate">
-                          {typeof window !== 'undefined' ? `${window.location.origin}/api/auth/x/callback` : '/api/auth/x/callback'}
-                        </code>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const cb = typeof window !== 'undefined' ? `${window.location.origin}/api/auth/x/callback` : 'https://voicespread.com/api/auth/x/callback';
-                            navigator.clipboard.writeText(cb);
-                            setActionMessage({ text: '✓ Copied 𝕏 callback URL to clipboard!', type: 'success' });
-                          }}
-                          className="px-2 py-1 rounded bg-slate-900 text-white text-[10px] font-bold hover:bg-slate-800 cursor-pointer"
-                        >
-                          Copy URL
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <div>
-                        <label className="text-[11px] font-bold text-slate-700 block mb-1">𝕏 Client ID (OAuth 2.0)</label>
-                        <input
-                          type="text"
-                          value={inputXClientId}
-                          onChange={(e) => setInputXClientId(e.target.value)}
-                          placeholder="e.g. M1xxxxxxxxxxxxxxxxxxx"
-                          className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-black"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[11px] font-bold text-slate-700 block mb-1">𝕏 Client Secret</label>
-                        <input
-                          type="password"
-                          value={inputXClientSecret}
-                          onChange={(e) => setInputXClientSecret(e.target.value)}
-                          placeholder="Enter OAuth 2.0 Client Secret"
-                          className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-black"
-                        />
-                      </div>
-                    </div>
                   </div>
-                </details>
-              </div>
-            )}
 
-            {/* Granted Capabilities Matrix */}
-            <div className="space-y-2">
-              <span className="text-xs font-semibold text-slate-700 block">Granted Permissions & Capabilities</span>
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-800 flex items-center gap-1.5">
-                  <span>✓</span>
-                  <span className="font-medium font-mono text-[11px]">tweet.write</span>
+                  {/* Optional Advanced Accordion for Custom Developer Keys */}
+                  <details className="group border border-slate-200 rounded-xl bg-slate-50/80 p-3 text-xs transition">
+                    <summary className="font-bold text-slate-700 cursor-pointer flex items-center justify-between select-none list-none">
+                      <div className="flex items-center gap-2">
+                        <span>⚙️</span>
+                        <span>Advanced: Custom White-Label 𝕏 Developer Keys (Optional)</span>
+                      </div>
+                      <span className="text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+                    </summary>
+
+                    <div className="mt-3 space-y-3 pt-3 border-t border-slate-200">
+                      <p className="text-[11px] text-slate-500">
+                        Only required if your enterprise demands white-labeled publishing under your company&apos;s custom 𝕏 Developer App name.
+                      </p>
+
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-800">Custom App Setup Guide</span>
+                        <a
+                          href="https://developer.x.com"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-[11px] text-blue-600 hover:underline font-semibold"
+                        >
+                          𝕏 Developer Portal ↗
+                        </a>
+                      </div>
+
+                      <div className="text-[11px] text-slate-600 space-y-1 bg-white p-2.5 rounded-lg border border-slate-200">
+                        <p className="font-semibold text-slate-800">2-step custom configuration:</p>
+                        <p>1. Under User authentication settings: Select <strong>&quot;Read and Write&quot;</strong> &amp; Type: <strong>&quot;Web App, Automated App or Bot&quot;</strong>.</p>
+                        <p>2. Add this Callback URI / Redirect URL:</p>
+                        <div className="flex items-center gap-2 mt-1">
+                          <code className="text-[10px] bg-slate-100 px-2 py-1 rounded text-slate-800 font-mono select-all flex-1 truncate">
+                            {typeof window !== 'undefined' ? `${window.location.origin}/api/auth/x/callback` : '/api/auth/x/callback'}
+                          </code>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const cb = typeof window !== 'undefined' ? `${window.location.origin}/api/auth/x/callback` : 'https://voicespread.com/api/auth/x/callback';
+                              navigator.clipboard.writeText(cb);
+                              setActionMessage({ text: '✓ Copied 𝕏 callback URL to clipboard!', type: 'success' });
+                            }}
+                            className="px-2 py-1 rounded bg-slate-900 text-white text-[10px] font-bold hover:bg-slate-800 cursor-pointer"
+                          >
+                            Copy URL
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-700 block mb-1">𝕏 Client ID (OAuth 2.0)</label>
+                          <input
+                            type="text"
+                            value={inputXClientId}
+                            onChange={(e) => setInputXClientId(e.target.value)}
+                            placeholder="e.g. M1xxxxxxxxxxxxxxxxxxx"
+                            className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-black"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-bold text-slate-700 block mb-1">𝕏 Client Secret</label>
+                          <input
+                            type="password"
+                            value={inputXClientSecret}
+                            onChange={(e) => setInputXClientSecret(e.target.value)}
+                            placeholder="Enter OAuth 2.0 Client Secret"
+                            className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-black"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </details>
                 </div>
-                <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-800 flex items-center gap-1.5">
-                  <span>✓</span>
-                  <span className="font-medium font-mono text-[11px]">tweet.read & users.read</span>
-                </div>
-                <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-800 flex items-center gap-1.5">
-                  <span>✓</span>
-                  <span className="font-medium">Multi-Tweet Threads</span>
-                </div>
-                <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-800 flex items-center gap-1.5">
-                  <span>✓</span>
-                  <span className="font-medium font-mono text-[11px]">offline.access</span>
-                </div>
-                <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-800 flex items-center gap-1.5">
-                  <span>✓</span>
-                  <span className="font-medium font-mono text-[11px]">media.write (Images)</span>
+              )}
+
+              {/* Granted Capabilities Matrix */}
+              <div className="space-y-2">
+                <span className="text-xs font-semibold text-slate-700 block">Granted Permissions & Capabilities</span>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-800 flex items-center gap-1.5">
+                    <span>✓</span>
+                    <span className="font-medium font-mono text-[11px]">tweet.write</span>
+                  </div>
+                  <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-800 flex items-center gap-1.5">
+                    <span>✓</span>
+                    <span className="font-medium font-mono text-[11px]">tweet.read & users.read</span>
+                  </div>
+                  <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-800 flex items-center gap-1.5">
+                    <span>✓</span>
+                    <span className="font-medium">Multi-Tweet Threads</span>
+                  </div>
+                  <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-800 flex items-center gap-1.5">
+                    <span>✓</span>
+                    <span className="font-medium font-mono text-[11px]">offline.access</span>
+                  </div>
+                  <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-100 text-emerald-800 flex items-center gap-1.5">
+                    <span>✓</span>
+                    <span className="font-medium font-mono text-[11px]">media.write (Images)</span>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {/* Actions (Sticky bottom bar) */}
-            <div className="sticky bottom-0 bg-white pt-3 pb-1 border-t border-slate-100 flex items-center justify-between gap-3 mt-3 z-10">
-              {xConnected ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={handleDisconnectX}
-                    disabled={isDisconnectingX}
-                    className="px-4 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer"
-                  >
-                    {isDisconnectingX ? 'Disconnecting...' : 'Disconnect Account'}
-                  </button>
-                  <div className="flex items-center gap-2">
+              {/* Actions (Sticky bottom bar) */}
+              <div className="sticky bottom-0 bg-white pt-3 pb-1 border-t border-slate-100 flex items-center justify-between gap-3 mt-3 z-10">
+                {xConnected ? (
+                  <>
                     <button
                       type="button"
-                      onClick={handleConnectXDirect}
-                      disabled={isConnectingX}
-                      className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-black hover:bg-slate-800 transition shadow-sm cursor-pointer"
+                      onClick={handleDisconnectX}
+                      disabled={isDisconnectingX}
+                      className="px-4 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition cursor-pointer"
                     >
-                      {isConnectingX ? 'Refreshing...' : '🔄 Reconnect 𝕏'}
+                      {isDisconnectingX ? 'Disconnecting...' : 'Disconnect Account'}
                     </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleConnectXDirect}
+                        disabled={isConnectingX}
+                        className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-black hover:bg-slate-800 transition shadow-sm cursor-pointer"
+                      >
+                        {isConnectingX ? 'Refreshing...' : '🔄 Reconnect 𝕏'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setIsXModalOpen(false)}
+                        className="px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
+                      >
+                        Close
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
                     <button
                       type="button"
                       onClick={() => setIsXModalOpen(false)}
                       className="px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
                     >
-                      Close
+                      Cancel
                     </button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setIsXModalOpen(false)}
-                    className="px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      if (inputXClientId.trim() || inputXClientSecret.trim()) {
-                        setIsConnectingX(true);
-                        try {
-                          await fetch('/api/auth/credentials', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({
-                              xClientId: inputXClientId.trim(),
-                              xClientSecret: inputXClientSecret.trim(),
-                            }),
-                          });
-                        } catch { }
-                      }
-                      handleConnectXDirect();
-                    }}
-                    disabled={isConnectingX}
-                    className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-black hover:bg-slate-800 transition shadow-sm flex items-center gap-2 cursor-pointer"
-                  >
-                    <span>{isConnectingX ? 'Connecting...' : '🔗 Connect 𝕏 (Twitter) Profile with 1-Tap'}</span>
-                  </button>
-                </>
-              )}
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (inputXClientId.trim() || inputXClientSecret.trim()) {
+                          setIsConnectingX(true);
+                          try {
+                            await fetch('/api/auth/credentials', {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({
+                                xClientId: inputXClientId.trim(),
+                                xClientSecret: inputXClientSecret.trim(),
+                              }),
+                            });
+                          } catch { }
+                        }
+                        handleConnectXDirect();
+                      }}
+                      disabled={isConnectingX}
+                      className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-black hover:bg-slate-800 transition shadow-sm flex items-center gap-2 cursor-pointer"
+                    >
+                      <span>{isConnectingX ? 'Connecting...' : '🔗 Connect 𝕏 (Twitter) Profile with 1-Tap'}</span>
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )
+      }
 
       {/* ===================================================================== */}
       {/* BRUTAL 10+ YEAR GHOSTWRITER REVIEW MODAL */}
 
       {/* ===================================================================== */}
 
-      {activeReviewPost && (
+      {
+        activeReviewPost && (
 
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn overflow-y-auto">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn overflow-y-auto">
 
-          <div className="bg-white border border-slate-200 rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl space-y-6 my-8 animate-scaleUp max-h-[90vh] overflow-y-auto">
+            <div className="bg-white border border-slate-200 rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl space-y-6 my-8 animate-scaleUp max-h-[90vh] overflow-y-auto">
 
-            {/* Modal Header */}
+              {/* Modal Header */}
 
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-4">
 
-              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3">
 
-                <div className="w-10 h-10 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-700 text-lg font-black shadow-xs">
+                  <div className="w-10 h-10 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-700 text-lg font-black shadow-xs">
 
-                  🔍
-
-                </div>
-
-                <div>
-
-                  <div className="flex items-center gap-2">
-
-                    <h3 className="text-base font-extrabold text-slate-900 tracking-tight">
-
-                      Brutal 10+ Year Ghostwriter Audit
-
-                    </h3>
-
-                    <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-900 text-white uppercase tracking-wider">
-
-                      Zero Fluff
-
-                    </span>
+                    🔍
 
                   </div>
 
-                  <p className="text-xs text-slate-500">
+                  <div>
 
-                    Unvarnished algorithm &amp; audience evaluation by an elite LinkedIn ghostwriter.
+                    <div className="flex items-center gap-2">
 
-                  </p>
+                      <h3 className="text-base font-extrabold text-slate-900 tracking-tight">
 
-                </div>
+                        Brutal 10+ Year Ghostwriter Audit
 
-              </div>
+                      </h3>
 
-              <button
+                      <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-900 text-white uppercase tracking-wider">
 
-                type="button"
+                        Zero Fluff
 
-                onClick={() => {
-
-                  setActiveReviewPost(null);
-
-                  setActiveReviewData(null);
-
-                }}
-
-                className="text-slate-400 hover:text-slate-700 text-lg font-bold p-1 rounded-lg hover:bg-slate-100 transition cursor-pointer"
-
-              >
-
-                ✕
-
-              </button>
-
-            </div>
-
-            {/* Loading State */}
-
-            {isLoadingReview && (
-
-              <div className="py-16 text-center space-y-3">
-
-                <div className="w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
-
-                <p className="text-xs font-semibold text-slate-700">
-
-                  Senior Ghostwriter is dissecting your Hook, mobile fold cutoff, and audience tension...
-
-                </p>
-
-                <span className="text-[11px] text-slate-400 font-mono">
-
-                  Evaluating 1-3-1 cadence &amp; anti-slop rules
-
-                </span>
-
-              </div>
-
-            )}
-
-            {/* Loaded Review Data */}
-
-            {!isLoadingReview && activeReviewData && (
-
-              <div className="space-y-5">
-
-                {/* Score & Viral Potential Header Pill */}
-
-                <div className="flex items-center justify-between bg-slate-50 border border-slate-200/90 rounded-2xl p-4 flex-wrap gap-3">
-
-                  <div className="flex items-center gap-3">
-
-                    <div className="text-3xl font-black text-slate-900 font-mono">
-
-                      ★ {activeReviewData.totalScore?.toFixed(1) || '8.8'}
-
-                      <span className="text-xs text-slate-500 font-normal"> / 10.0</span>
+                      </span>
 
                     </div>
 
-                    <div>
+                    <p className="text-xs text-slate-500">
 
-                      <span className="text-[10px] uppercase font-bold text-slate-500 block">Quality Verdict</span>
+                      Unvarnished algorithm &amp; audience evaluation by an elite LinkedIn ghostwriter.
+
+                    </p>
+
+                  </div>
+
+                </div>
+
+                <button
+
+                  type="button"
+
+                  onClick={() => {
+
+                    setActiveReviewPost(null);
+
+                    setActiveReviewData(null);
+
+                  }}
+
+                  className="text-slate-400 hover:text-slate-700 text-lg font-bold p-1 rounded-lg hover:bg-slate-100 transition cursor-pointer"
+
+                >
+
+                  ✕
+
+                </button>
+
+              </div>
+
+              {/* Loading State */}
+
+              {isLoadingReview && (
+
+                <div className="py-16 text-center space-y-3">
+
+                  <div className="w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
+
+                  <p className="text-xs font-semibold text-slate-700">
+
+                    Senior Ghostwriter is dissecting your Hook, mobile fold cutoff, and audience tension...
+
+                  </p>
+
+                  <span className="text-[11px] text-slate-400 font-mono">
+
+                    Evaluating 1-3-1 cadence &amp; anti-slop rules
+
+                  </span>
+
+                </div>
+
+              )}
+
+              {/* Loaded Review Data */}
+
+              {!isLoadingReview && activeReviewData && (
+
+                <div className="space-y-5">
+
+                  {/* Score & Viral Potential Header Pill */}
+
+                  <div className="flex items-center justify-between bg-slate-50 border border-slate-200/90 rounded-2xl p-4 flex-wrap gap-3">
+
+                    <div className="flex items-center gap-3">
+
+                      <div className="text-3xl font-black text-slate-900 font-mono">
+
+                        ★ {activeReviewData.totalScore?.toFixed(1) || '8.8'}
+
+                        <span className="text-xs text-slate-500 font-normal"> / 10.0</span>
+
+                      </div>
+
+                      <div>
+
+                        <span className="text-[10px] uppercase font-bold text-slate-500 block">Quality Verdict</span>
+
+                        <span
+
+                          className={`text-xs font-bold ${activeReviewData.passed ? 'text-emerald-700' : 'text-rose-700'
+
+                            }`}
+
+                        >
+
+                          {activeReviewData.passed ? '✓ Approved for Feed Distribution' : '⚙️ Gate Failed (< 8.0/10)'}
+
+                        </span>
+
+                      </div>
+
+                    </div>
+
+                    <div className="flex items-center gap-2">
 
                       <span
 
-                        className={`text-xs font-bold ${activeReviewData.passed ? 'text-emerald-700' : 'text-rose-700'
+                        className={`text-xs font-extrabold px-3 py-1.5 rounded-xl border uppercase tracking-wider ${activeReviewData.viralPotential === 'VIRAL_CATEGORY_LEADER'
+
+                          ? 'bg-purple-50 text-purple-700 border-purple-200 shadow-2xs'
+
+                          : activeReviewData.viralPotential === 'HIGH'
+
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+
+                            : activeReviewData.viralPotential === 'MODERATE'
+
+                              ? 'bg-blue-50 text-blue-700 border-blue-200'
+
+                              : 'bg-rose-50 text-rose-700 border-rose-200'
 
                           }`}
 
                       >
 
-                        {activeReviewData.passed ? '✓ Approved for Feed Distribution' : '⚙️ Gate Failed (< 8.0/10)'}
+                        {activeReviewData.viralPotential === 'VIRAL_CATEGORY_LEADER'
+
+                          ? '🔍 Viral Category Leader'
+
+                          : activeReviewData.viralPotential === 'HIGH'
+
+                            ? '🚀 High Reach Potential'
+
+                            : activeReviewData.viralPotential === 'MODERATE'
+
+                              ? '📈 Moderate Engagement'
+
+                              : '⚙️ High Risk of Flop'}
 
                       </span>
 
@@ -6176,253 +6653,145 @@ export default function FounderDashboardPage() {
 
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  {/* The Brutal Executive Verdict Box */}
 
-                    <span
+                  <div className="bg-rose-50/70 border border-rose-200/80 rounded-2xl p-5 space-y-2">
 
-                      className={`text-xs font-extrabold px-3 py-1.5 rounded-xl border uppercase tracking-wider ${activeReviewData.viralPotential === 'VIRAL_CATEGORY_LEADER'
+                    <div className="flex items-center gap-2 text-rose-800 text-xs font-bold uppercase tracking-wider">
 
-                        ? 'bg-purple-50 text-purple-700 border-purple-200 shadow-2xs'
+                      <span>⚖️ Brutal Ghostwriter Verdict</span>
 
-                        : activeReviewData.viralPotential === 'HIGH'
+                    </div>
 
-                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    <blockquote className="text-sm font-semibold text-slate-900 leading-relaxed italic">
 
-                          : activeReviewData.viralPotential === 'MODERATE'
+                      "{activeReviewData.brutalVerdict || 'Good initial draft with strong scannability.'}"
 
-                            ? 'bg-blue-50 text-blue-700 border-blue-200'
+                    </blockquote>
 
-                            : 'bg-rose-50 text-rose-700 border-rose-200'
+                  </div>
 
-                        }`}
+                  {/* 4-Pillar Score Breakdown */}
 
-                    >
+                  {activeReviewData.breakdown && (
 
-                      {activeReviewData.viralPotential === 'VIRAL_CATEGORY_LEADER'
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
 
-                        ? '🔍 Viral Category Leader'
+                      <div className="p-3 rounded-xl bg-white border border-slate-200 shadow-2xs">
 
-                        : activeReviewData.viralPotential === 'HIGH'
+                        <span className="text-[10px] uppercase font-bold text-slate-500 block">Hook Strength</span>
 
-                          ? '🚀 High Reach Potential'
+                        <span className="text-base font-extrabold text-slate-900 font-mono">
 
-                          : activeReviewData.viralPotential === 'MODERATE'
+                          {activeReviewData.breakdown.hookScore?.toFixed(1) || '2.2'}
 
-                            ? '📈 Moderate Engagement'
+                          <span className="text-[10px] text-slate-400">/2.5</span>
 
-                            : '⚙️ High Risk of Flop'}
+                        </span>
+
+                      </div>
+
+                      <div className="p-3 rounded-xl bg-white border border-slate-200 shadow-2xs">
+
+                        <span className="text-[10px] uppercase font-bold text-slate-500 block">Cadence (1-3-1)</span>
+
+                        <span className="text-base font-extrabold text-slate-900 font-mono">
+
+                          {activeReviewData.breakdown.cadenceScore?.toFixed(1) || '2.2'}
+
+                          <span className="text-[10px] text-slate-400">/2.5</span>
+
+                        </span>
+
+                      </div>
+
+                      <div className="p-3 rounded-xl bg-white border border-slate-200 shadow-2xs">
+
+                        <span className="text-[10px] uppercase font-bold text-slate-500 block">Specificity &amp; Scars</span>
+
+                        <span className="text-base font-extrabold text-slate-900 font-mono">
+
+                          {activeReviewData.breakdown.specificityScore?.toFixed(1) || '2.2'}
+
+                          <span className="text-[10px] text-slate-400">/2.5</span>
+
+                        </span>
+
+                      </div>
+
+                      <div className="p-3 rounded-xl bg-white border border-slate-200 shadow-2xs">
+
+                        <span className="text-[10px] uppercase font-bold text-slate-500 block">Closing Virality</span>
+
+                        <span className="text-base font-extrabold text-slate-900 font-mono">
+
+                          {activeReviewData.breakdown.engagementScore?.toFixed(1) || '2.2'}
+
+                          <span className="text-[10px] text-slate-400">/2.5</span>
+
+                        </span>
+
+                      </div>
+
+                    </div>
+
+                  )}
+
+                  {/* Line-by-Line Roasts */}
+
+                  <div className="space-y-2.5">
+
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-700 block">
+
+                      Diagnostic Line-by-Line Roasts:
 
                     </span>
 
-                  </div>
+                    <div className="space-y-2 text-xs text-slate-700">
 
-                </div>
+                      {activeReviewData.hookRoast && (
 
-                {/* The Brutal Executive Verdict Box */}
+                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-2.5">
 
-                <div className="bg-rose-50/70 border border-rose-200/80 rounded-2xl p-5 space-y-2">
+                          <span className="text-rose-600 font-bold flex-shrink-0">🪝 Hook:</span>
 
-                  <div className="flex items-center gap-2 text-rose-800 text-xs font-bold uppercase tracking-wider">
-
-                    <span>⚖️ Brutal Ghostwriter Verdict</span>
-
-                  </div>
-
-                  <blockquote className="text-sm font-semibold text-slate-900 leading-relaxed italic">
-
-                    "{activeReviewData.brutalVerdict || 'Good initial draft with strong scannability.'}"
-
-                  </blockquote>
-
-                </div>
-
-                {/* 4-Pillar Score Breakdown */}
-
-                {activeReviewData.breakdown && (
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
-
-                    <div className="p-3 rounded-xl bg-white border border-slate-200 shadow-2xs">
-
-                      <span className="text-[10px] uppercase font-bold text-slate-500 block">Hook Strength</span>
-
-                      <span className="text-base font-extrabold text-slate-900 font-mono">
-
-                        {activeReviewData.breakdown.hookScore?.toFixed(1) || '2.2'}
-
-                        <span className="text-[10px] text-slate-400">/2.5</span>
-
-                      </span>
-
-                    </div>
-
-                    <div className="p-3 rounded-xl bg-white border border-slate-200 shadow-2xs">
-
-                      <span className="text-[10px] uppercase font-bold text-slate-500 block">Cadence (1-3-1)</span>
-
-                      <span className="text-base font-extrabold text-slate-900 font-mono">
-
-                        {activeReviewData.breakdown.cadenceScore?.toFixed(1) || '2.2'}
-
-                        <span className="text-[10px] text-slate-400">/2.5</span>
-
-                      </span>
-
-                    </div>
-
-                    <div className="p-3 rounded-xl bg-white border border-slate-200 shadow-2xs">
-
-                      <span className="text-[10px] uppercase font-bold text-slate-500 block">Specificity &amp; Scars</span>
-
-                      <span className="text-base font-extrabold text-slate-900 font-mono">
-
-                        {activeReviewData.breakdown.specificityScore?.toFixed(1) || '2.2'}
-
-                        <span className="text-[10px] text-slate-400">/2.5</span>
-
-                      </span>
-
-                    </div>
-
-                    <div className="p-3 rounded-xl bg-white border border-slate-200 shadow-2xs">
-
-                      <span className="text-[10px] uppercase font-bold text-slate-500 block">Closing Virality</span>
-
-                      <span className="text-base font-extrabold text-slate-900 font-mono">
-
-                        {activeReviewData.breakdown.engagementScore?.toFixed(1) || '2.2'}
-
-                        <span className="text-[10px] text-slate-400">/2.5</span>
-
-                      </span>
-
-                    </div>
-
-                  </div>
-
-                )}
-
-                {/* Line-by-Line Roasts */}
-
-                <div className="space-y-2.5">
-
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-700 block">
-
-                    Diagnostic Line-by-Line Roasts:
-
-                  </span>
-
-                  <div className="space-y-2 text-xs text-slate-700">
-
-                    {activeReviewData.hookRoast && (
-
-                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-2.5">
-
-                        <span className="text-rose-600 font-bold flex-shrink-0">🪝 Hook:</span>
-
-                        <span>{activeReviewData.hookRoast}</span>
-
-                      </div>
-
-                    )}
-
-                    {activeReviewData.cadenceRoast && (
-
-                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-2.5">
-
-                        <span className="text-indigo-600 font-bold flex-shrink-0">🎼 Cadence:</span>
-
-                        <span>{activeReviewData.cadenceRoast}</span>
-
-                      </div>
-
-                    )}
-
-                    {activeReviewData.specificityRoast && (
-
-                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-2.5">
-
-                        <span className="text-emerald-600 font-bold flex-shrink-0">🎯 Specifics:</span>
-
-                        <span>{activeReviewData.specificityRoast}</span>
-
-                      </div>
-
-                    )}
-
-                    {activeReviewData.ctaRoast && (
-
-                      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-2.5">
-
-                        <span className="text-blue-600 font-bold flex-shrink-0">📣 Closing CTA:</span>
-
-                        <span>{activeReviewData.ctaRoast}</span>
-
-                      </div>
-
-                    )}
-
-                  </div>
-
-                </div>
-
-                {/* Actionable Ghostwriter Rewrites (if present) */}
-
-                {activeReviewData.actionableRewrites && (
-
-                  <div className="bg-blue-50/60 border border-blue-200 rounded-2xl p-5 space-y-3">
-
-                    <span className="text-xs font-bold uppercase tracking-wider text-blue-900 block">
-
-                      💡 Ghostwriter's Suggested Rewrites:
-
-                    </span>
-
-                    <div className="space-y-2 text-xs font-mono">
-
-                      {activeReviewData.actionableRewrites.line1Rewrite && (
-
-                        <div className="p-2.5 rounded-lg bg-white border border-blue-200/80 text-slate-900">
-
-                          <span className="text-[10px] uppercase font-bold text-blue-600 block mb-0.5">
-
-                            Line 1 Rewrite (Under 55 Chars):
-
-                          </span>
-
-                          "{activeReviewData.actionableRewrites.line1Rewrite}"
+                          <span>{activeReviewData.hookRoast}</span>
 
                         </div>
 
                       )}
 
-                      {activeReviewData.actionableRewrites.line2Rewrite && (
+                      {activeReviewData.cadenceRoast && (
 
-                        <div className="p-2.5 rounded-lg bg-white border border-blue-200/80 text-slate-900">
+                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-2.5">
 
-                          <span className="text-[10px] uppercase font-bold text-blue-600 block mb-0.5">
+                          <span className="text-indigo-600 font-bold flex-shrink-0">🎼 Cadence:</span>
 
-                            Line 2 Cliffhanger:
-
-                          </span>
-
-                          "{activeReviewData.actionableRewrites.line2Rewrite}"
+                          <span>{activeReviewData.cadenceRoast}</span>
 
                         </div>
 
                       )}
 
-                      {activeReviewData.actionableRewrites.closingQuestionRewrite && (
+                      {activeReviewData.specificityRoast && (
 
-                        <div className="p-2.5 rounded-lg bg-white border border-blue-200/80 text-slate-900">
+                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-2.5">
 
-                          <span className="text-[10px] uppercase font-bold text-blue-600 block mb-0.5">
+                          <span className="text-emerald-600 font-bold flex-shrink-0">🎯 Specifics:</span>
 
-                            Closing Diagnostic Question:
+                          <span>{activeReviewData.specificityRoast}</span>
 
-                          </span>
+                        </div>
 
-                          "{activeReviewData.actionableRewrites.closingQuestionRewrite}"
+                      )}
+
+                      {activeReviewData.ctaRoast && (
+
+                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-2.5">
+
+                          <span className="text-blue-600 font-bold flex-shrink-0">📣 Closing CTA:</span>
+
+                          <span>{activeReviewData.ctaRoast}</span>
 
                         </div>
 
@@ -6432,545 +6801,855 @@ export default function FounderDashboardPage() {
 
                   </div>
 
-                )}
+                  {/* Actionable Ghostwriter Rewrites (if present) */}
 
-              </div>
+                  {activeReviewData.actionableRewrites && (
 
-            )}
+                    <div className="bg-blue-50/60 border border-blue-200 rounded-2xl p-5 space-y-3">
 
-            {/* Modal Footer Actions */}
+                      <span className="text-xs font-bold uppercase tracking-wider text-blue-900 block">
 
-            <div className="flex items-center justify-between gap-3 pt-4 border-t border-slate-100">
+                        💡 Ghostwriter's Suggested Rewrites:
 
-              <button
+                      </span>
 
-                type="button"
+                      <div className="space-y-2 text-xs font-mono">
 
-                onClick={() => {
+                        {activeReviewData.actionableRewrites.line1Rewrite && (
 
-                  setActiveReviewPost(null);
+                          <div className="p-2.5 rounded-lg bg-white border border-blue-200/80 text-slate-900">
 
-                  setActiveReviewData(null);
+                            <span className="text-[10px] uppercase font-bold text-blue-600 block mb-0.5">
 
-                }}
+                              Line 1 Rewrite (Under 55 Chars):
 
-                className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
+                            </span>
 
-              >
+                            "{activeReviewData.actionableRewrites.line1Rewrite}"
 
-                Close Audit
+                          </div>
 
-              </button>
+                        )}
 
-              {activeReviewPost && (
+                        {activeReviewData.actionableRewrites.line2Rewrite && (
 
-                <Link
+                          <div className="p-2.5 rounded-lg bg-white border border-blue-200/80 text-slate-900">
 
-                  href={`/editor/${activeReviewPost.id}`}
+                            <span className="text-[10px] uppercase font-bold text-blue-600 block mb-0.5">
 
-                  className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-sm transition flex items-center gap-1.5"
+                              Line 2 Cliffhanger:
+
+                            </span>
+
+                            "{activeReviewData.actionableRewrites.line2Rewrite}"
+
+                          </div>
+
+                        )}
+
+                        {activeReviewData.actionableRewrites.closingQuestionRewrite && (
+
+                          <div className="p-2.5 rounded-lg bg-white border border-blue-200/80 text-slate-900">
+
+                            <span className="text-[10px] uppercase font-bold text-blue-600 block mb-0.5">
+
+                              Closing Diagnostic Question:
+
+                            </span>
+
+                            "{activeReviewData.actionableRewrites.closingQuestionRewrite}"
+
+                          </div>
+
+                        )}
+
+                      </div>
+
+                    </div>
+
+                  )}
+
+                </div>
+
+              )}
+
+              {/* Modal Footer Actions */}
+
+              <div className="flex items-center justify-between gap-3 pt-4 border-t border-slate-100">
+
+                <button
+
+                  type="button"
+
+                  onClick={() => {
+
+                    setActiveReviewPost(null);
+
+                    setActiveReviewData(null);
+
+                  }}
+
+                  className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
 
                 >
 
-                  <span>✏️ Open in Studio Editor to Apply Rewrites →</span>
+                  Close Audit
 
-                </Link>
+                </button>
 
-              )}
+                {activeReviewPost && (
+
+                  <Link
+
+                    href={`/editor/${activeReviewPost.id}`}
+
+                    className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-sm transition flex items-center gap-1.5"
+
+                  >
+
+                    <span>✏️ Open in Studio Editor to Apply Rewrites →</span>
+
+                  </Link>
+
+                )}
+
+              </div>
 
             </div>
 
           </div>
 
-        </div>
-
-      )}
+        )
+      }
 
       {/* ⌘K Command Palette Modal (Linear / Raycast Style) */}
-      {isCommandPaletteOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-start justify-center pt-16 sm:pt-24 p-4 animate-in fade-in duration-100"
-          onClick={() => setIsCommandPaletteOpen(false)}
-        >
+      {
+        isCommandPaletteOpen && (
           <div
-            className="w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[80vh] animate-in zoom-in-95 duration-150"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-start justify-center pt-16 sm:pt-24 p-4 animate-in fade-in duration-100"
+            onClick={() => setIsCommandPaletteOpen(false)}
           >
-            {/* Search Input Bar */}
-            <div className="flex items-center gap-3 px-4 py-3.5 border-b border-slate-100 bg-slate-50/70">
-              <span className="text-slate-400 text-base">🔍</span>
-              <input
-                type="text"
-                autoFocus
-                value={commandPaletteQuery}
-                onChange={(e) => {
-                  setCommandPaletteQuery(e.target.value);
-                  setCommandPaletteSelectedIndex(0);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'ArrowDown') {
-                    e.preventDefault();
-                    setCommandPaletteSelectedIndex((prev) =>
-                      Math.min(filteredCommands.length - 1, prev + 1)
-                    );
-                  } else if (e.key === 'ArrowUp') {
-                    e.preventDefault();
-                    setCommandPaletteSelectedIndex((prev) => Math.max(0, prev - 1));
-                  } else if (e.key === 'Enter') {
-                    e.preventDefault();
-                    if (filteredCommands[commandPaletteSelectedIndex]) {
-                      filteredCommands[commandPaletteSelectedIndex].action();
+            <div
+              className="w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[80vh] animate-in zoom-in-95 duration-150"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Search Input Bar */}
+              <div className="flex items-center gap-3 px-4 py-3.5 border-b border-slate-100 bg-slate-50/70">
+                <span className="text-slate-400 text-base">🔍</span>
+                <input
+                  type="text"
+                  autoFocus
+                  value={commandPaletteQuery}
+                  onChange={(e) => {
+                    setCommandPaletteQuery(e.target.value);
+                    setCommandPaletteSelectedIndex(0);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'ArrowDown') {
+                      e.preventDefault();
+                      setCommandPaletteSelectedIndex((prev) =>
+                        Math.min(filteredCommands.length - 1, prev + 1)
+                      );
+                    } else if (e.key === 'ArrowUp') {
+                      e.preventDefault();
+                      setCommandPaletteSelectedIndex((prev) => Math.max(0, prev - 1));
+                    } else if (e.key === 'Enter') {
+                      e.preventDefault();
+                      if (filteredCommands[commandPaletteSelectedIndex]) {
+                        filteredCommands[commandPaletteSelectedIndex].action();
+                      }
+                    } else if (e.key === 'Escape') {
+                      setIsCommandPaletteOpen(false);
                     }
-                  } else if (e.key === 'Escape') {
-                    setIsCommandPaletteOpen(false);
-                  }
-                }}
-                placeholder="Type a command or search actions... (e.g. Autopilot, Voice, Settings)"
-                className="flex-1 bg-transparent text-sm text-slate-800 placeholder-slate-400 font-medium focus:outline-none"
-              />
-              <span className="text-[11px] font-bold text-slate-400 bg-slate-200/70 px-2 py-0.5 rounded border border-slate-300">
-                ESC
-              </span>
-            </div>
+                  }}
+                  placeholder="Type a command or search actions... (e.g. Autopilot, Voice, Settings)"
+                  className="flex-1 bg-transparent text-sm text-slate-800 placeholder-slate-400 font-medium focus:outline-none"
+                />
+                <span className="text-[11px] font-bold text-slate-400 bg-slate-200/70 px-2 py-0.5 rounded border border-slate-300">
+                  ESC
+                </span>
+              </div>
 
-            {/* Command Results List */}
-            <div className="flex-1 overflow-y-auto p-2 space-y-1">
-              {filteredCommands.length === 0 ? (
-                <div className="py-12 text-center text-xs text-slate-400 font-medium">
-                  No commands matching "{commandPaletteQuery}"
-                </div>
-              ) : (
-                filteredCommands.map((item, idx) => {
-                  const isSelected = idx === commandPaletteSelectedIndex;
-                  return (
-                    <div
-                      key={item.id}
-                      onClick={() => item.action()}
-                      onMouseEnter={() => setCommandPaletteSelectedIndex(idx)}
-                      className={`px-3.5 py-2.5 rounded-xl flex items-center justify-between cursor-pointer transition ${isSelected
-                        ? 'bg-blue-600 text-white shadow-xs'
-                        : 'text-slate-700 hover:bg-slate-100'
-                        }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <span className="text-base">{item.title.split(' ')[0]}</span>
-                        <div>
-                          <div className={`text-xs font-bold leading-tight ${isSelected ? 'text-white' : 'text-slate-900'}`}>
-                            {item.title.split(' ').slice(1).join(' ')}
-                          </div>
-                          <div className={`text-[11px] ${isSelected ? 'text-blue-100' : 'text-slate-500'}`}>
-                            {item.subtitle}
+              {/* Command Results List */}
+              <div className="flex-1 overflow-y-auto p-2 space-y-1">
+                {filteredCommands.length === 0 ? (
+                  <div className="py-12 text-center text-xs text-slate-400 font-medium">
+                    No commands matching "{commandPaletteQuery}"
+                  </div>
+                ) : (
+                  filteredCommands.map((item, idx) => {
+                    const isSelected = idx === commandPaletteSelectedIndex;
+                    return (
+                      <div
+                        key={item.id}
+                        onClick={() => item.action()}
+                        onMouseEnter={() => setCommandPaletteSelectedIndex(idx)}
+                        className={`px-3.5 py-2.5 rounded-xl flex items-center justify-between cursor-pointer transition ${isSelected
+                          ? 'bg-blue-600 text-white shadow-xs'
+                          : 'text-slate-700 hover:bg-slate-100'
+                          }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <span className="text-base">{item.title.split(' ')[0]}</span>
+                          <div>
+                            <div className={`text-xs font-bold leading-tight ${isSelected ? 'text-white' : 'text-slate-900'}`}>
+                              {item.title.split(' ').slice(1).join(' ')}
+                            </div>
+                            <div className={`text-[11px] ${isSelected ? 'text-blue-100' : 'text-slate-500'}`}>
+                              {item.subtitle}
+                            </div>
                           </div>
                         </div>
+                        <div className="flex items-center gap-2">
+                          <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${isSelected ? 'bg-blue-700/80 text-white' : 'bg-slate-100 text-slate-500 border border-slate-200/80'
+                            }`}>
+                            {item.category}
+                          </span>
+                          {isSelected && (
+                            <span className="text-xs text-blue-200 font-mono">↵</span>
+                          )}
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md ${isSelected ? 'bg-blue-700/80 text-white' : 'bg-slate-100 text-slate-500 border border-slate-200/80'
-                          }`}>
-                          {item.category}
-                        </span>
-                        {isSelected && (
-                          <span className="text-xs text-blue-200 font-mono">↵</span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-
-            {/* Footer Shortcut Tips */}
-            <div className="px-4 py-2 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-              <div className="flex items-center gap-3">
-                <span><kbd className="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-slate-600 font-mono text-[10px]">↑</kbd> <kbd className="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-slate-600 font-mono text-[10px]">↓</kbd> navigate</span>
-                <span><kbd className="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-slate-600 font-mono text-[10px]">↵</kbd> select</span>
-                <span><kbd className="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-slate-600 font-mono text-[10px]">esc</kbd> close</span>
+                    );
+                  })
+                )}
               </div>
-              <span className="font-semibold text-blue-600 text-[10px]">VoiceSpread Raycast Engine</span>
+
+              {/* Footer Shortcut Tips */}
+              <div className="px-4 py-2 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                <div className="flex items-center gap-3">
+                  <span><kbd className="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-slate-600 font-mono text-[10px]">↑</kbd> <kbd className="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-slate-600 font-mono text-[10px]">↓</kbd> navigate</span>
+                  <span><kbd className="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-slate-600 font-mono text-[10px]">↵</kbd> select</span>
+                  <span><kbd className="px-1.5 py-0.5 bg-white border border-slate-200 rounded text-slate-600 font-mono text-[10px]">esc</kbd> close</span>
+                </div>
+                <span className="font-semibold text-blue-600 text-[10px]">VoiceSpread Raycast Engine</span>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )
+      }
 
       {/* ===================================================================== */}
       {/* SAAS DAILY GENERATION LIMIT REACHED / PLAN UPGRADE MODAL */}
       {/* ===================================================================== */}
-      {isQuotaUpgradeModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-fadeIn">
-          <div className="bg-white border border-slate-200 rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl space-y-6 animate-scaleUp relative">
-            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center text-xl font-black shadow-xs">
-                  ⚡
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">Daily Generation Limit Reached</h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Your {generationQuota?.tierName || 'Trial'} allows {generationQuota?.dailyLimit || 3} posts/day (resets at UTC 00:00).
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsQuotaUpgradeModalOpen(false)}
-                className="text-slate-400 hover:text-slate-700 text-lg font-bold p-1 rounded-lg hover:bg-slate-100 transition cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="space-y-3">
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Need more daily post capacity and autonomous Mode 2 trend mining? Choose a plan below to scale your founder presence across LinkedIn &amp; 𝕏:
-              </p>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-                {/* Starter */}
-                <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 hover:border-blue-400 transition flex flex-col justify-between">
-                  <div>
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Starter</div>
-                    <div className="text-lg font-black text-slate-900 mt-0.5">$29<span className="text-xs font-normal text-slate-500">/mo</span></div>
-                    <div className="text-[11px] font-bold text-blue-700 mt-1">5 posts / day</div>
-                    <p className="text-[11px] text-slate-500 mt-1.5 leading-relaxed">Telegram voice intake &amp; 5 standard themes.</p>
-                  </div>
-                  <Link
-                    href="/#pricing"
-                    onClick={() => setIsQuotaUpgradeModalOpen(false)}
-                    className="mt-3 block text-center py-1.5 px-2 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-[11px] font-bold text-slate-800"
-                  >
-                    Select Starter
-                  </Link>
-                </div>
-
-                {/* Founder Pro */}
-                <div className="p-3.5 rounded-2xl border-2 border-blue-600 bg-blue-50/40 relative flex flex-col justify-between shadow-xs">
-                  <div className="absolute -top-2.5 right-3 bg-blue-600 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-full tracking-wider">
-                    Most Popular
+      {
+        isQuotaUpgradeModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-fadeIn">
+            <div className="bg-white border border-slate-200 rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl space-y-6 animate-scaleUp relative">
+              <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center text-xl font-black shadow-xs">
+                    ⚡
                   </div>
                   <div>
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-blue-700">Founder Pro</div>
-                    <div className="text-lg font-black text-slate-900 mt-0.5">$99<span className="text-xs font-normal text-slate-500">/mo</span></div>
-                    <div className="text-[11px] font-bold text-blue-700 mt-1">20 posts / day</div>
-                    <p className="text-[11px] text-slate-500 mt-1.5 leading-relaxed">Mode 2 Trend Mining, BrandBrain, 40+ themes.</p>
+                    <h3 className="text-base font-bold text-slate-900">Daily Generation Limit Reached</h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Your {generationQuota?.tierName || 'Trial'} allows {generationQuota?.dailyLimit || 3} posts/day (resets at UTC 00:00).
+                    </p>
                   </div>
-                  <Link
-                    href="/#pricing"
-                    onClick={() => setIsQuotaUpgradeModalOpen(false)}
-                    className="mt-3 block text-center py-1.5 px-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-[11px] font-bold shadow-xs"
-                  >
-                    Upgrade Pro
-                  </Link>
                 </div>
-
-                {/* Scale Team */}
-                <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 hover:border-slate-400 transition flex flex-col justify-between">
-                  <div>
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Scale Team</div>
-                    <div className="text-lg font-black text-slate-900 mt-0.5">$179<span className="text-xs font-normal text-slate-500">/mo</span></div>
-                    <div className="text-[11px] font-bold text-blue-700 mt-1">50 posts / day</div>
-                    <p className="text-[11px] text-slate-500 mt-1.5 leading-relaxed">Up to 5 profiles, custom typography &amp; team approvals.</p>
-                  </div>
-                  <Link
-                    href="/#pricing"
-                    onClick={() => setIsQuotaUpgradeModalOpen(false)}
-                    className="mt-3 block text-center py-1.5 px-2 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-[11px] font-bold text-slate-800"
-                  >
-                    Select Scale
-                  </Link>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-slate-100">
-              <a
-                href="https://calendly.com/arjunpatel89806/30min"
-                target="_blank"
-                rel="noreferrer"
-                className="text-xs text-blue-600 hover:underline font-semibold flex items-center gap-1"
-              >
-                <span>📅 Need custom limits? Talk to Founder Directly</span>
-              </a>
-              <button
-                type="button"
-                onClick={() => setIsQuotaUpgradeModalOpen(false)}
-                className="text-xs text-slate-500 hover:text-slate-800 font-semibold px-3 py-1.5 rounded-lg hover:bg-slate-100"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ===================================================================== */}
-      {/* MULTI-STEP ACCOUNT DELETION CONFIRMATION MODAL */}
-      {/* ===================================================================== */}
-      {isDeleteModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn overflow-y-auto">
-          <div className="bg-white border border-slate-200 rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-6 animate-scaleUp my-auto">
-            {/* Modal Header */}
-            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-xl flex-shrink-0">
-                  ⚠️
-                </div>
-                <div>
-                  <h3 className="text-lg font-extrabold text-slate-900 tracking-tight">
-                    Delete VoiceSpread Account
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Step 1 of 2: Review consequences &amp; confirm
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!isDeletingAccount) setIsDeleteModalOpen(false);
-                }}
-                className="text-slate-400 hover:text-slate-700 text-lg font-bold p-1 rounded-lg hover:bg-slate-100 transition cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            {/* Impact Warning Box */}
-            <div className="bg-rose-50/70 border border-rose-200/90 rounded-2xl p-4 sm:p-5 space-y-2.5 text-xs text-rose-900">
-              <div className="font-bold text-rose-950 flex items-center gap-1.5 text-sm">
-                <span>Are you sure you want to delete your account?</span>
-              </div>
-              <p className="leading-relaxed text-rose-800">
-                This action is permanent and will take effect immediately:
-              </p>
-              <ul className="list-disc pl-4 space-y-1.5 text-rose-900/90 leading-relaxed font-medium">
-                <li><strong>All Account Data Removed:</strong> Your account, BrandBrain DNA, custom rules, and post history will be permanently deleted.</li>
-                <li><strong>Autopilot Engines Stopped:</strong> Autopilot publishing for 𝕏, Personal LinkedIn, and Company Page will be immediately terminated.</li>
-                <li><strong>Scheduled Posts Cancelled:</strong> Any pending drafts in your Review Queue will not be published.</li>
-                <li><strong>Immediate Sign-Out:</strong> All active sessions on all devices will be terminated and you will be signed out.</li>
-              </ul>
-            </div>
-
-            {/* Safety Verification Input */}
-            <div className="space-y-2">
-              <label className="block text-xs font-bold text-slate-800">
-                To confirm, please type your account email <span className="text-rose-600 font-mono font-bold select-all">{userEmail}</span> or <span className="font-mono font-bold text-slate-900 bg-slate-100 px-1 py-0.5 rounded border border-slate-200">DELETE</span> below:
-              </label>
-              <input
-                type="text"
-                value={deleteConfirmationInput}
-                onChange={(e) => {
-                  setDeleteConfirmationInput(e.target.value);
-                  if (deleteError) setDeleteError(null);
-                }}
-                disabled={isDeletingAccount}
-                placeholder={`Type "${userEmail}" or "DELETE"`}
-                className="w-full rounded-xl bg-slate-50 border border-slate-300 px-4 py-2.5 text-xs text-slate-900 font-mono placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500"
-                autoFocus
-              />
-            </div>
-
-            {deleteError && (
-              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-semibold">
-                ⚠️ {deleteError}
-              </div>
-            )}
-
-            {/* Modal Actions */}
-            <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => setIsDeleteModalOpen(false)}
-                disabled={isDeletingAccount}
-                className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
-              >
-                Cancel
-              </button>
-
-              <button
-                type="button"
-                onClick={handleDeleteAccount}
-                disabled={
-                  isDeletingAccount ||
-                  (deleteConfirmationInput.trim().toLowerCase() !== (userEmail || '').trim().toLowerCase() &&
-                   deleteConfirmationInput.trim() !== 'DELETE')
-                }
-                className={`px-5 py-2.5 rounded-xl text-xs font-bold text-white transition shadow-sm flex items-center gap-2 ${
-                  isDeletingAccount ||
-                  (deleteConfirmationInput.trim().toLowerCase() !== (userEmail || '').trim().toLowerCase() &&
-                   deleteConfirmationInput.trim() !== 'DELETE')
-                    ? 'bg-rose-300 cursor-not-allowed opacity-50'
-                    : 'bg-rose-600 hover:bg-rose-700 cursor-pointer shadow-rose-600/20 shadow-md hover:scale-[1.01]'
-                }`}
-              >
-                <span>{isDeletingAccount ? 'Deleting Account...' : 'Permanently Delete My Account'}</span>
-                <span>→</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 📄 High-Status In-Page 1080x1350 PDF Carousel Viewer & Document Inspector Modal */}
-      {viewingPdfPost && (
-        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto animate-in fade-in duration-200">
-          <div className="bg-slate-900 border border-slate-700/80 rounded-3xl max-w-5xl w-full text-white shadow-2xl overflow-hidden my-auto flex flex-col max-h-[92vh]">
-            {/* Header */}
-            <div className="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between gap-3 bg-slate-950/60">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-xl flex-shrink-0">
-                  📄
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">
-                      1080×1350 Vector PDF
-                    </span>
-                    <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
-                      5-Slide High-Dwell Deck
-                    </span>
-                    <span className="text-xs text-slate-400 font-mono">
-                      Target: {viewingPdfPost.targetPlatform === 'BOTH' ? 'LinkedIn + 𝕏' : viewingPdfPost.targetPlatform === 'X_TWITTER' ? '𝕏 Twitter' : viewingPdfPost.linkedinTargetType === 'ORGANIZATION' ? 'Company Page' : 'Personal Profile'}
-                    </span>
-                  </div>
-                  <h3 className="font-extrabold text-sm sm:text-base text-white truncate mt-1">
-                    {viewingPdfPost.finalText ? viewingPdfPost.finalText.split('\n')[0] : 'VoiceSpread Carousel Deck'}
-                  </h3>
-                </div>
-              </div>
-
-              {/* Utility actions */}
-              <div className="flex items-center gap-2 flex-shrink-0">
-                <a
-                  href={`/api/posts/${viewingPdfPost.id}/pdf`}
-                  download={`VoiceSpread-Carousel-${viewingPdfPost.id}.pdf`}
-                  className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-md shadow-blue-600/25 transition cursor-pointer"
-                  title="Download binary PDF for direct LinkedIn document posting"
-                >
-                  <span>⬇️ Download PDF</span>
-                </a>
-
-                <a
-                  href={`/api/posts/${viewingPdfPost.id}/pdf`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs flex items-center gap-1 border border-slate-700 transition"
-                  title="Open PDF directly in a new browser tab"
-                >
-                  <span>↗ Open Tab</span>
-                </a>
-
                 <button
                   type="button"
-                  onClick={() => setViewingPdfPost(null)}
-                  className="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center font-bold text-sm transition cursor-pointer"
+                  onClick={() => setIsQuotaUpgradeModalOpen(false)}
+                  className="text-slate-400 hover:text-slate-700 text-lg font-bold p-1 rounded-lg hover:bg-slate-100 transition cursor-pointer"
                 >
                   ✕
                 </button>
               </div>
-            </div>
 
-            {/* Modal Body */}
-            <div className="p-4 sm:p-6 overflow-y-auto space-y-6">
-              {/* PDF Vector Stream Iframe */}
-              <div className="bg-black rounded-2xl border border-slate-800 p-2 overflow-hidden shadow-2xl flex flex-col items-center">
-                <div className="w-full flex items-center justify-between px-3 py-2 text-xs text-slate-400 border-b border-slate-800/80">
-                  <span className="font-mono text-[11px] flex items-center gap-1.5 text-emerald-400 font-semibold">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                    Live Embedded PDF Stream • 1080×1350 Aspect Ratio
-                  </span>
-                  <span className="text-[11px] font-mono text-slate-400">
-                    Scroll inside to navigate all 5 vector pages
-                  </span>
+              <div className="space-y-3">
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Need more daily post capacity and autonomous Mode 2 trend mining? Choose a plan below to scale your founder presence across LinkedIn &amp; 𝕏:
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                  {/* Starter */}
+                  <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 hover:border-blue-400 transition flex flex-col justify-between">
+                    <div>
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Starter</div>
+                      <div className="text-lg font-black text-slate-900 mt-0.5">$29<span className="text-xs font-normal text-slate-500">/mo</span></div>
+                      <div className="text-[11px] font-bold text-blue-700 mt-1">5 posts / day</div>
+                      <p className="text-[11px] text-slate-500 mt-1.5 leading-relaxed">Telegram voice intake &amp; 5 standard themes.</p>
+                    </div>
+                    <Link
+                      href="/#pricing"
+                      onClick={() => setIsQuotaUpgradeModalOpen(false)}
+                      className="mt-3 block text-center py-1.5 px-2 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-[11px] font-bold text-slate-800"
+                    >
+                      Select Starter
+                    </Link>
+                  </div>
+
+                  {/* Founder Pro */}
+                  <div className="p-3.5 rounded-2xl border-2 border-blue-600 bg-blue-50/40 relative flex flex-col justify-between shadow-xs">
+                    <div className="absolute -top-2.5 right-3 bg-blue-600 text-white text-[9px] font-black uppercase px-2 py-0.5 rounded-full tracking-wider">
+                      Most Popular
+                    </div>
+                    <div>
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-blue-700">Founder Pro</div>
+                      <div className="text-lg font-black text-slate-900 mt-0.5">$99<span className="text-xs font-normal text-slate-500">/mo</span></div>
+                      <div className="text-[11px] font-bold text-blue-700 mt-1">20 posts / day</div>
+                      <p className="text-[11px] text-slate-500 mt-1.5 leading-relaxed">Mode 2 Trend Mining, BrandBrain, 40+ themes.</p>
+                    </div>
+                    <Link
+                      href="/#pricing"
+                      onClick={() => setIsQuotaUpgradeModalOpen(false)}
+                      className="mt-3 block text-center py-1.5 px-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-[11px] font-bold shadow-xs"
+                    >
+                      Upgrade Pro
+                    </Link>
+                  </div>
+
+                  {/* Scale Team */}
+                  <div className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 hover:border-slate-400 transition flex flex-col justify-between">
+                    <div>
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Scale Team</div>
+                      <div className="text-lg font-black text-slate-900 mt-0.5">$179<span className="text-xs font-normal text-slate-500">/mo</span></div>
+                      <div className="text-[11px] font-bold text-blue-700 mt-1">50 posts / day</div>
+                      <p className="text-[11px] text-slate-500 mt-1.5 leading-relaxed">Up to 5 profiles, custom typography &amp; team approvals.</p>
+                    </div>
+                    <Link
+                      href="/#pricing"
+                      onClick={() => setIsQuotaUpgradeModalOpen(false)}
+                      className="mt-3 block text-center py-1.5 px-2 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg text-[11px] font-bold text-slate-800"
+                    >
+                      Select Scale
+                    </Link>
+                  </div>
                 </div>
-                <iframe
-                  src={`/api/posts/${viewingPdfPost.id}/pdf#toolbar=1&navpanes=0`}
-                  className="w-full h-[540px] sm:h-[620px] rounded-xl border border-slate-800 bg-black mt-2"
-                  title="In-Page PDF Carousel Viewer"
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-slate-100">
+                <a
+                  href="https://calendly.com/arjunpatel89806/30min"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-xs text-blue-600 hover:underline font-semibold flex items-center gap-1"
+                >
+                  <span>📅 Need custom limits? Talk to Founder Directly</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setIsQuotaUpgradeModalOpen(false)}
+                  className="text-xs text-slate-500 hover:text-slate-800 font-semibold px-3 py-1.5 rounded-lg hover:bg-slate-100"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        )
+      }
+
+      {/* ===================================================================== */}
+      {/* MULTI-STEP ACCOUNT DELETION CONFIRMATION MODAL */}
+      {/* ===================================================================== */}
+      {
+        isDeleteModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn overflow-y-auto">
+            <div className="bg-white border border-slate-200 rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl space-y-6 animate-scaleUp my-auto">
+              {/* Modal Header */}
+              <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-xl flex-shrink-0">
+                    ⚠️
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-extrabold text-slate-900 tracking-tight">
+                      Delete VoiceSpread Account
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Step 1 of 2: Review consequences &amp; confirm
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!isDeletingAccount) setIsDeleteModalOpen(false);
+                  }}
+                  className="text-slate-400 hover:text-slate-700 text-lg font-bold p-1 rounded-lg hover:bg-slate-100 transition cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+
+              {/* Impact Warning Box */}
+              <div className="bg-rose-50/70 border border-rose-200/90 rounded-2xl p-4 sm:p-5 space-y-2.5 text-xs text-rose-900">
+                <div className="font-bold text-rose-950 flex items-center gap-1.5 text-sm">
+                  <span>Are you sure you want to delete your account?</span>
+                </div>
+                <p className="leading-relaxed text-rose-800">
+                  This action is permanent and will take effect immediately:
+                </p>
+                <ul className="list-disc pl-4 space-y-1.5 text-rose-900/90 leading-relaxed font-medium">
+                  <li><strong>All Account Data Removed:</strong> Your account, BrandBrain DNA, custom rules, and post history will be permanently deleted.</li>
+                  <li><strong>Autopilot Engines Stopped:</strong> Autopilot publishing for 𝕏, Personal LinkedIn, and Company Page will be immediately terminated.</li>
+                  <li><strong>Scheduled Posts Cancelled:</strong> Any pending drafts in your Review Queue will not be published.</li>
+                  <li><strong>Immediate Sign-Out:</strong> All active sessions on all devices will be terminated and you will be signed out.</li>
+                </ul>
+              </div>
+
+              {/* Safety Verification Input */}
+              <div className="space-y-2">
+                <label className="block text-xs font-bold text-slate-800">
+                  To confirm, please type your account email <span className="text-rose-600 font-mono font-bold select-all">{userEmail}</span> or <span className="font-mono font-bold text-slate-900 bg-slate-100 px-1 py-0.5 rounded border border-slate-200">DELETE</span> below:
+                </label>
+                <input
+                  type="text"
+                  value={deleteConfirmationInput}
+                  onChange={(e) => {
+                    setDeleteConfirmationInput(e.target.value);
+                    if (deleteError) setDeleteError(null);
+                  }}
+                  disabled={isDeletingAccount}
+                  placeholder={`Type "${userEmail}" or "DELETE"`}
+                  className="w-full rounded-xl bg-slate-50 border border-slate-300 px-4 py-2.5 text-xs text-slate-900 font-mono placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500"
+                  autoFocus
                 />
               </div>
 
-              {/* 5-Slide Storyboard Breakdown */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 font-mono">
-                    Slide-by-Slide Copy Breakdown
-                  </h4>
-                  <span className="text-[11px] font-mono text-slate-500">
-                    {(viewingPdfPost.carouselSlides?.slides || []).length || 5} slides total
-                  </span>
+              {deleteError && (
+                <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs font-semibold">
+                  ⚠️ {deleteError}
+                </div>
+              )}
+
+              {/* Modal Actions */}
+              <div className="flex items-center justify-end gap-3 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setIsDeleteModalOpen(false)}
+                  disabled={isDeletingAccount}
+                  className="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleDeleteAccount}
+                  disabled={
+                    isDeletingAccount ||
+                    (deleteConfirmationInput.trim().toLowerCase() !== (userEmail || '').trim().toLowerCase() &&
+                      deleteConfirmationInput.trim() !== 'DELETE')
+                  }
+                  className={`px-5 py-2.5 rounded-xl text-xs font-bold text-white transition shadow-sm flex items-center gap-2 ${isDeletingAccount ||
+                    (deleteConfirmationInput.trim().toLowerCase() !== (userEmail || '').trim().toLowerCase() &&
+                      deleteConfirmationInput.trim() !== 'DELETE')
+                    ? 'bg-rose-300 cursor-not-allowed opacity-50'
+                    : 'bg-rose-600 hover:bg-rose-700 cursor-pointer shadow-rose-600/20 shadow-md hover:scale-[1.01]'
+                    }`}
+                >
+                  <span>{isDeletingAccount ? 'Deleting Account...' : 'Permanently Delete My Account'}</span>
+                  <span>→</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )
+      }
+
+      {/* 📄 High-Status In-Page 1080x1350 PDF Carousel Viewer & Document Inspector Modal */}
+      {
+        viewingPdfPost && (
+          <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto animate-in fade-in duration-200">
+            <div className="bg-slate-900 border border-slate-700/80 rounded-3xl max-w-5xl w-full text-white shadow-2xl overflow-hidden my-auto flex flex-col max-h-[92vh]">
+              {/* Header */}
+              <div className="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between gap-3 bg-slate-950/60">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-xl flex-shrink-0">
+                    📄
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">
+                        1080×1350 Vector PDF
+                      </span>
+                      <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                        5-Slide High-Dwell Deck
+                      </span>
+                      <span className="text-xs text-slate-400 font-mono">
+                        Target: {viewingPdfPost.targetPlatform === 'BOTH' ? 'LinkedIn + 𝕏' : viewingPdfPost.targetPlatform === 'X_TWITTER' ? '𝕏 Twitter' : viewingPdfPost.linkedinTargetType === 'ORGANIZATION' ? 'Company Page' : 'Personal Profile'}
+                      </span>
+                    </div>
+                    <h3 className="font-extrabold text-sm sm:text-base text-white truncate mt-1">
+                      {viewingPdfPost.finalText ? viewingPdfPost.finalText.split('\n')[0] : 'VoiceSpread Carousel Deck'}
+                    </h3>
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
-                  {(
-                    (viewingPdfPost.carouselSlides?.slides && viewingPdfPost.carouselSlides.slides.length > 0)
-                      ? viewingPdfPost.carouselSlides.slides
-                      : [
+                {/* Utility actions */}
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <a
+                    href={`/api/posts/${viewingPdfPost.id}/pdf?download=true`}
+                    download={`VoiceSpread-Carousel-${viewingPdfPost.id}.pdf`}
+                    className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-md shadow-blue-600/25 transition cursor-pointer"
+                    title="Download binary PDF for direct LinkedIn document posting"
+                  >
+                    <span>⬇️ Download PDF</span>
+                  </a>
+
+                  <a
+                    href={`/api/posts/${viewingPdfPost.id}/pdf`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs flex items-center gap-1 border border-slate-700 transition"
+                    title="Open PDF directly in a new browser tab"
+                  >
+                    <span>↗ Open Tab</span>
+                  </a>
+
+                  <button
+                    type="button"
+                    onClick={() => setViewingPdfPost(null)}
+                    className="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center font-bold text-sm transition cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+
+              {/* Modal Body */}
+              <div className="p-4 sm:p-6 overflow-y-auto space-y-6">
+                {/* PDF Vector Stream Iframe */}
+                <div className="bg-black rounded-2xl border border-slate-800 p-2 overflow-hidden shadow-2xl flex flex-col items-center">
+                  <div className="w-full flex items-center justify-between px-3 py-2 text-xs text-slate-400 border-b border-slate-800/80">
+                    <span className="font-mono text-[11px] flex items-center gap-1.5 text-emerald-400 font-semibold">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                      Live Embedded PDF Stream • 1080×1350 Aspect Ratio
+                    </span>
+                    <span className="text-[11px] font-mono text-slate-400">
+                      Scroll inside to navigate all 5 vector pages
+                    </span>
+                  </div>
+                  <iframe
+                    src={`/api/posts/${viewingPdfPost.id}/pdf#toolbar=1&navpanes=0`}
+                    className="w-full h-[540px] sm:h-[620px] rounded-xl border border-slate-800 bg-black mt-2"
+                    title="In-Page PDF Carousel Viewer"
+                  />
+                </div>
+
+                {/* 5-Slide Storyboard Breakdown */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 font-mono">
+                      Slide-by-Slide Copy Breakdown
+                    </h4>
+                    <span className="text-[11px] font-mono text-slate-500">
+                      {(viewingPdfPost.carouselSlides?.slides || []).length || 5} slides total
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
+                    {(
+                      (viewingPdfPost.carouselSlides?.slides && viewingPdfPost.carouselSlides.slides.length > 0)
+                        ? viewingPdfPost.carouselSlides.slides
+                        : [
                           { slideNumber: 1, tagline: 'THE HOOK', headline: viewingPdfPost.finalText?.split('\n')[0] || 'Hook Cover', bodyText: viewingPdfPost.finalText?.slice(0, 140) || '' },
                           { slideNumber: 2, tagline: 'CONTEXT', headline: 'The System Failure', bodyText: 'Why legacy approaches silently destroy founder leverage.' },
                           { slideNumber: 3, tagline: 'INSIGHT', headline: 'The Asymmetric Shift', bodyText: 'How high-status category architects capture narrative distribution.' },
                           { slideNumber: 4, tagline: 'TACTICS', headline: 'Execution Protocol', bodyText: 'Three operational guardrails to enforce across your team.' },
                           { slideNumber: 5, tagline: 'CALL TO ACTION', headline: 'Immediate Next Step', bodyText: 'Follow for raw architectural post-mortems and frameworks.' },
                         ]
-                  ).map((slide: any, sIdx: number) => (
-                    <div
-                      key={sIdx}
-                      className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2 flex flex-col justify-between"
-                    >
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-[10px] font-mono">
-                          <span className="text-blue-400 font-bold">{slide.tagline || `SLIDE ${sIdx + 1}`}</span>
-                          <span className="text-slate-500 font-semibold">{sIdx + 1} / 5</span>
+                    ).map((slide: any, sIdx: number) => (
+                      <div
+                        key={sIdx}
+                        className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2 flex flex-col justify-between"
+                      >
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between text-[10px] font-mono">
+                            <span className="text-blue-400 font-bold">{slide.tagline || `SLIDE ${sIdx + 1}`}</span>
+                            <span className="text-slate-500 font-semibold">{sIdx + 1} / 5</span>
+                          </div>
+                          <h5 className="font-bold text-xs text-white line-clamp-2 leading-snug">
+                            {slide.headline || `Slide ${sIdx + 1}`}
+                          </h5>
+                          <p className="text-[11px] text-slate-400 line-clamp-3 leading-relaxed">
+                            {slide.bodyText || ''}
+                          </p>
                         </div>
-                        <h5 className="font-bold text-xs text-white line-clamp-2 leading-snug">
-                          {slide.headline || `Slide ${sIdx + 1}`}
-                        </h5>
-                        <p className="text-[11px] text-slate-400 line-clamp-3 leading-relaxed">
-                          {slide.bodyText || ''}
-                        </p>
-                      </div>
 
-                      <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-[9px] font-mono text-slate-500">
-                        <span>{sIdx === 0 ? 'Cover Slide' : sIdx === 4 ? 'CTA Slide' : 'Body Slide'}</span>
-                        <span>1080×1350</span>
+                        <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-[9px] font-mono text-slate-500">
+                          <span>{sIdx === 0 ? 'Cover Slide' : sIdx === 4 ? 'CTA Slide' : 'Body Slide'}</span>
+                          <span>1080×1350</span>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Footer Bar */}
+              <div className="p-4 sm:p-5 border-t border-slate-800 bg-slate-950/80 flex items-center justify-between gap-3 flex-wrap">
+                <div className="text-xs text-slate-400 font-mono">
+                  Post ID: <span className="text-slate-300">{viewingPdfPost.id.slice(0, 8)}...</span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <Link
+                    href={`/editor/${viewingPdfPost.id}`}
+                    onClick={() => setViewingPdfPost(null)}
+                    className="px-4 py-2 rounded-xl text-xs font-bold text-slate-300 bg-slate-800 hover:bg-slate-700 transition"
+                  >
+                    ✏️ Edit in Studio
+                  </Link>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const postToApprove = viewingPdfPost;
+                      setViewingPdfPost(null);
+                      handleApprovePost(postToApprove.id, postToApprove);
+                    }}
+                    className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 shadow-md shadow-emerald-600/20 transition cursor-pointer flex items-center gap-1.5"
+                  >
+                    <span>🚀 1-Tap Publish Now</span>
+                  </button>
                 </div>
               </div>
             </div>
+          </div>
+        )}
 
-            {/* Footer Bar */}
-            <div className="p-4 sm:p-5 border-t border-slate-800 bg-slate-950/80 flex items-center justify-between gap-3 flex-wrap">
-              <div className="text-xs text-slate-400 font-mono">
-                Post ID: <span className="text-slate-300">{viewingPdfPost.id.slice(0, 8)}...</span>
-              </div>
+      {/* 🏢 High-Status 2-Way LinkedIn Company Page Distribution Hub Modal */}
+      {
+        companyHubPost && (() => {
+          const cleanCompanyHandle = (companyHubPost.linkedinOrgId || linkedinOrgId || '').trim();
+          const companyPageUrl = cleanCompanyHandle
+            ? `https://www.linkedin.com/company/${cleanCompanyHandle}/admin/`
+            : 'https://www.linkedin.com/company/';
+          const isPostPublished = companyHubPost.status === 'PUBLISHED' || Boolean(companyHubPost.linkedinPostUrn);
+          const postUrn = companyHubPost.linkedinPostUrn || companyHubPost.linkedinOrgPostUrn;
+          const livePostUrl = postUrn ? `https://www.linkedin.com/feed/update/${postUrn}/` : undefined;
 
-              <div className="flex items-center gap-2">
-                <Link
-                  href={`/editor/${viewingPdfPost.id}`}
-                  onClick={() => setViewingPdfPost(null)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-300 bg-slate-800 hover:bg-slate-700 transition"
-                >
-                  ✏️ Edit in Studio
-                </Link>
+          return (
+            <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto animate-in fade-in duration-200">
+              <div className="bg-slate-900 border border-slate-700/80 rounded-3xl max-w-4xl w-full text-white shadow-2xl overflow-hidden my-auto flex flex-col max-h-[92vh]">
+                {/* Header */}
+                <div className="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between gap-3 bg-slate-950/60">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-xl flex-shrink-0">
+                      🏢
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                          Company Page Distribution Hub
+                        </span>
+                        <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">
+                          {companyName || 'Company'} {cleanCompanyHandle ? `(@${cleanCompanyHandle})` : ''}
+                        </span>
+                        <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                          15x Organic Reach Engine
+                        </span>
+                      </div>
+                      <h3 className="font-extrabold text-sm sm:text-base text-white truncate mt-1">
+                        {companyHubPost.finalText ? companyHubPost.finalText.split('\n')[0] : 'Company B2B Narrative Post'}
+                      </h3>
+                    </div>
+                  </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    const postToApprove = viewingPdfPost;
-                    setViewingPdfPost(null);
-                    handleApprovePost(postToApprove.id, postToApprove);
-                  }}
-                  className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-500 shadow-md shadow-emerald-600/20 transition cursor-pointer flex items-center gap-1.5"
-                >
-                  <span>🚀 1-Tap Publish Now</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setCompanyHubPost(null)}
+                    className="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center font-bold text-sm transition cursor-pointer flex-shrink-0"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                {/* Notice & Context Banner */}
+                <div className="p-4 sm:p-5 overflow-y-auto space-y-5">
+                  <div className="p-3.5 rounded-2xl bg-indigo-950/50 border border-indigo-500/30 flex items-start gap-3">
+                    <span className="text-xl">💡</span>
+                    <div className="text-xs text-indigo-200/90 leading-relaxed">
+                      <span className="font-bold text-white">Why 2-Way Distribution?</span> LinkedIn restricts direct third-party API posting to company pages unless an enterprise has negotiated contract access. Leading growth tools (Taplio, Supergrow) use this 2-way system: personal posts capture <strong className="text-white">10x–15x higher organic reach</strong> on LinkedIn&apos;s algorithm, which you can cross-post in 1 tap, or directly drop native assets in 10 seconds.
+                    </div>
+                  </div>
+
+                  {/* 2-Way Distribution Paths Grid */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {/* Way 1: 1-Tap Repost Flow (Recommended) */}
+                    <div className="p-5 rounded-2xl bg-gradient-to-b from-slate-800/90 to-slate-900 border-2 border-indigo-500/50 shadow-xl flex flex-col justify-between space-y-4 relative overflow-hidden">
+                      <div className="absolute top-3 right-3">
+                        <span className="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                          ⭐ 15x More Reach
+                        </span>
+                      </div>
+
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                          <span className="w-6 h-6 rounded-lg bg-indigo-600 text-white font-black text-xs flex items-center justify-center">1</span>
+                          <h4 className="font-extrabold text-sm text-white">1-Tap Repost Flow</h4>
+                        </div>
+                        <p className="text-xs text-slate-300 leading-relaxed">
+                          VoiceSpread auto-publishes this 5-slide carousel to your personal LinkedIn profile first. Once live, 1-tap &ldquo;Repost to Company Page&rdquo; with your admin account.
+                        </p>
+                        <ul className="text-[11px] text-slate-400 space-y-1 pt-1 font-mono">
+                          <li className="flex items-center gap-1.5 text-emerald-300">
+                            <span>✓</span> Zero API permission friction
+                          </li>
+                          <li className="flex items-center gap-1.5 text-emerald-300">
+                            <span>✓</span> Feeds algorithm personal social proof
+                          </li>
+                          <li className="flex items-center gap-1.5 text-emerald-300">
+                            <span>✓</span> Automatically attaches 1080×1350 PDF
+                          </li>
+                        </ul>
+                      </div>
+
+                      <div className="pt-2">
+                        {isPostPublished && livePostUrl ? (
+                          <a
+                            href={livePostUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30 transition cursor-pointer"
+                          >
+                            <span>↗</span>
+                            <span>Open Live Post to Repost on Company Page</span>
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              handleApprovePost(companyHubPost.id, {
+                                ...companyHubPost,
+                                targetPlatform: 'LINKEDIN',
+                                linkedinTargetType: 'ORGANIZATION',
+                              });
+                            }}
+                            className="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/30 transition cursor-pointer"
+                          >
+                            <span>🚀</span>
+                            <span>Publish to Personal &amp; Open Repost Flow</span>
+                          </button>
+                        )}
+                        <p className="text-[10px] text-slate-400 text-center mt-2 font-mono">
+                          {isPostPublished ? '✓ Post is live! Tap above to share directly on your company page.' : 'Publishes via personal token then opens live post.'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Way 2: Direct 1-Click Asset Drop */}
+                    <div className="p-5 rounded-2xl bg-slate-950/70 border border-slate-800 shadow-xl flex flex-col justify-between space-y-4">
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                          <span className="w-6 h-6 rounded-lg bg-slate-800 text-slate-300 font-black text-xs flex items-center justify-center">2</span>
+                          <h4 className="font-extrabold text-sm text-white">Direct 1-Click Asset Drop</h4>
+                        </div>
+                        <p className="text-xs text-slate-300 leading-relaxed">
+                          Prefer to have the post originate directly from your company page? Copy the exact formatted commentary and drop the high-res PDF in 10 seconds.
+                        </p>
+
+                        <div className="space-y-2 pt-2">
+                          {/* Action 1: Copy Text */}
+                          <button
+                            type="button"
+                            onClick={() => handleCopyPostText(companyHubPost.finalText, companyHubPost.id)}
+                            className={`w-full py-2 px-3 rounded-xl border text-xs font-bold transition flex items-center justify-between cursor-pointer ${copiedTextPostId === companyHubPost.id
+                              ? 'bg-emerald-600/20 text-emerald-300 border-emerald-500/40 shadow-xs'
+                              : 'bg-slate-800/80 hover:bg-slate-800 text-slate-200 border-slate-700/80'
+                              }`}
+                          >
+                            <span className="flex items-center gap-1.5">
+                              <span>{copiedTextPostId === companyHubPost.id ? '✓' : '📋'}</span>
+                              <span>{copiedTextPostId === companyHubPost.id ? 'Post Text Copied!' : 'Copy Formatted Text'}</span>
+                            </span>
+                            <span className="font-mono text-[10px] text-slate-400">
+                              {companyHubPost.finalText.length} chars
+                            </span>
+                          </button>
+
+                          {/* Action 2: Download PDF */}
+                          <a
+                            href={`/api/posts/${companyHubPost.id}/pdf?download=true`}
+                            download={`VoiceSpread-Company-Carousel-${companyHubPost.id}.pdf`}
+                            className="w-full py-2 px-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 text-xs font-bold transition flex items-center justify-between cursor-pointer"
+                          >
+                            <span className="flex items-center gap-1.5">
+                              <span>⬇️</span>
+                              <span>Download 1080×1350 PDF Carousel</span>
+                            </span>
+                            <span className="font-mono text-[10px] text-slate-400">
+                              5 slides
+                            </span>
+                          </a>
+
+                          {/* Action 3: Open Company Page */}
+                          <a
+                            href={companyPageUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="w-full py-2 px-3 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-500/40 text-xs font-bold transition flex items-center justify-between cursor-pointer"
+                          >
+                            <span className="flex items-center gap-1.5">
+                              <span>↗</span>
+                              <span>Open LinkedIn Company Page</span>
+                            </span>
+                            <span className="font-mono text-[10px] text-blue-400">
+                              admin view →
+                            </span>
+                          </a>
+                        </div>
+                      </div>
+
+                      <div className="pt-2 border-t border-slate-800/80">
+                        <p className="text-[10px] text-slate-400 leading-relaxed font-mono">
+                          Quick: 1. Copy Text ➔ 2. Download PDF ➔ 3. Open Company Page and click &ldquo;Start a post&rdquo; &gt; &ldquo;Document&rdquo;.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Post Preview Box */}
+                  <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                      <span className="font-bold text-slate-300">Draft Post Commentary Preview</span>
+                      <span>{companyHubPost.finalText.length} characters • {companyHubPost.finalText.split('\n').length} paragraphs</span>
+                    </div>
+                    <p className="text-xs text-slate-300 whitespace-pre-wrap font-sans max-h-36 overflow-y-auto leading-relaxed bg-slate-900/60 p-2.5 rounded-xl border border-slate-800/80">
+                      {companyHubPost.finalText}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Footer Bar */}
+                <div className="p-4 sm:p-5 border-t border-slate-800 bg-slate-950/80 flex items-center justify-between gap-3 flex-wrap">
+                  <div className="text-xs text-slate-400 font-mono">
+                    Post ID: <span className="text-slate-300">{companyHubPost.id.slice(0, 8)}...</span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const postToView = companyHubPost;
+                        setCompanyHubPost(null);
+                        setViewingPdfPost(postToView);
+                      }}
+                      className="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-300 bg-slate-800 hover:bg-slate-700 transition cursor-pointer flex items-center gap-1.5"
+                    >
+                      <span>📄 View PDF Deck</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setCompanyHubPost(null)}
+                      className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-slate-700 hover:bg-slate-600 transition cursor-pointer"
+                    >
+                      Done
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+          );
+        })()
+      }
 
-    </div>
+    </div >
 
   );
 

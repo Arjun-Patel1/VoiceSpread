@@ -29,9 +29,22 @@ interface PostForPdf {
 /**
  * Wraps text into lines that fit within a maximum pixel width in pdf-lib.
  */
+function sanitizePdfText(text: string): string {
+  if (!text) return '';
+  return text
+    .replace(/[➔➜➝➞→]/g, '->')
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'")
+    .replace(/[—–]/g, '-')
+    .replace(/…/g, '...')
+    .replace(/[^\x20-\x7E\xA0-\xFF\n]/g, ' ')
+    .trim();
+}
+
 function wrapText(text: string, maxWidth: number, font: any, fontSize: number): string[] {
   if (!text) return [];
-  const words = text.split(/\s+/);
+  const clean = sanitizePdfText(text);
+  const words = clean.split(/\s+/);
   const lines: string[] = [];
   let currentLine = '';
 
@@ -124,7 +137,7 @@ export async function generateCarouselPdf(post: PostForPdf): Promise<Uint8Array>
     }
 
     // 2. Header Bar: Tagline & Author/Company Stamp
-    const tagline = (slide.tagline || (isCover ? 'THE EXECUTIVE BRIEF' : `STEP ${idx + 1}`)).toUpperCase();
+    const tagline = sanitizePdfText(slide.tagline || (isCover ? 'THE EXECUTIVE BRIEF' : `STEP ${idx + 1}`)).toUpperCase();
     page.drawText(tagline, {
       x: 90,
       y: 1230,
@@ -133,7 +146,7 @@ export async function generateCarouselPdf(post: PostForPdf): Promise<Uint8Array>
       color: rgb(0.24, 0.60, 0.98), // Bright Blue
     });
 
-    const headerStamp = `${authorName} • ${companyName}`;
+    const headerStamp = sanitizePdfText(`${authorName} • ${companyName}`);
     const stampWidth = fontRegular.widthOfTextAtSize(headerStamp, 18);
     page.drawText(headerStamp, {
       x: 1080 - 90 - stampWidth,
@@ -197,7 +210,7 @@ export async function generateCarouselPdf(post: PostForPdf): Promise<Uint8Array>
         height: 60,
         color: rgb(0.10, 0.25, 0.55),
       });
-      page.drawText('SWIPE FOR BREAKDOWN ➔', {
+      page.drawText('SWIPE FOR BREAKDOWN >>', {
         x: 115,
         y: 242,
         size: 18,

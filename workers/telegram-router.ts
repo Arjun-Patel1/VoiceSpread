@@ -210,9 +210,13 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
                 ? `Personal: <code>${liResult.postUrn}</code>\nCompany: <code>${liResult.orgPostUrn}</code>`
                 : `URN: <code>${liResult.orgPostUrn || liResult.postUrn}</code>`;
 
+              const repostPrompt = liResult.postUrn
+                ? `\n\n🏢 <b>Company Repost:</b>\n<a href="https://www.linkedin.com/feed/update/${liResult.postUrn}/">Tap here to Repost on Company Page</a>`
+                : '';
+
               await tgApi('sendMessage', {
                 chat_id: telegramChatId.toString(),
-                text: `✅ <b>Post Published to ${destLabel}!</b>\n\n${urnDetails}\nFirst comment queued with 60-second delay.`,
+                text: `✅ <b>Post Published to ${destLabel}!</b>\n\n${urnDetails}${repostPrompt}\nFirst comment queued with 60-second delay.`,
                 parse_mode: 'HTML',
               });
               return { processed: true, action: 'PUBLISHED_LINKEDIN' };
@@ -335,7 +339,10 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
             const urnInfo = liResult.orgPostUrn && liResult.postUrn
               ? `Personal: ${liResult.postUrn} | Company: ${liResult.orgPostUrn}`
               : (liResult.orgPostUrn || liResult.postUrn);
-            linkedInStatusText = `Live (URN: <code>${urnInfo}</code>)`;
+            const companyRepost = liResult.postUrn
+              ? ` | <a href="https://www.linkedin.com/feed/update/${liResult.postUrn}/">Repost on Company Page</a>`
+              : '';
+            linkedInStatusText = `Live (URN: <code>${urnInfo}</code>)${companyRepost}`;
           } else {
             linkedInStatusText = `⚠️ ${liResult.error || 'Publication delayed'}`;
           }
