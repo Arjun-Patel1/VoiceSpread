@@ -49,10 +49,87 @@ export async function POST(req: NextRequest) {
     }
 
     // 3. Process update directly (ensures pairing and voice note handling work on serverless Vercel)
-    const { processTelegramUpdate } = await import('@/workers/telegram-router');
-    await processTelegramUpdate(update).catch((procErr) => {
-      console.error('[Telegram Webhook] Error processing update directly:', procErr);
-    });
+    try {
+      const { processTelegramUpdate } = await import('@/workers/telegram-router');
+      await processTelegramUpdate(update);
+    } catch (procErr) {
+      console.error('[Telegram Webhook] Error processing update with router:', procErr);
+
+      // Resilient inline fallback for /start and pairing if heavy router dependencies hit cold start issues
+      if (update.message?.chat?.id && update.message?.text) {
+        const chatId = update.message.chat.id.toString();
+        const text = update.message.text.trim();
+        const parts = text.split(/\s+/);
+        const code = parts[1];
+
+        if (text.startsWith('/start')) {
+          if (!code) {
+            await tgApi('sendMessage', {
+              chat_id: chatId,
+              text: '👋 <b>Welcome to VoiceSpread!</b>\n\nTo link your Telegram account with your dashboard:\n1️⃣ Open your <a href="https://voicespread-app.vercel.app/dashboard">VoiceSpread Dashboard</a>\n2️⃣ Click <b>📲 Pair Telegram Bot</b> and tap <b>Open in Telegram App (1-Tap)</b>\n\n💡 <i>Or reply here with your VoiceSpread login email to pair instantly!</i>',
+              parse_mode: 'HTML',
+            }).catch((e) => console.error('[Fallback] tgApi error:', e));
+          } else {
+            try {
+              const { prisma } = await import('@/lib/prisma');
+              const matched = await prisma.user.findFirst({
+                where: { telegramPairCode: { equals: code, mode: 'insensitive' } },
+              });
+              if (matched) {
+                await prisma.user.update({
+                  where: { id: matched.id },
+                  data: {
+                    telegramChatId: BigInt(chatId),
+                    telegramUserId: BigInt(update.message.from?.id || chatId),
+                    telegramPairCode: null,
+                    telegramPairExpiry: null,
+                  },
+                });
+                await tgApi('sendMessage', {
+                  chat_id: chatId,
+                  text: `🎉 <b>Account Paired Successfully!</b>\n\nWelcome aboard, <b>${matched.name || 'Founder'}</b>! 🚀\n\nYour Telegram is linked to VoiceSpread. Send a 15–60s voice note anytime!`,
+                  parse_mode: 'HTML',
+                }).catch(() => {});
+              } else {
+                await tgApi('sendMessage', {
+                  chat_id: chatId,
+                  text: '❌ Invalid pairing code. Please open your <a href="https://voicespread-app.vercel.app/dashboard">VoiceSpread Dashboard</a> and tap <b>Open in Telegram App (1-Tap)</b> to get your active code.',
+                  parse_mode: 'HTML',
+                }).catch(() => {});
+              }
+            } catch (dbErr) {
+              console.error('[Telegram Webhook Fallback] DB pairing error:', dbErr);
+            }
+          }
+        } else if (/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(text)) {
+          // Instant email pairing fallback
+          try {
+            const { prisma } = await import('@/lib/prisma');
+            const matched = await prisma.user.findUnique({
+              where: { email: text.toLowerCase() },
+            });
+            if (matched) {
+              await prisma.user.update({
+                where: { id: matched.id },
+                data: {
+                  telegramChatId: BigInt(chatId),
+                  telegramUserId: BigInt(update.message.from?.id || chatId),
+                  telegramPairCode: null,
+                  telegramPairExpiry: null,
+                },
+              });
+              await tgApi('sendMessage', {
+                chat_id: chatId,
+                text: `🎉 <b>Account Paired Successfully with ${matched.email}!</b>\n\nWelcome aboard, <b>${matched.name || 'Founder'}</b>! 🚀\n\nSend a 15–60s voice note anytime to automatically draft posts and carousels.`,
+                parse_mode: 'HTML',
+              }).catch(() => {});
+            }
+          } catch (e) {
+            console.error('[Fallback] Email pairing error:', e);
+          }
+        }
+      }
+    }
 
     // 4. Enqueue to pg-boss with deduplication singletonKey for audit / backup
     const updateId = update.update_id || Date.now();

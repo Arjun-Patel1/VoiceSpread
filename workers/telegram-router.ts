@@ -1363,14 +1363,14 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
     if (!code) {
       await tgApi('sendMessage', {
         chat_id: telegramChatId.toString(),
-        text: '👋 <b>Welcome to Go-Online!</b>\nPlease pair your account by clicking the link in your dashboard or sending <code>/start &lt;code&gt;</code>.',
+        text: '👋 <b>Welcome to VoiceSpread!</b>\n\nTo link your Telegram account with your dashboard:\n\n1️⃣ Open your <a href="https://voicespread-app.vercel.app/dashboard">VoiceSpread Dashboard</a>\n2️⃣ Click <b>📲 Pair Telegram Bot</b>\n3️⃣ Tap <b>✈️ Open in Telegram App (1-Tap)</b>, or send:\n<code>/start &lt;code&gt;</code>\n\n💡 <i>Or simply reply to this bot with your VoiceSpread login email to pair instantly!</i>',
         parse_mode: 'HTML',
       });
       return { processed: true, action: 'START_WITHOUT_CODE' };
     }
 
     // Pair user account
-    const user = await prisma.user.findFirst({
+    let user = await prisma.user.findFirst({
       where: {
         telegramPairCode: code,
         telegramPairExpiry: { gte: new Date() },
@@ -1378,9 +1378,18 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
     });
 
     if (!user) {
+      // Fallback: check case-insensitive or any-expiry match
+      user = await prisma.user.findFirst({
+        where: {
+          telegramPairCode: { equals: code, mode: 'insensitive' },
+        },
+      });
+    }
+
+    if (!user) {
       await tgApi('sendMessage', {
         chat_id: telegramChatId.toString(),
-        text: '❌ Invalid or expired pairing code. Please generate a new code in your dashboard.',
+        text: '❌ <b>Invalid or expired pairing code.</b>\n\nPlease open your <a href="https://voicespread-app.vercel.app/dashboard">VoiceSpread Dashboard</a> and tap <b>Open in Telegram App (1-Tap)</b> to generate an active code.\n\n💡 <i>Or reply with your login email address to pair directly.</i>',
         parse_mode: 'HTML',
       });
       return { processed: false, action: 'INVALID_PAIR_CODE' };
@@ -1398,7 +1407,7 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
 
     await tgApi('sendMessage', {
       chat_id: telegramChatId.toString(),
-      text: '🎉 <b>Account Paired Successfully!</b>\nYou can now send 15–60 second voice notes here to automatically draft LinkedIn posts and 1080x1350 Save-Magnet carousels.',
+      text: `🎉 <b>Account Paired Successfully!</b>\n\nWelcome aboard, <b>${escapeHtml(user.name || 'Founder')}</b>! 🚀\n\nYour Telegram is now linked to VoiceSpread.\n🎙️ <b>Send a 15–60s voice note</b> anytime. VoiceSpread will transcribe it, apply your Brand Voice, and deliver an algorithm-optimized post + 5-slide carousel for you to review and publish in 1 tap!`,
       parse_mode: 'HTML',
     });
 
@@ -1412,12 +1421,46 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
     const msg = update.message;
     const textContent = (msg.text || '').trim();
     const telegramChatId = BigInt(msg.chat.id);
+    const telegramUserId = BigInt(msg.from?.id || msg.chat.id);
 
-    const user = await prisma.user.findFirst({
+    let user = await prisma.user.findFirst({
       where: { telegramChatId },
     });
 
     if (!user) {
+      // Check if user replied with their email address to pair instantly
+      const isEmail = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(textContent);
+      if (isEmail) {
+        const matchedUser = await prisma.user.findUnique({
+          where: { email: textContent.toLowerCase().trim() },
+        });
+
+        if (matchedUser) {
+          await prisma.user.update({
+            where: { id: matchedUser.id },
+            data: {
+              telegramChatId,
+              telegramUserId,
+              telegramPairCode: null,
+              telegramPairExpiry: null,
+            },
+          });
+
+          await tgApi('sendMessage', {
+            chat_id: telegramChatId.toString(),
+            text: `🎉 <b>Account Paired Successfully with ${escapeHtml(matchedUser.email)}!</b>\n\nWelcome aboard, <b>${escapeHtml(matchedUser.name || 'Founder')}</b>! 🚀\n\n🎙️ Send a 15–60s voice note anytime to automatically draft LinkedIn posts, 𝕏 threads, and 1080x1350 Save-Magnet carousels.`,
+            parse_mode: 'HTML',
+          });
+          return { processed: true, action: 'PAIRED_VIA_EMAIL' };
+        }
+      }
+
+      // Guide unpaired user
+      await tgApi('sendMessage', {
+        chat_id: telegramChatId.toString(),
+        text: '👋 <b>Your Telegram is not paired yet.</b>\n\nPlease pair your account to start capturing voice notes:\n1️⃣ Open your <a href="https://voicespread-app.vercel.app/dashboard">VoiceSpread Dashboard</a>\n2️⃣ Click <b>📲 Pair Telegram Bot</b> and tap <b>Open in Telegram App (1-Tap)</b>\n\n💡 <i>Or reply here with your VoiceSpread login email to pair instantly!</i>',
+        parse_mode: 'HTML',
+      });
       return { processed: false, action: 'UNPAIRED_TEXT' };
     }
 

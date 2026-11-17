@@ -3585,7 +3585,8 @@ export default function FounderDashboardPage() {
 
                           {/* Card Action Controls (100% visible, beautifully balanced) */}
                           {(() => {
-                            const isXActive = post.targetPlatform === 'X_TWITTER' || activePlatformTab[post.id] === 'X';
+                            const isXPlatform = post.targetPlatform === 'X' || post.targetPlatform === 'X_TWITTER';
+                            const isXActive = isXPlatform || activePlatformTab[post.id] === 'X';
 
                             return (
                               <div className="flex items-center justify-between gap-2 pt-3.5 border-t border-slate-100 flex-wrap sm:flex-nowrap">
@@ -3599,7 +3600,7 @@ export default function FounderDashboardPage() {
                                     ✏️ Studio
                                   </Link>
 
-                                  {post.targetPlatform !== 'X_TWITTER' && (
+                                  {!isXActive && (
                                     <button
                                       type="button"
                                       onClick={() => setViewingPdfPost(post)}
@@ -3610,7 +3611,7 @@ export default function FounderDashboardPage() {
                                     </button>
                                   )}
 
-                                  {post.targetPlatform !== 'X_TWITTER' && (
+                                  {!isXActive && (
                                     <button
                                       type="button"
                                       onClick={() => setCompanyHubPost(post)}
@@ -3640,7 +3641,7 @@ export default function FounderDashboardPage() {
                                     <span>🔍 Brutal Review</span>
                                   </button>
 
-                                  {post.targetPlatform !== 'X_TWITTER' && post.carouselSlides?.slides && post.carouselSlides.slides.length > 0 && (
+                                  {!isXActive && post.carouselSlides?.slides && post.carouselSlides.slides.length > 0 && (
                                     <button
                                       type="button"
                                       onClick={() => handleOpenSlideEditor(post)}
