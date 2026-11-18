@@ -76,11 +76,24 @@ export async function POST(req: NextRequest) {
                 where: { telegramPairCode: { equals: code, mode: 'insensitive' } },
               });
               if (matched) {
+                const tgChatIdBig = BigInt(chatId);
+                const tgUserIdBig = BigInt(update.message.from?.id || chatId);
+                await prisma.user.updateMany({
+                  where: {
+                    OR: [{ telegramChatId: tgChatIdBig }, { telegramUserId: tgUserIdBig }],
+                    id: { not: matched.id },
+                  },
+                  data: {
+                    telegramChatId: null,
+                    telegramUserId: null,
+                  },
+                });
+
                 await prisma.user.update({
                   where: { id: matched.id },
                   data: {
-                    telegramChatId: BigInt(chatId),
-                    telegramUserId: BigInt(update.message.from?.id || chatId),
+                    telegramChatId: tgChatIdBig,
+                    telegramUserId: tgUserIdBig,
                     telegramPairCode: null,
                     telegramPairExpiry: null,
                   },
@@ -109,11 +122,24 @@ export async function POST(req: NextRequest) {
               where: { email: text.toLowerCase() },
             });
             if (matched) {
+              const tgChatIdBig = BigInt(chatId);
+              const tgUserIdBig = BigInt(update.message.from?.id || chatId);
+              await prisma.user.updateMany({
+                where: {
+                  OR: [{ telegramChatId: tgChatIdBig }, { telegramUserId: tgUserIdBig }],
+                  id: { not: matched.id },
+                },
+                data: {
+                  telegramChatId: null,
+                  telegramUserId: null,
+                },
+              });
+
               await prisma.user.update({
                 where: { id: matched.id },
                 data: {
-                  telegramChatId: BigInt(chatId),
-                  telegramUserId: BigInt(update.message.from?.id || chatId),
+                  telegramChatId: tgChatIdBig,
+                  telegramUserId: tgUserIdBig,
                   telegramPairCode: null,
                   telegramPairExpiry: null,
                 },

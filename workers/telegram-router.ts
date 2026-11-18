@@ -164,14 +164,14 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
           },
           ...(post.previewImageUrl
             ? {
-                link_preview_options: {
-                  url: post.previewImageUrl,
-                  prefer_large_media: true,
-                  show_above_text: true,
-                },
-              }
+              link_preview_options: {
+                url: post.previewImageUrl,
+                prefer_large_media: true,
+                show_above_text: true,
+              },
+            }
             : {}),
-        }).catch(() => {});
+        }).catch(() => { });
       }
 
       return { processed: true, action: `TOGGLED_VERSION_${versionKey}` };
@@ -203,8 +203,8 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
               const destLabel = liResult.orgPostUrn && liResult.postUrn
                 ? 'Both Personal Profile & Company Page'
                 : liResult.orgPostUrn
-                ? 'LinkedIn Company Page'
-                : 'Personal LinkedIn Profile';
+                  ? 'LinkedIn Company Page'
+                  : 'Personal LinkedIn Profile';
 
               const urnDetails = liResult.orgPostUrn && liResult.postUrn
                 ? `Personal: <code>${liResult.postUrn}</code>\nCompany: <code>${liResult.orgPostUrn}</code>`
@@ -259,7 +259,7 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
           callback_query_id: update.callback_query.id,
           text: '🐦 Publishing to X (Twitter)...',
           show_alert: false,
-        }).catch(() => {});
+        }).catch(() => { });
       }
 
       if (!user.xConnected || !user.xAccessToken) {
@@ -314,7 +314,7 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
           callback_query_id: update.callback_query.id,
           text: '⚡ Publishing to both LinkedIn and X...',
           show_alert: false,
-        }).catch(() => {});
+        }).catch(() => { });
       }
 
       // 1. Mark as APPROVED for LinkedIn
@@ -434,7 +434,7 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
           reply_markup: {
             inline_keyboard: updatedKeyboard,
           },
-        }).catch(() => {});
+        }).catch(() => { });
       }
 
       return { processed: true, action: 'MEDIA_REMOVED' };
@@ -450,7 +450,7 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
           callback_query_id: update.callback_query.id,
           text: '🎨 Generating custom AI artwork (takes ~5s)...',
           show_alert: false,
-        }).catch(() => {});
+        }).catch(() => { });
       }
 
       const post = await prisma.post.findFirst({
@@ -512,7 +512,7 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
               prefer_large_media: true,
               show_above_text: true,
             },
-          }).catch(() => {});
+          }).catch(() => { });
         }
       }
 
@@ -528,7 +528,7 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
           callback_query_id: update.callback_query.id,
           text: '🎴 Switching back to Satori vector card...',
           show_alert: false,
-        }).catch(() => {});
+        }).catch(() => { });
       }
 
       const post = await prisma.post.findFirst({
@@ -596,7 +596,7 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
               prefer_large_media: true,
               show_above_text: true,
             },
-          }).catch(() => {});
+          }).catch(() => { });
         }
       }
 
@@ -612,7 +612,7 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
           callback_query_id: update.callback_query.id,
           text: '🔄 Re-rolling visual template theme...',
           show_alert: false,
-        }).catch(() => {});
+        }).catch(() => { });
       }
 
       const post = await prisma.post.findFirst({
@@ -686,7 +686,7 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
               prefer_large_media: true,
               show_above_text: true,
             },
-          }).catch(() => {});
+          }).catch(() => { });
         }
       }
 
@@ -1277,8 +1277,8 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
       await tgApi('sendMessage', {
         chat_id: telegramChatId.toString(),
         text: `⏱️ <b>Voice Note Exceeds 3-Minute Limit (${durationLabel})</b>\n\n` +
-              `VoiceSpread is engineered for punchy, high-signal founder rants. Voice notes are capped at <b>3 minutes (180 seconds)</b> to protect AI token limits and maintain sharp post cadence.\n\n` +
-              `💡 <i>Tip: Cut the preamble, focus on your 1 core technical contrarian take or lesson, and send again!</i>`,
+          `VoiceSpread is engineered for punchy, high-signal founder rants. Voice notes are capped at <b>3 minutes (180 seconds)</b> to protect AI token limits and maintain sharp post cadence.\n\n` +
+          `💡 <i>Tip: Cut the preamble, focus on your 1 core technical contrarian take or lesson, and send again!</i>`,
         parse_mode: 'HTML',
       }).catch((err) => console.warn('[Telegram Router] sendMessage voice limit warning error:', err));
       return { processed: false, action: 'VOICE_EXCEEDED_3MIN_LIMIT' };
@@ -1361,6 +1361,21 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
     const telegramUserId = BigInt(msg.from?.id || msg.chat.id);
 
     if (!code) {
+      // Check if user is already actively paired
+      const existingUser = await prisma.user.findFirst({
+        where: { telegramChatId },
+        select: { email: true, name: true },
+      });
+
+      if (existingUser) {
+        await tgApi('sendMessage', {
+          chat_id: telegramChatId.toString(),
+          text: `👋 <b>Welcome back to VoiceSpread!</b>\n\n✅ Your Telegram is actively paired with: <b>${escapeHtml(existingUser.email)}</b>\n\n🎙️ <b>Send a 15–60s voice note</b> anytime to draft viral LinkedIn & 𝕏 posts!\n\n💡 <i>To link to a different VoiceSpread account, reply here with your other login email address.</i>`,
+          parse_mode: 'HTML',
+        });
+        return { processed: true, action: 'START_ALREADY_PAIRED' };
+      }
+
       await tgApi('sendMessage', {
         chat_id: telegramChatId.toString(),
         text: '👋 <b>Welcome to VoiceSpread!</b>\n\nTo link your Telegram account with your dashboard:\n\n1️⃣ Open your <a href="https://voicespread-app.vercel.app/dashboard">VoiceSpread Dashboard</a>\n2️⃣ Click <b>📲 Pair Telegram Bot</b>\n3️⃣ Tap <b>✈️ Open in Telegram App (1-Tap)</b>, or send:\n<code>/start &lt;code&gt;</code>\n\n💡 <i>Or simply reply to this bot with your VoiceSpread login email to pair instantly!</i>',
@@ -1395,6 +1410,18 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
       return { processed: false, action: 'INVALID_PAIR_CODE' };
     }
 
+    // Unbind this Telegram chat/user from any other account to satisfy unique constraints
+    await prisma.user.updateMany({
+      where: {
+        OR: [{ telegramChatId }, { telegramUserId }],
+        id: { not: user.id },
+      },
+      data: {
+        telegramChatId: null,
+        telegramUserId: null,
+      },
+    });
+
     await prisma.user.update({
       where: { id: user.id },
       data: {
@@ -1423,38 +1450,58 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
     const telegramChatId = BigInt(msg.chat.id);
     const telegramUserId = BigInt(msg.from?.id || msg.chat.id);
 
+    // Check if user replied with an email address to pair or switch accounts
+    const isEmail = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(textContent);
+    if (isEmail) {
+      const targetEmail = textContent.toLowerCase().trim();
+      const matchedUser = await prisma.user.findUnique({
+        where: { email: targetEmail },
+      });
+
+      if (matchedUser) {
+        // Unbind from any other user holding this Telegram chat
+        await prisma.user.updateMany({
+          where: {
+            OR: [{ telegramChatId }, { telegramUserId }],
+            id: { not: matchedUser.id },
+          },
+          data: {
+            telegramChatId: null,
+            telegramUserId: null,
+          },
+        });
+
+        await prisma.user.update({
+          where: { id: matchedUser.id },
+          data: {
+            telegramChatId,
+            telegramUserId,
+            telegramPairCode: null,
+            telegramPairExpiry: null,
+          },
+        });
+
+        await tgApi('sendMessage', {
+          chat_id: telegramChatId.toString(),
+          text: `🎉 <b>Account Paired Successfully with ${escapeHtml(matchedUser.email)}!</b>\n\nWelcome aboard, <b>${escapeHtml(matchedUser.name || 'Founder')}</b>! 🚀\n\n🎙️ Send a 15–60s voice note anytime to automatically draft LinkedIn posts, 𝕏 threads, and 1080x1350 Save-Magnet carousels.`,
+          parse_mode: 'HTML',
+        });
+        return { processed: true, action: 'PAIRED_VIA_EMAIL' };
+      } else {
+        await tgApi('sendMessage', {
+          chat_id: telegramChatId.toString(),
+          text: `❌ No VoiceSpread account found for <code>${escapeHtml(targetEmail)}</code>.\n\nPlease check the spelling or sign up at <a href="https://voicespread-app.vercel.app">VoiceSpread</a> first.`,
+          parse_mode: 'HTML',
+        });
+        return { processed: false, action: 'EMAIL_NOT_FOUND' };
+      }
+    }
+
     let user = await prisma.user.findFirst({
       where: { telegramChatId },
     });
 
     if (!user) {
-      // Check if user replied with their email address to pair instantly
-      const isEmail = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(textContent);
-      if (isEmail) {
-        const matchedUser = await prisma.user.findUnique({
-          where: { email: textContent.toLowerCase().trim() },
-        });
-
-        if (matchedUser) {
-          await prisma.user.update({
-            where: { id: matchedUser.id },
-            data: {
-              telegramChatId,
-              telegramUserId,
-              telegramPairCode: null,
-              telegramPairExpiry: null,
-            },
-          });
-
-          await tgApi('sendMessage', {
-            chat_id: telegramChatId.toString(),
-            text: `🎉 <b>Account Paired Successfully with ${escapeHtml(matchedUser.email)}!</b>\n\nWelcome aboard, <b>${escapeHtml(matchedUser.name || 'Founder')}</b>! 🚀\n\n🎙️ Send a 15–60s voice note anytime to automatically draft LinkedIn posts, 𝕏 threads, and 1080x1350 Save-Magnet carousels.`,
-            parse_mode: 'HTML',
-          });
-          return { processed: true, action: 'PAIRED_VIA_EMAIL' };
-        }
-      }
-
       // Guide unpaired user
       await tgApi('sendMessage', {
         chat_id: telegramChatId.toString(),
@@ -1716,9 +1763,9 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
       const chosenHoliday = queryName
         ? holidays.find((h) => h.name.toLowerCase().includes(queryName.toLowerCase())) || activeHolidays[0]
         : activeHolidays[0] || {
-            name: targetCountry === 'INDIA' ? 'Happy Diwali' : 'Merry Christmas',
-            promptHint: 'Reflecting on craftsmanship, grit, and gratitude for customers and team.',
-          };
+          name: targetCountry === 'INDIA' ? 'Happy Diwali' : 'Merry Christmas',
+          promptHint: 'Reflecting on craftsmanship, grit, and gratitude for customers and team.',
+        };
 
       await tgApi('sendMessage', {
         chat_id: telegramChatId.toString(),
@@ -1933,9 +1980,9 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
           await tgApi('sendMessage', {
             chat_id: telegramChatId.toString(),
             text: `📝 <b>Text Input Exceeds Limit (${words.length} words / ${chars} chars)</b>\n\n` +
-                  `VoiceSpread is optimized to turn <b>4–5 sentence founder takes (max 100 words / 700 chars)</b> into category-defining carousels and threads.\n\n` +
-                  `Long essays dilute hook velocity and exhaust API token quotas.\n\n` +
-                  `💡 <i>Please trim your take to 4–5 core sentences and send again!</i>`,
+              `VoiceSpread is optimized to turn <b>4–5 sentence founder takes (max 100 words / 700 chars)</b> into category-defining carousels and threads.\n\n` +
+              `Long essays dilute hook velocity and exhaust API token quotas.\n\n` +
+              `💡 <i>Please trim your take to 4–5 core sentences and send again!</i>`,
             parse_mode: 'HTML',
           }).catch((err) => console.warn('[Telegram Router] sendMessage text limit warning error:', err));
           return { processed: false, action: 'TEXT_EXCEEDED_100_WORDS_LIMIT' };
