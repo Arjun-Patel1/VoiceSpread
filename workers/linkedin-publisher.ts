@@ -411,9 +411,14 @@ export async function publishApprovedPostToLinkedIn(postId: string): Promise<Lin
       }
 
       if (!imgBuffer) {
-        throw new Error(
-          'Cannot publish IMAGE_PNG: The editorial image could not be resolved. Publishing aborted to protect brand consistency.'
-        );
+        // Zero-failure on-the-fly editorial image synthesis
+        try {
+          const { generateCustomAiImageBuffer } = await import('@/lib/ai-image');
+          const generated = await generateCustomAiImageBuffer(post.finalText);
+          imgBuffer = generated.buffer;
+        } catch (imgGenErr) {
+          console.warn('[LinkedIn Publisher] On-the-fly image generation failed:', imgGenErr);
+        }
       }
     }
 

@@ -59,10 +59,16 @@ export async function uploadToStorage(
     });
 
     if (error) {
-      console.warn('[Supabase Storage] Cloud upload failed, using local mirror:', error.message);
-      // Return local URL if available to prevent broken 404 images
-      if (localUrl) return localUrl;
-      return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${bucketName}/${filePath}`;
+      console.warn('[Supabase Storage] Cloud upload failed, using fallback:', error.message);
+      if (localUrl) {
+        try {
+          const localFsPath = path.join(process.cwd(), 'public', localUrl.replace(/^\/+/, ''));
+          if (fs.existsSync(localFsPath)) return localUrl;
+        } catch {}
+      }
+      const mime = contentType || 'image/png';
+      const b64 = Buffer.isBuffer(body) ? body.toString('base64') : Buffer.from(body).toString('base64');
+      return `data:${mime};base64,${b64}`;
     }
 
     const { data } = supabase.storage.from(bucketName).getPublicUrl(filePath);
@@ -70,8 +76,15 @@ export async function uploadToStorage(
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     console.warn('[Supabase Storage Exception]:', msg);
-    if (localUrl) return localUrl;
-    return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${bucketName}/${filePath}`;
+    if (localUrl) {
+      try {
+        const localFsPath = path.join(process.cwd(), 'public', localUrl.replace(/^\/+/, ''));
+        if (fs.existsSync(localFsPath)) return localUrl;
+      } catch {}
+    }
+    const mime = contentType || 'image/png';
+    const b64 = Buffer.isBuffer(body) ? body.toString('base64') : Buffer.from(body).toString('base64');
+    return `data:${mime};base64,${b64}`;
   }
 }
 

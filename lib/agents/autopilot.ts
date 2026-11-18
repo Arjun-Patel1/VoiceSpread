@@ -9,6 +9,7 @@ import { buildSaveMagnetCarousel } from '@/lib/visual-engine';
 import { scrapeHackerNews, scrapeReddit } from '@/lib/agents/researcher';
 import { tgApi, escapeHtml, sendUnifiedApprovalToTelegram } from '@/lib/telegram';
 import { checkUserTierLimit } from '@/lib/quota';
+import { checkUserGenerationLimit } from '@/lib/tier-limits';
 import { recommendNextFunnelStage, getFunnelBadgeMeta } from '@/lib/agents/funnel-balancer';
 import { FunnelStage } from '@prisma/client';
 
@@ -348,6 +349,17 @@ export async function executeAutopilotDraftPipeline(params: {
     throw new Error('User not found');
   }
 
+  // Enforce Subscription Plan Limit
+  const limitCheck = await checkUserGenerationLimit(user.id, user.tier || 'TRIAL');
+  if (!limitCheck.allowed) {
+    return {
+      success: false,
+      score: 0,
+      modeExecuted: 'HIL',
+      details: `Skipped: Daily generation limit reached (${limitCheck.todayCount}/${limitCheck.dailyLimit}) for ${limitCheck.tierName} plan.`,
+    };
+  }
+
   // Resolve target engine
   let targetEngine: 'X' | 'PERSONAL' | 'COMPANY' | 'ALL' = params.targetEngine || 'PERSONAL';
   if (!params.targetEngine) {
@@ -510,11 +522,12 @@ ${grounded.companyContext}`;
     };
   }
 
-  // 2. Score Threshold Evaluation & "Do Something Else" Rescue Protocol
-  // If the score is below the user's quality gate after max attempts (3 passes):
-  // Rather than throwing away the post and leaving an empty queue,
-  // we preserve the draft safely in the Review Queue for founder polish (demoting Autonomous mode so it never auto-posts).
-  const needsPolish = evaluation.totalScore < targetThreshold;
+  // 2. Score Threshold Evaluation & 100% Autonomous (Option B) vs Human-in-the-Loop (Option A)
+  // For 100% Autonomous: if safety passed and score >= 6.5, auto-schedule (Option B honored!).
+  // Only demote to Review Queue if score is severely degraded (< 6.5) or approvalMode === 'HIL' with score < targetThreshold.
+  const needsPolish = config.approvalMode === 'AUTONOMOUS'
+    ? evaluation.totalScore < 6.5
+    : evaluation.totalScore < targetThreshold;
   const targetStatus = (config.approvalMode === 'AUTONOMOUS' && !needsPolish) ? 'APPROVED' : 'PENDING_APPROVAL';
 
   // Compute scheduled publication time based on config

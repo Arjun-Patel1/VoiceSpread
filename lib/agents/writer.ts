@@ -15,6 +15,7 @@ import { getStockBackground } from '../stock-image';
 import { generateXDraftsFromTranscription, XWriterOutput } from '@/lib/agents/x-writer';
 import { parseTweetWeightedLength } from '@/lib/x-text-validator';
 import { inspectAndSanitizeInput, wrapInSecurePromptBoundary, getPromptSecurityInstructionBlock } from '@/lib/security/prompt-guard';
+import { checkUserGenerationLimit } from '@/lib/tier-limits';
 
 export interface WriterPost {
   id: string;
@@ -1361,6 +1362,12 @@ export async function runFullDraftAndApprovalPipeline(params: {
 
   if (!user) {
     throw new Error('User not found');
+  }
+
+  // Pre-flight Subscription Tier Daily Limit Check
+  const limitCheck = await checkUserGenerationLimit(user.id, user.tier || 'TRIAL');
+  if (!limitCheck.allowed) {
+    throw new Error(`DAILY_LIMIT_REACHED: Daily post creation limit reached (${limitCheck.todayCount}/${limitCheck.dailyLimit}) for ${limitCheck.tierName} plan.`);
   }
 
   // Pre-flight Prompt Injection & Ingestion Defense

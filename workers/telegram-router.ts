@@ -12,6 +12,7 @@ import { publishApprovedPostToLinkedIn } from '@/workers/linkedin-publisher';
 import { publishXPostOrThread } from '@/workers/x-publisher';
 import { enqueueJob } from '@/lib/queue-boss';
 import { inspectAndSanitizeInput } from '@/lib/security/prompt-guard';
+import { checkUserGenerationLimit } from '@/lib/tier-limits';
 
 export interface TelegramUpdate {
   update_id: number;
@@ -842,6 +843,19 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
         promptHint: 'A heartfelt reflection on founder craftsmanship and customer appreciation.',
       };
 
+      // Enforce Subscription Tier Limit
+      const limitCheck = await checkUserGenerationLimit(user.id, user.tier || 'TRIAL');
+      if (!limitCheck.allowed) {
+        await tgApi('sendMessage', {
+          chat_id: telegramChatId.toString(),
+          text: `⚠️ <b>Daily Post Creation Limit Reached (${limitCheck.todayCount}/${limitCheck.dailyLimit})</b>\n\n` +
+            `You have generated all ${limitCheck.dailyLimit} posts available today for your <b>${escapeHtml(limitCheck.tierName)}</b> plan.\n\n` +
+            `👉 Upgrade your plan in your <a href="https://voicespread-app.vercel.app/dashboard">VoiceSpread Dashboard</a> for higher daily capacity, or come back tomorrow (00:00 UTC).`,
+          parse_mode: 'HTML',
+        });
+        return { processed: false, action: 'DAILY_POST_LIMIT_REACHED' };
+      }
+
       await tgApi('sendMessage', {
         chat_id: telegramChatId.toString(),
         text: `🎆 <b>Generating Festive Post for "${escapeHtml(chosenHoliday.name)}"...</b>\n\nSynthesizing 3 founder archetypes (Contrarian, Story, Playbook) and building 5-slide carousel with your 1:1 logo badge.`,
@@ -1165,6 +1179,45 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
       return { processed: true, action: 'TOGGLED_AUTOPILOT_' + cfg.enabled };
     }
 
+    // N. Stop Generating / Pause Autopilot
+    if (data === 'stop_generating' || data === 'autopilot_pause') {
+      const userRecord = await prisma.user.findUnique({ where: { id: user.id } });
+      const currentCfg = (userRecord as any)?.autopilotConfig || {};
+      const updatedCfg = {
+        ...currentCfg,
+        enabled: false,
+        xEngine: { ...(currentCfg.xEngine || {}), enabled: false },
+        personalEngine: { ...(currentCfg.personalEngine || {}), enabled: false },
+        companyEngine: { ...(currentCfg.companyEngine || {}), enabled: false },
+      };
+
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { autopilotConfig: updatedCfg as any },
+      });
+
+      await tgApi('sendMessage', {
+        chat_id: telegramChatId.toString(),
+        text: '🛑 <b>Autopilot & Post Generation Paused!</b>\n\n' +
+          'All automated post drafting and scheduled background drops have been immediately halted.\n\n' +
+          '• <b>𝕏 Engine:</b> ⏸ Paused\n' +
+          '• <b>Personal Profile:</b> ⏸ Paused\n' +
+          '• <b>Company Page:</b> ⏸ Paused\n\n' +
+          '💡 <i>To resume later, tap Resume below or toggle it back on in your <a href="https://voicespread-app.vercel.app/dashboard">VoiceSpread Dashboard</a>.</i>',
+        parse_mode: 'HTML',
+        reply_markup: {
+          inline_keyboard: [
+            [
+              { text: '▶️ Resume Autopilot', callback_data: 'autopilot_toggle' },
+              { text: '⚙️ Configure in Dashboard', url: 'https://voicespread-app.vercel.app/dashboard' },
+            ],
+          ],
+        },
+      });
+
+      return { processed: true, action: 'STOP_GENERATING_SUCCESS' };
+    }
+
     return { processed: false, action: 'UNKNOWN_CALLBACK' };
   }
 
@@ -1324,6 +1377,20 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
         trendHeadline = trend.headline;
         trendId = trend.id;
       }
+    }
+
+    // Enforce Subscription Tier Limits
+    const { checkUserGenerationLimit } = await import('@/lib/tier-limits');
+    const limitCheck = await checkUserGenerationLimit(user.id, user.tier || 'TRIAL');
+    if (!limitCheck.allowed) {
+      await tgApi('sendMessage', {
+        chat_id: telegramChatId.toString(),
+        text: `⚠️ <b>Daily Post Creation Limit Reached (${limitCheck.todayCount}/${limitCheck.dailyLimit})</b>\n\n` +
+          `You have generated all ${limitCheck.dailyLimit} posts available today for your <b>${escapeHtml(limitCheck.tierName)}</b> plan.\n\n` +
+          `👉 Upgrade your plan in your <a href="https://voicespread-app.vercel.app/dashboard">VoiceSpread Dashboard</a> for higher daily post generation capacity, or come back tomorrow (00:00 UTC).`,
+        parse_mode: 'HTML',
+      });
+      return { processed: false, action: 'DAILY_POST_LIMIT_REACHED' };
     }
 
     // Run Full Pipeline with resilient failure handling & admin alert
@@ -1514,6 +1581,50 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
     // --------------------------------------------------------------------------
     // Commands: Profile, Region, Festive Calendar & Info Editing
     // --------------------------------------------------------------------------
+
+    // 0. /stop, /pause, /halt, or text like 'stop', 'stopp', 'pause', 'stop generating'
+    const isStopRequest =
+      textContent === '/stop' ||
+      textContent === '/pause' ||
+      textContent === '/halt' ||
+      /^(stop+|pause|halt|stop generating|stop posts|cancel)$/i.test(textContent);
+
+    if (isStopRequest) {
+      const currentCfg = (user.autopilotConfig as any) || {};
+      const updatedCfg = {
+        ...currentCfg,
+        enabled: false,
+        xEngine: { ...(currentCfg.xEngine || {}), enabled: false },
+        personalEngine: { ...(currentCfg.personalEngine || {}), enabled: false },
+        companyEngine: { ...(currentCfg.companyEngine || {}), enabled: false },
+      };
+
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { autopilotConfig: updatedCfg as any },
+      });
+
+      await tgApi('sendMessage', {
+        chat_id: telegramChatId.toString(),
+        text: '🛑 <b>Autopilot & Post Generation Paused!</b>\n\n' +
+          'All automated post drafting and scheduled background drops have been immediately halted.\n\n' +
+          '• <b>𝕏 Engine:</b> ⏸ Paused\n' +
+          '• <b>Personal Profile:</b> ⏸ Paused\n' +
+          '• <b>Company Page:</b> ⏸ Paused\n\n' +
+          '💡 <i>To resume later, send <code>/start</code> or toggle Autopilot back on in your <a href="https://voicespread-app.vercel.app/dashboard">VoiceSpread Dashboard</a>.</i>',
+        parse_mode: 'HTML',
+        reply_markup: {
+          inline_keyboard: [
+            [
+              { text: '▶️ Resume Autopilot', callback_data: 'autopilot_toggle' },
+              { text: '⚙️ Configure in Dashboard', url: 'https://voicespread-app.vercel.app/dashboard' },
+            ],
+          ],
+        },
+      });
+
+      return { processed: true, action: 'AUTOPILOT_STOPPED_BY_COMMAND' };
+    }
 
     // 1. /profile, /settings, /edit — Full Profile Overview & Quick Actions
     if (textContent === '/profile' || textContent === '/settings' || textContent === '/edit') {
@@ -1767,6 +1878,19 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
           promptHint: 'Reflecting on craftsmanship, grit, and gratitude for customers and team.',
         };
 
+      // Enforce Subscription Tier Limit
+      const limitCheck = await checkUserGenerationLimit(user.id, user.tier || 'TRIAL');
+      if (!limitCheck.allowed) {
+        await tgApi('sendMessage', {
+          chat_id: telegramChatId.toString(),
+          text: `⚠️ <b>Daily Post Creation Limit Reached (${limitCheck.todayCount}/${limitCheck.dailyLimit})</b>\n\n` +
+            `You have generated all ${limitCheck.dailyLimit} posts available today for your <b>${escapeHtml(limitCheck.tierName)}</b> plan.\n\n` +
+            `👉 Upgrade your plan in your <a href="https://voicespread-app.vercel.app/dashboard">VoiceSpread Dashboard</a> for higher daily capacity, or come back tomorrow (00:00 UTC).`,
+          parse_mode: 'HTML',
+        });
+        return { processed: false, action: 'DAILY_POST_LIMIT_REACHED' };
+      }
+
       await tgApi('sendMessage', {
         chat_id: telegramChatId.toString(),
         text: `🎆 <b>Crafting Festive Post for "${escapeHtml(chosenHoliday.name)}"...</b>\n\nSynthesizing 3 founder archetypes (Contrarian, Story, Playbook) and generating 5-slide carousel with your 1:1 logo badge.`,
@@ -2000,6 +2124,19 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
         return { processed: false, action: 'TEXT_PROMPT_INJECTION_BLOCKED' };
       }
       const safeRawInfo = textInspection.sanitizedText;
+
+      // Enforce Subscription Tier Limit
+      const limitCheck = await checkUserGenerationLimit(user.id, user.tier || 'TRIAL');
+      if (!limitCheck.allowed) {
+        await tgApi('sendMessage', {
+          chat_id: telegramChatId.toString(),
+          text: `⚠️ <b>Daily Post Creation Limit Reached (${limitCheck.todayCount}/${limitCheck.dailyLimit})</b>\n\n` +
+            `You have generated all ${limitCheck.dailyLimit} posts available today for your <b>${escapeHtml(limitCheck.tierName)}</b> plan.\n\n` +
+            `👉 Upgrade your plan in your <a href="https://voicespread-app.vercel.app/dashboard">VoiceSpread Dashboard</a> for higher daily capacity, or come back tomorrow (00:00 UTC).`,
+          parse_mode: 'HTML',
+        });
+        return { processed: false, action: 'DAILY_POST_LIMIT_REACHED' };
+      }
 
       const title = isUrl ? `Feature Doc from ${new URL(textContent).hostname}` : (safeRawInfo.slice(0, 50) + '...');
 

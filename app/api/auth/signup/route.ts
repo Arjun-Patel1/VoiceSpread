@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
             phoneNumber: phoneNumber || null,
             industry: industry || 'B2B_SAAS',
             companyStage: companyStage || 'BOOTSTRAPPED',
-            tier: tier || 'PRO',
+            tier: tier || 'TRIAL',
           },
         },
       });
@@ -90,7 +90,7 @@ export async function POST(req: NextRequest) {
     const sanitizedUsername = rawUsername.toLowerCase().replace(/[^a-z0-9_]/g, '');
 
     // 3. Upsert User in PostgreSQL Database via Prisma
-    const effectiveTier = tier || 'PRO';
+    const effectiveTier = tier || 'TRIAL';
     const effectiveStage = companyStage || 'BOOTSTRAPPED';
     const effectiveIndustry = industry || 'B2B_SAAS';
     const fourteenDaysLater = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);

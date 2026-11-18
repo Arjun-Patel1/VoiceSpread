@@ -94,8 +94,15 @@ export default function PostStudioPage({ params }: { params: Promise<{ postId: s
         setActiveArchetype(data.selectedArchetype);
       }
 
-      if (Array.isArray(data.carouselSlides)) {
-        setCarouselSlides(data.carouselSlides);
+      const rawSlides = data.carouselSlides;
+      const slidesList = Array.isArray(rawSlides)
+        ? rawSlides
+        : Array.isArray(rawSlides?.slides)
+        ? rawSlides.slides
+        : [];
+      setCarouselSlides(slidesList);
+      if (rawSlides?.themeId) {
+        setSelectedThemeId(rawSlides.themeId);
       }
 
       if (data.user?.logoPlacement) {
@@ -624,23 +631,69 @@ export default function PostStudioPage({ params }: { params: Promise<{ postId: s
             </div>
 
             {/* Main Slide Stage Preview */}
-            <div className="relative aspect-[4/5] bg-slate-100 rounded-xl overflow-hidden border border-slate-200 shadow-inner flex items-center justify-center">
-              {previewImageUrl ? (
+            <div className="relative aspect-[4/5] bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 rounded-xl overflow-hidden border border-slate-800 shadow-inner flex flex-col justify-between p-6 text-white">
+              {carouselSlides && carouselSlides[activeSlideIndex] ? (
+                (() => {
+                  const currentSlide = carouselSlides[activeSlideIndex];
+                  const isCover = activeSlideIndex === 0;
+
+                  return (
+                    <div className="h-full flex flex-col justify-between">
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-mono font-bold tracking-widest text-blue-400 uppercase px-2.5 py-1 rounded bg-blue-500/10 border border-blue-500/20">
+                            {currentSlide.tagline || (isCover ? 'EXECUTIVE INSIGHT' : `TAKEAWAY 0${activeSlideIndex}`)}
+                          </span>
+                          <span className="text-xs font-mono text-slate-400 font-bold">
+                            {activeSlideIndex + 1} / {carouselSlides.length || 5}
+                          </span>
+                        </div>
+
+                        <h3 className="text-base font-black tracking-tight text-white leading-snug">
+                          {currentSlide.headline || 'Core Takeaway'}
+                        </h3>
+
+                        {currentSlide.bodyText && (
+                          <p className="text-xs text-slate-300 leading-relaxed font-sans">
+                            {currentSlide.bodyText}
+                          </p>
+                        )}
+
+                        {Array.isArray(currentSlide.bulletPoints) && currentSlide.bulletPoints.length > 0 && (
+                          <ul className="space-y-2 pt-2">
+                            {currentSlide.bulletPoints.map((bp: string, bpIdx: number) => (
+                              <li key={bpIdx} className="text-xs text-slate-200 flex items-start gap-2">
+                                <span className="text-blue-400 font-bold">•</span>
+                                <span>{bp}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+
+                      <div className="pt-4 border-t border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-400">
+                        <span>1080 × 1350 Vector Slide</span>
+                        <span className="text-blue-400 font-bold">{isCover ? 'Cover Slide' : activeSlideIndex === (carouselSlides.length - 1) ? 'CTA Slide' : 'Body Slide'}</span>
+                      </div>
+                    </div>
+                  );
+                })()
+              ) : previewImageUrl ? (
                 <img
                   src={previewImageUrl}
                   alt={`Slide ${activeSlideIndex + 1}`}
                   className="w-full h-full object-contain"
                 />
               ) : (
-                <div className="text-center p-6 space-y-2">
-                  <span className="text-2xl">📐</span>
-                  <p className="text-xs text-slate-500 font-medium">Vector carousel ready for rendering.</p>
+                <div className="text-center p-6 space-y-2 m-auto">
+                  <span className="text-3xl">📐</span>
+                  <p className="text-xs text-slate-400 font-medium">Vector carousel ready for rendering.</p>
                 </div>
               )}
 
               {isRerollingTheme && (
-                <div className="absolute inset-0 bg-white/90 backdrop-blur-sm flex items-center justify-center gap-2 text-xs font-bold text-slate-900">
-                  <span className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                <div className="absolute inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center gap-2 text-xs font-bold text-white">
+                  <span className="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
                   <span>Re-rendering Satori Vector...</span>
                 </div>
               )}
@@ -695,18 +748,24 @@ export default function PostStudioPage({ params }: { params: Promise<{ postId: s
               </div>
             </div>
 
-            {/* PDF Download Link */}
-            {carouselPdfUrl && (
-              <div className="pt-2 text-center">
-                <a
-                  href={carouselPdfUrl}
-                  download="voicespread-carousel.pdf"
-                  className="text-xs text-blue-600 hover:text-blue-700 font-bold underline inline-flex items-center gap-1"
-                >
-                  <span>📥 Download Merged 1080×1350 PDF Document</span>
-                </a>
-              </div>
-            )}
+            {/* Direct PDF View & Download */}
+            <div className="pt-2 flex flex-wrap items-center justify-center gap-3 text-xs font-bold">
+              <a
+                href={`/api/posts/${postId}/pdf`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-blue-600 hover:text-blue-700 underline inline-flex items-center gap-1 cursor-pointer"
+              >
+                <span>📄 View Full 5-Slide PDF (New Tab)</span>
+              </a>
+              <a
+                href={`/api/posts/${postId}/pdf`}
+                download={`voicespread-carousel-${postId.slice(-6)}.pdf`}
+                className="text-slate-600 hover:text-slate-800 underline inline-flex items-center gap-1 cursor-pointer"
+              >
+                <span>📥 Download PDF</span>
+              </a>
+            </div>
           </div>
 
           {/* ================================================================= */}

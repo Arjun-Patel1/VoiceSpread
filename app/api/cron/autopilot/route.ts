@@ -7,6 +7,7 @@ import { runEngagementCoachCycle } from '@/workers/engagement-coach';
 import { runExecutiveDigestCycle } from '@/workers/executive-digest';
 import { runInactivityScan } from '@/workers/inactivity-worker';
 import { pruneAbandonedDraftMedia } from '@/workers/storage-pruner';
+import { checkUserGenerationLimit } from '@/lib/tier-limits';
 
 export const dynamic = 'force-dynamic';
 
@@ -159,6 +160,13 @@ async function handleAutopilotCron(req: NextRequest) {
       const startOfDay = new Date();
       startOfDay.setUTCHours(0, 0, 0, 0);
 
+      // Check user tier daily generation limits before evaluating engines
+      const userQuota = await checkUserGenerationLimit(user.id, user.tier || 'TRIAL');
+      if (!userQuota.allowed && !force) {
+        summary.skipped.push({ userId: user.id, reason: `Daily limit reached (${userQuota.todayCount}/${userQuota.dailyLimit}) for ${userQuota.tierName}` });
+        continue;
+      }
+
       // Evaluate Tri-Engine Omnichannel Autopilot (𝕏, Personal LinkedIn, Company LinkedIn)
       const xCfg = cfg.xEngine || {
         enabled: true,
@@ -248,7 +256,10 @@ async function handleAutopilotCron(req: NextRequest) {
             where: {
               userId: user.id,
               targetPlatform: { in: ['LINKEDIN', 'BOTH'] },
-              linkedinTargetType: { in: ['PERSONAL', 'BOTH'] },
+              OR: [
+                { linkedinTargetType: { in: ['PERSONAL', 'BOTH'] } },
+                { linkedinTargetType: null },
+              ],
               createdAt: { gte: startOfDay },
             },
           });

@@ -235,6 +235,9 @@ export function buildApprovalKeyboard(
       { text: '⏰ Schedule Drop (9-10 AM)', callback_data: `sch_org:${postId}` },
       { text: '✏️ Edit in Studio', url: `${appBase}/editor/${postId}` },
     ],
+    [
+      { text: '🛑 Stop Generating / Pause Autopilot', callback_data: 'stop_generating' },
+    ],
   ];
 
   for (const row of keyboard) {
