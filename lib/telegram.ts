@@ -211,7 +211,7 @@ export async function downloadTelegramFile(fileId: string): Promise<Buffer | nul
  */
 export function buildApprovalKeyboard(
   postId: string,
-  activeArchetype: 'A' | 'B' | 'C' = 'A',
+  activeArchetype: 'A' | 'B' | 'C' | 'D' | 'E' = 'A',
   currentMediaType: 'CAROUSEL_PDF' | 'IMAGE_PNG' | 'NONE' = 'CAROUSEL_PDF',
   destinationType: 'PERSONAL' | 'ORGANIZATION' | 'BOTH' = 'PERSONAL'
 ): InlineKeyboardButton[][] {
@@ -219,26 +219,33 @@ export function buildApprovalKeyboard(
   const appBase = rawUrl.startsWith('https://') ? rawUrl.replace(/\/+$/, '') : 'https://voicespread.com';
 
   const linkedInBtnText = destinationType === 'ORGANIZATION'
-    ? '🏢 Publish Company Page'
+    ? '🏢 Publish Company Page (Now)'
     : destinationType === 'BOTH'
-    ? '⚡ Publish LinkedIn (Both)'
-    : '💼 Publish Personal';
+    ? '⚡ Publish LinkedIn (Both Now)'
+    : '🚀 Publish Now on LinkedIn';
 
   const keyboard: InlineKeyboardButton[][] = [
+    // Row 1 & 2: 5 Executive Archetype Variations
     [
-      { text: activeArchetype === 'A' ? '🔘 A: Contrarian' : 'A: Contrarian', callback_data: `v:A:${postId}` },
-      { text: activeArchetype === 'B' ? '🔘 B: Story' : 'B: Story', callback_data: `v:B:${postId}` },
-      { text: activeArchetype === 'C' ? '🔘 C: Playbook' : 'C: Playbook', callback_data: `v:C:${postId}` },
+      { text: activeArchetype === 'A' ? '🔘 A: Contrarian' : '⚡ A: Contrarian', callback_data: `v:A:${postId}` },
+      { text: activeArchetype === 'B' ? '🔘 B: Story' : '📖 B: Story', callback_data: `v:B:${postId}` },
+      { text: activeArchetype === 'C' ? '🔘 C: Playbook' : '📐 C: Playbook', callback_data: `v:C:${postId}` },
     ],
+    [
+      { text: activeArchetype === 'D' ? '🔘 D: Purple Cow' : '🐮 D: Purple Cow', callback_data: `v:D:${postId}` },
+      { text: activeArchetype === 'E' ? '🔘 E: Case Study' : '🛠️ E: Case Study', callback_data: `v:E:${postId}` },
+    ],
+    // Row 3: Immediate Publish Now
     [
       { text: linkedInBtnText, callback_data: `ap:${postId}` },
       { text: '🐦 Publish 𝕏', callback_data: `ax:${postId}` },
     ],
+    // Row 4: Omnichannel & Smart Peak Scheduling (10:00 AM)
     [
       { text: '⚡ 1-Tap Publish Both Platforms', callback_data: `ab:${postId}` },
     ],
     [
-      { text: '⏰ Schedule Drop (9-10 AM)', callback_data: `sch_org:${postId}` },
+      { text: '⏰ Schedule Drop (10:00 AM Peak)', callback_data: `sch_org:${postId}` },
       { text: '✏️ Edit in Studio', url: `${appBase}/editor/${postId}` },
     ],
     [
@@ -265,7 +272,7 @@ export async function sendUnifiedApprovalToTelegram(params: {
   chatId: string | number | bigint;
   postId: string;
   postText: string;
-  activeArchetype: 'A' | 'B' | 'C';
+  activeArchetype: 'A' | 'B' | 'C' | 'D' | 'E';
   funnelStage?: 'TOF' | 'MOF' | 'BOF';
   previewImageUrl?: string;
   carouselPdfUrl?: string;
@@ -330,10 +337,12 @@ export async function sendUnifiedApprovalToTelegram(params: {
   }
 
   // 3. Deliver Unified Omnichannel Review Card with Clean Buttons
-  const badgeMap = {
+  const badgeMap: Record<string, string> = {
     A: '[📢 TOF: Contrarian Reach]',
     B: '[🔥 TOF/BOF: Founder Story]',
     C: '[🧠 MOF: High-Save Playbook]',
+    D: '[🐮 TOF: Purple Cow Differentiator]',
+    E: '[🛠️ MOF: Case Study & BiP]',
   };
   const activeBadge = badgeMap[activeArchetype] || `[${funnelStage}]`;
 

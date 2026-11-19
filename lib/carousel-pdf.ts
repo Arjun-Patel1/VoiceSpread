@@ -71,41 +71,26 @@ export async function generateCarouselPdf(post: PostForPdf): Promise<Uint8Array>
   const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
   const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
 
-  let rawSlides: SlideData[] = [];
-  if (Array.isArray(post.carouselSlides)) {
-    rawSlides = post.carouselSlides;
-  } else if (post.carouselSlides && Array.isArray((post.carouselSlides as any).slides)) {
-    rawSlides = (post.carouselSlides as any).slides;
-  } else if (typeof post.carouselSlides === 'string') {
-    try {
-      const parsed = JSON.parse(post.carouselSlides);
-      rawSlides = Array.isArray(parsed) ? parsed : (parsed.slides || []);
-    } catch {
-      rawSlides = [];
-    }
-  }
-
+  const rawSlides: SlideData[] = post.carouselSlides?.slides || [];
   const authorName = post.user?.name || post.carouselSlides?.authorName || 'Founder';
   const companyName = post.user?.companyName || post.carouselSlides?.companyName || 'VoiceSpread';
   const postHeadline = post.finalText ? post.finalText.split('\n')[0] : 'Autonomous Founder Brief';
 
-  // Use actual drafted/edited slides if present; only fallback to structured defaults if none exist
-  const slides: SlideData[] = rawSlides.length > 0
-    ? rawSlides.slice(0, 10) // Respect creator slides up to 10-slide LinkedIn optimum
-    : [
-        {
-          slideNumber: 1,
-          tagline: 'THE SHIFT',
-          headline: postHeadline,
-          bodyText: post.finalText ? post.finalText.slice(0, 160) : 'High-conviction executive insights.',
-        },
-        ...Array.from({ length: 4 }).map((_, i) => ({
-          slideNumber: i + 2,
-          tagline: `PILLAR ${i + 1}`,
-          headline: `Tactical Execution Framework #${i + 1}`,
-          bodyText: 'Empirical data and architectural decisions for founder-led category distribution.',
-        })),
-      ];
+  // Ensure 5 slides exist
+  const slides: SlideData[] = rawSlides.length >= 5 ? rawSlides.slice(0, 5) : [
+    {
+      slideNumber: 1,
+      tagline: 'THE SHIFT',
+      headline: postHeadline,
+      bodyText: post.finalText ? post.finalText.slice(0, 160) : 'High-conviction executive insights.',
+    },
+    ...Array.from({ length: 4 }).map((_, i) => ({
+      slideNumber: i + 2,
+      tagline: `PILLAR ${i + 1}`,
+      headline: `Tactical Execution Framework #${i + 1}`,
+      bodyText: 'Empirical data and architectural decisions for founder-led category distribution.',
+    })),
+  ];
 
   const totalPages = slides.length;
 
@@ -204,7 +189,7 @@ export async function generateCarouselPdf(post: PostForPdf): Promise<Uint8Array>
       const bodyFontSize = 26;
       const bodyLines = wrapText(bodyCopy, 900, fontRegular, bodyFontSize);
 
-      for (const line of bodyLines.slice(0, 5)) {
+      for (const line of bodyLines.slice(0, 6)) {
         page.drawText(line, {
           x: 90,
           y: cursorY,
@@ -213,25 +198,6 @@ export async function generateCarouselPdf(post: PostForPdf): Promise<Uint8Array>
           color: rgb(0.80, 0.84, 0.90),
         });
         cursorY -= bodyFontSize * 1.45;
-      }
-    }
-
-    if (slide.bulletPoints && Array.isArray(slide.bulletPoints) && slide.bulletPoints.length > 0) {
-      cursorY -= 15;
-      const bulletFontSize = 24;
-      for (const bp of slide.bulletPoints.slice(0, 4)) {
-        const bulletLines = wrapText(`->  ${bp}`, 880, fontRegular, bulletFontSize);
-        for (const bl of bulletLines) {
-          page.drawText(bl, {
-            x: 105,
-            y: cursorY,
-            size: bulletFontSize,
-            font: fontRegular,
-            color: rgb(0.70, 0.78, 0.92),
-          });
-          cursorY -= bulletFontSize * 1.4;
-        }
-        cursorY -= 8;
       }
     }
 

@@ -200,7 +200,8 @@ async function handleAutopilotCron(req: NextRequest) {
       };
 
       // --- ENGINE 1: 𝕏 Platform (Twitter) ---
-      if (xCfg.enabled !== false || force) {
+      // Only run automated 𝕏 engine if user has explicitly connected their 𝕏 account
+      if (user.xConnected && (xCfg.enabled !== false || force)) {
         const isXDay = isCadenceActive(xCfg.cadence || 'DAILY', xCfg.customDays || ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], userTime.dayOfWeek);
         const isXWindow = isTimeInWindow(xCfg.generationTime || '06:30', userTime);
 
@@ -441,8 +442,13 @@ async function handleAutopilotCron(req: NextRequest) {
       }
 
       if (platform === 'X_TWITTER' || platform === 'BOTH') {
-        const res = await publishXPostOrThread(post.id).catch((e) => ({ success: false, error: e.message }));
-        xSuccess = Boolean(res?.success);
+        if (post.user.xConnected && post.user.xAccessToken) {
+          const res = await publishXPostOrThread(post.id).catch((e) => ({ success: false, error: e.message }));
+          xSuccess = Boolean(res?.success);
+        } else {
+          // Zero API fee mode: user publishes via 1-Tap "Post on 𝕏 ↗" Web Intent
+          console.log(`[Autopilot Cron] Post ${post.id}: Skipping automated 𝕏 API (unconnected or zero-fee web intent mode).`);
+        }
       }
 
       summary.publishedPosts.push({

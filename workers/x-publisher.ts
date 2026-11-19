@@ -58,6 +58,21 @@ export async function publishXPostOrThread(postId: string): Promise<XPublishResu
     throw new Error(`Post ${postId} not found.`);
   }
 
+  // Gracefully handle unconnected X accounts or $0 API balances without throwing errors
+  if (!post.user.xConnected || !post.user.xAccessToken) {
+    const notice = '𝕏 account not connected. Use 1-Tap "Post on 𝕏 ↗" to drop your post directly via 𝕏 Web with zero API fees.';
+    await prisma.post.update({
+      where: { id: postId },
+      data: {
+        errorMessage: notice,
+      },
+    });
+    return {
+      success: false,
+      error: notice,
+    };
+  }
+
   try {
     const accessToken = await getValidXAccessToken(post.userId);
     const isThread = post.xPostType === 'THREAD' && Array.isArray(post.xThreadPosts) && (post.xThreadPosts as any[]).length > 1;

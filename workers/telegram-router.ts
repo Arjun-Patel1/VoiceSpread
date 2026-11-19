@@ -116,10 +116,10 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
       return { processed: false, action: 'UNAUTHORIZED_CHAT' };
     }
 
-    // A. Archetype Toggle: v:A:<postId>, v:B:<postId>, v:C:<postId>
+    // A. Archetype Toggle: 5 Executive Archetype Variations (Contrarian, Story, Playbook, Purple Cow, Case Study)
     if (data.startsWith('v:')) {
       const parts = data.split(':');
-      const versionKey = parts[1] as 'A' | 'B' | 'C';
+      const versionKey = parts[1] as 'A' | 'B' | 'C' | 'D' | 'E';
       const postId = parts[2];
 
       const post = await prisma.post.findFirst({
@@ -128,31 +128,48 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
 
       if (!post) return { processed: false, action: 'POST_NOT_FOUND' };
 
-      const archetypeMap = {
-        A: { archetype: 'CONTRARIAN' as const, text: post.versionA },
-        B: { archetype: 'STORY' as const, text: post.versionB },
-        C: { archetype: 'PLAYBOOK' as const, text: post.versionC },
-      };
+      let selectedText = post.versionA;
+      let selectedArchetype: 'CONTRARIAN' | 'STORY' | 'PLAYBOOK' = 'CONTRARIAN';
 
-      const selected = archetypeMap[versionKey];
+      if (versionKey === 'A') {
+        selectedText = post.versionA;
+        selectedArchetype = 'CONTRARIAN';
+      } else if (versionKey === 'B') {
+        selectedText = post.versionB;
+        selectedArchetype = 'STORY';
+      } else if (versionKey === 'C') {
+        selectedText = post.versionC;
+        selectedArchetype = 'PLAYBOOK';
+      } else if (versionKey === 'D') {
+        const { synthesizeDistinctArchetypePost } = await import('@/lib/agents/writer');
+        selectedText = synthesizeDistinctArchetypePost('purple_cow', post.versionA, post.finalText, 'Purple Cow Differentiator');
+        selectedArchetype = 'CONTRARIAN';
+      } else if (versionKey === 'E') {
+        const { synthesizeDistinctArchetypePost } = await import('@/lib/agents/writer');
+        selectedText = synthesizeDistinctArchetypePost('case_study', post.versionA, post.finalText, 'Data Teardown & Case Study');
+        selectedArchetype = 'PLAYBOOK';
+      }
+
       await prisma.post.update({
         where: { id: postId },
         data: {
-          selectedArchetype: selected.archetype,
-          finalText: selected.text,
+          selectedArchetype,
+          finalText: selectedText,
         },
       });
 
       // Update message buttons and text in-place without re-sending
       if (message?.message_id) {
         const updatedKeyboard = buildApprovalKeyboard(post.id, versionKey, post.mediaType as any);
-        const badgeMap = {
+        const badgeMap: Record<string, string> = {
           A: '[📢 TOF: Contrarian Reach]',
           B: '[🔥 TOF/BOF: Founder Story]',
           C: '[🧠 MOF: High-Save Playbook]',
+          D: '[🐮 TOF: Purple Cow Differentiator]',
+          E: '[🛠️ MOF: Case Study & BiP]',
         };
         const activeBadge = badgeMap[versionKey] || '[POST]';
-        const msgText = `<b>🚀 LinkedIn Post Ready</b> <code>${activeBadge}</code>\n\n${escapeHtml(selected.text)}\n\n<i>💡 Tip: Tap A, B, or C to switch archetypes or 🚀 to publish.</i>`;
+        const msgText = `<b>🚀 LinkedIn Post Ready</b> <code>${activeBadge}</code>\n\n${escapeHtml(selectedText)}\n\n<i>💡 Tip: Tap any of the 5 variations above to switch copy, or tap 🚀 Publish Now.</i>`;
 
         await tgApi('editMessageText', {
           chat_id: telegramChatId.toString(),
