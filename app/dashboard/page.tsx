@@ -3951,7 +3951,7 @@ export default function FounderDashboardPage() {
                             </div>
 
                             {/* 5. Publish Action (Post on 𝕏 for X_TWITTER, or Publish Now for LinkedIn) */}
-                            {post.targetPlatform === 'X_TWITTER' ? (
+                            {(post.targetPlatform === 'X_TWITTER' || post.targetPlatform === 'X') ? (
                               <div className="flex items-center gap-1.5">
                                 <a
                                   href={`https://x.com/intent/tweet?text=${encodeURIComponent(post.xRootTweet || post.finalText.slice(0, 280))}`}

@@ -113,10 +113,16 @@ export async function tgSendFile(
     }
   }
 
-  // B. Resolve local file buffer
+  // B. Resolve local file buffer or Data URI
   let buffer: Buffer | null = null;
   if (Buffer.isBuffer(fileSource)) {
     buffer = fileSource;
+  } else if (typeof fileSource === 'string' && fileSource.startsWith('data:')) {
+    const commaIdx = fileSource.indexOf(',');
+    if (commaIdx !== -1) {
+      const b64 = fileSource.slice(commaIdx + 1);
+      buffer = Buffer.from(b64, 'base64');
+    }
   } else if (typeof fileSource === 'string') {
     const cleanPath = fileSource.replace(/^\/+/, '');
     const candidatePaths = [

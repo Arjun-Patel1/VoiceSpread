@@ -717,6 +717,64 @@ export default function PostStudioPage({ params }: { params: Promise<{ postId: s
               ))}
             </div>
 
+            {/* Quick Slide Content Editor */}
+            {carouselSlides && carouselSlides[activeSlideIndex] && (
+              <div className="bg-slate-50 border border-slate-200/90 rounded-xl p-3 space-y-2 text-xs">
+                <div className="flex items-center justify-between font-bold text-slate-700">
+                  <span>✏️ Edit Slide {activeSlideIndex + 1} Content</span>
+                  <span className="text-[10px] text-blue-600 font-mono">Live Sync</span>
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+                    Tagline
+                  </label>
+                  <input
+                    type="text"
+                    value={carouselSlides[activeSlideIndex]?.tagline || ''}
+                    onChange={(e) => {
+                      const updated = [...carouselSlides];
+                      updated[activeSlideIndex] = { ...updated[activeSlideIndex], tagline: e.target.value };
+                      setCarouselSlides(updated);
+                    }}
+                    placeholder="e.g. THE ARCHITECTURE SHIFT"
+                    className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-slate-800 text-xs font-medium focus:outline-hidden focus:border-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+                    Headline
+                  </label>
+                  <input
+                    type="text"
+                    value={carouselSlides[activeSlideIndex]?.headline || ''}
+                    onChange={(e) => {
+                      const updated = [...carouselSlides];
+                      updated[activeSlideIndex] = { ...updated[activeSlideIndex], headline: e.target.value };
+                      setCarouselSlides(updated);
+                    }}
+                    placeholder="e.g. 5-Hour Weekly Drag Turned Into AI Pipeline"
+                    className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-slate-800 text-xs font-medium focus:outline-hidden focus:border-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+                    Body Copy
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={carouselSlides[activeSlideIndex]?.bodyText || ''}
+                    onChange={(e) => {
+                      const updated = [...carouselSlides];
+                      updated[activeSlideIndex] = { ...updated[activeSlideIndex], bodyText: e.target.value };
+                      setCarouselSlides(updated);
+                    }}
+                    placeholder="Key strategic takeaway..."
+                    className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-slate-800 text-xs font-medium focus:outline-hidden focus:border-blue-500 resize-none"
+                  />
+                </div>
+              </div>
+            )}
+
             {/* Palette Re-Roller Across Satori Families */}
             <div className="space-y-2 pt-2 border-t border-slate-200">
               <div className="flex items-center justify-between">

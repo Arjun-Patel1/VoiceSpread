@@ -12,7 +12,6 @@ import { publishApprovedPostToLinkedIn } from '@/workers/linkedin-publisher';
 import { publishXPostOrThread } from '@/workers/x-publisher';
 import { enqueueJob } from '@/lib/queue-boss';
 import { inspectAndSanitizeInput } from '@/lib/security/prompt-guard';
-import { checkUserGenerationLimit } from '@/lib/tier-limits';
 
 export interface TelegramUpdate {
   update_id: number;
@@ -842,19 +841,6 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
         enabled: true,
         promptHint: 'A heartfelt reflection on founder craftsmanship and customer appreciation.',
       };
-
-      // Enforce Subscription Tier Limit
-      const limitCheck = await checkUserGenerationLimit(user.id, user.tier || 'TRIAL');
-      if (!limitCheck.allowed) {
-        await tgApi('sendMessage', {
-          chat_id: telegramChatId.toString(),
-          text: `⚠️ <b>Daily Post Creation Limit Reached (${limitCheck.todayCount}/${limitCheck.dailyLimit})</b>\n\n` +
-            `You have generated all ${limitCheck.dailyLimit} posts available today for your <b>${escapeHtml(limitCheck.tierName)}</b> plan.\n\n` +
-            `👉 Upgrade your plan in your <a href="https://voicespread-app.vercel.app/dashboard">VoiceSpread Dashboard</a> for higher daily capacity, or come back tomorrow (00:00 UTC).`,
-          parse_mode: 'HTML',
-        });
-        return { processed: false, action: 'DAILY_POST_LIMIT_REACHED' };
-      }
 
       await tgApi('sendMessage', {
         chat_id: telegramChatId.toString(),
@@ -1878,19 +1864,6 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
           promptHint: 'Reflecting on craftsmanship, grit, and gratitude for customers and team.',
         };
 
-      // Enforce Subscription Tier Limit
-      const limitCheck = await checkUserGenerationLimit(user.id, user.tier || 'TRIAL');
-      if (!limitCheck.allowed) {
-        await tgApi('sendMessage', {
-          chat_id: telegramChatId.toString(),
-          text: `⚠️ <b>Daily Post Creation Limit Reached (${limitCheck.todayCount}/${limitCheck.dailyLimit})</b>\n\n` +
-            `You have generated all ${limitCheck.dailyLimit} posts available today for your <b>${escapeHtml(limitCheck.tierName)}</b> plan.\n\n` +
-            `👉 Upgrade your plan in your <a href="https://voicespread-app.vercel.app/dashboard">VoiceSpread Dashboard</a> for higher daily capacity, or come back tomorrow (00:00 UTC).`,
-          parse_mode: 'HTML',
-        });
-        return { processed: false, action: 'DAILY_POST_LIMIT_REACHED' };
-      }
-
       await tgApi('sendMessage', {
         chat_id: telegramChatId.toString(),
         text: `🎆 <b>Crafting Festive Post for "${escapeHtml(chosenHoliday.name)}"...</b>\n\nSynthesizing 3 founder archetypes (Contrarian, Story, Playbook) and generating 5-slide carousel with your 1:1 logo badge.`,
@@ -2124,19 +2097,6 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
         return { processed: false, action: 'TEXT_PROMPT_INJECTION_BLOCKED' };
       }
       const safeRawInfo = textInspection.sanitizedText;
-
-      // Enforce Subscription Tier Limit
-      const limitCheck = await checkUserGenerationLimit(user.id, user.tier || 'TRIAL');
-      if (!limitCheck.allowed) {
-        await tgApi('sendMessage', {
-          chat_id: telegramChatId.toString(),
-          text: `⚠️ <b>Daily Post Creation Limit Reached (${limitCheck.todayCount}/${limitCheck.dailyLimit})</b>\n\n` +
-            `You have generated all ${limitCheck.dailyLimit} posts available today for your <b>${escapeHtml(limitCheck.tierName)}</b> plan.\n\n` +
-            `👉 Upgrade your plan in your <a href="https://voicespread-app.vercel.app/dashboard">VoiceSpread Dashboard</a> for higher daily capacity, or come back tomorrow (00:00 UTC).`,
-          parse_mode: 'HTML',
-        });
-        return { processed: false, action: 'DAILY_POST_LIMIT_REACHED' };
-      }
 
       const title = isUrl ? `Feature Doc from ${new URL(textContent).hostname}` : (safeRawInfo.slice(0, 50) + '...');
 

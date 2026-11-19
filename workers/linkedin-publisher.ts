@@ -390,7 +390,14 @@ export async function publishApprovedPostToLinkedIn(postId: string): Promise<Lin
             console.log(`[LinkedIn Publisher] Successfully healed and persisted PDF carousel: ${healedPdfUrl}`);
           }
         } catch (healErr) {
-          console.error(`[LinkedIn Publisher] On-the-fly carousel rendering error:`, healErr);
+          console.error(`[LinkedIn Publisher] On-the-fly carousel rendering error, falling back to vector PDF:`, healErr);
+          try {
+            const { generateCarouselPdf } = await import('@/lib/carousel-pdf');
+            const vectorPdf = await generateCarouselPdf(post as any);
+            pdfBuffer = Buffer.from(vectorPdf);
+          } catch (vecErr) {
+            console.error(`[LinkedIn Publisher] Vector PDF fallback failed:`, vecErr);
+          }
         }
       }
 

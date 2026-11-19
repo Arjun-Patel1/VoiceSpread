@@ -194,8 +194,8 @@ export async function POST(req: NextRequest) {
       const calculatedPrice = effectiveTier === 'STARTER'
         ? (billingInterval === 'ANNUAL' ? 24 : 29)
         : effectiveTier === 'SCALE'
-        ? (billingInterval === 'ANNUAL' ? 143 : 179)
-        : (billingInterval === 'ANNUAL' ? 79 : 99);
+          ? (billingInterval === 'ANNUAL' ? 143 : 179)
+          : (billingInterval === 'ANNUAL' ? 79 : 99);
 
       if (targetLead) {
         await prisma.planPreBookingLead.update({
