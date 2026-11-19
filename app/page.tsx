@@ -95,6 +95,8 @@ export default function HomePage() {
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [playingProofAudio, setPlayingProofAudio] = useState<number | null>(null);
   const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [sandboxMobileView, setSandboxMobileView] = useState<'copy' | 'carousel'>('copy');
 
   // Live Microphone Voice Intake State
   const [isRecordingVoice, setIsRecordingVoice] = useState(false);
@@ -480,7 +482,7 @@ export default function HomePage() {
   }
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 flex flex-col font-sans selection:bg-blue-600 selection:text-white relative">
+    <div className="min-h-screen bg-white text-slate-900 flex flex-col font-sans selection:bg-blue-600 selection:text-white relative overflow-x-hidden">
       {/* Subtle Pastel Ambient Glow Backdrop */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
         <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[1000px] h-[550px] bg-gradient-to-tr from-blue-100/60 via-indigo-100/40 to-cyan-50/50 blur-[130px] rounded-full animate-pulse-glow" />
@@ -566,9 +568,9 @@ export default function HomePage() {
       {/* Sticky Blur Header */}
       <header className="border-b border-slate-200/80 bg-white/80 backdrop-blur-xl sticky top-0 z-50 transition-all duration-300">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5 group">
-            <VoiceSpreadLogo iconOnly height={32} className="group-hover:scale-105 transition" />
-            <span className="font-extrabold text-xl text-slate-900 tracking-tight">VoiceSpread</span>
+          <Link href="/" className="flex items-center gap-2 group flex-shrink-0">
+            <VoiceSpreadLogo iconOnly height={28} className="group-hover:scale-105 transition" />
+            <span className="font-extrabold text-lg sm:text-xl text-slate-900 tracking-tight">VoiceSpread</span>
             <span className="hidden sm:inline-flex text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200/60">
               v2.4 Live
             </span>
@@ -586,11 +588,11 @@ export default function HomePage() {
             <a href="mailto:arjunpatel89806@gmail.com?subject=VoiceSpread%20Founder%20Support" className="hover:text-blue-600 transition">Support</a>
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             {savedSession ? (
               <Link
                 href="/dashboard"
-                className="text-xs font-bold px-4 py-2 rounded-xl bg-slate-950 hover:bg-blue-600 text-white transition-all shadow-md shadow-slate-900/10 hover:shadow-blue-500/20 flex items-center gap-1.5 hover:scale-[1.02]"
+                className="text-xs font-bold px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-slate-950 hover:bg-blue-600 text-white transition-all shadow-md shadow-slate-900/10 hover:shadow-blue-500/20 flex items-center gap-1.5 hover:scale-[1.02]"
               >
                 <span>Dashboard</span>
                 <span>→</span>
@@ -600,22 +602,119 @@ export default function HomePage() {
                 <Link
                   href="/login"
                   onClick={() => trackCtaClick('cta_header_login', 'Log In', {}, '/')}
-                  className="text-xs font-semibold px-3 py-1.5 text-slate-600 hover:text-slate-900 transition"
+                  className="text-xs font-semibold px-2 py-1.5 sm:px-3 text-slate-600 hover:text-slate-900 transition"
                 >
                   Sign In
                 </Link>
                 <Link
                   href="/signup"
                   onClick={() => trackCtaClick('cta_header_signup', 'Start Free Trial →', {}, '/')}
-                  className="text-xs font-bold px-4 py-2 rounded-xl bg-slate-950 hover:bg-blue-600 text-white transition-all shadow-md shadow-slate-900/10 hover:shadow-blue-500/20 flex items-center gap-1.5 hover:scale-[1.02]"
+                  className="text-xs font-bold px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-slate-950 hover:bg-blue-600 text-white transition-all shadow-md shadow-slate-900/10 hover:shadow-blue-500/20 flex items-center gap-1.5 hover:scale-[1.02] whitespace-nowrap"
                 >
-                  <span>Start Free Trial</span>
+                  <span className="hidden xs:inline">Start Free Trial</span>
+                  <span className="xs:hidden">Try Free</span>
                   <span>→</span>
                 </Link>
               </>
             )}
+
+            {/* Mobile Hamburger Toggle Button */}
+            <button
+              type="button"
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              className="md:hidden p-1.5 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition focus:outline-none cursor-pointer"
+              aria-label={isMobileMenuOpen ? 'Close Menu' : 'Open Menu'}
+            >
+              {isMobileMenuOpen ? (
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              ) : (
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+              )}
+            </button>
           </div>
         </div>
+
+        {/* Mobile Navigation Drawer Dropdown */}
+        {isMobileMenuOpen && (
+          <div className="md:hidden border-t border-slate-200/90 bg-white/95 backdrop-blur-2xl px-5 py-4 space-y-3 animate-fadeIn shadow-xl">
+            <nav className="flex flex-col space-y-2 text-sm font-semibold text-slate-700">
+              <a
+                href="#sandbox"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="flex items-center justify-between py-2 px-3 rounded-xl hover:bg-blue-50 hover:text-blue-600 transition"
+              >
+                <span>🧪 Interactive Lab</span>
+                <span className="text-xs font-mono text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">Live</span>
+              </a>
+              <a
+                href="#proof"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="flex items-center justify-between py-2 px-3 rounded-xl hover:bg-blue-50 hover:text-blue-600 transition"
+              >
+                <span>📸 Product Proof</span>
+              </a>
+              <a
+                href="#features"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="flex items-center justify-between py-2 px-3 rounded-xl hover:bg-blue-50 hover:text-blue-600 transition"
+              >
+                <span>⚡ Full Stack Features</span>
+              </a>
+              <a
+                href="#comparison"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="flex items-center justify-between py-2 px-3 rounded-xl hover:bg-blue-50 hover:text-blue-600 transition"
+              >
+                <span>📊 Matrix Comparison</span>
+              </a>
+              <a
+                href="#pricing"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="flex items-center justify-between py-2 px-3 rounded-xl hover:bg-blue-50 hover:text-blue-600 transition"
+              >
+                <span>💳 Pricing Plans</span>
+              </a>
+              <Link
+                href="/guide"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="flex items-center justify-between py-2 px-3 rounded-xl text-blue-600 hover:bg-blue-50 font-bold transition"
+              >
+                <span>📖 Documentation Guide</span>
+                <span>→</span>
+              </Link>
+              <a
+                href="mailto:arjunpatel89806@gmail.com?subject=VoiceSpread%20Founder%20Support"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="flex items-center justify-between py-2 px-3 rounded-xl hover:bg-blue-50 hover:text-blue-600 transition"
+              >
+                <span>💬 Direct Support</span>
+              </a>
+            </nav>
+
+            {!savedSession && (
+              <div className="pt-2 border-t border-slate-100 flex flex-col gap-2">
+                <Link
+                  href="/signup"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-center text-xs shadow-md shadow-blue-500/20 transition"
+                >
+                  Start 14-Day Free Trial →
+                </Link>
+                <Link
+                  href="/login"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-center text-xs transition"
+                >
+                  Existing User Sign In
+                </Link>
+              </div>
+            )}
+          </div>
+        )}
       </header>
 
       {/* Hero */}
@@ -633,18 +732,18 @@ export default function HomePage() {
       {/* ========================================================================= */}
       {/* INTERACTIVE ZERO-SIGNUP SANDBOX LAB */}
       {/* ========================================================================= */}
-      <section id="sandbox" className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="bg-white/95 border border-slate-200/90 rounded-3xl p-6 sm:p-10 shadow-xl backdrop-blur-xl space-y-8">
+      <section id="sandbox" className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+        <div className="bg-white/95 border border-slate-200/90 rounded-2xl sm:rounded-3xl p-4 sm:p-10 shadow-xl backdrop-blur-xl space-y-6 sm:space-y-8">
           {/* Section Header */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-5 sm:pb-6">
             <div>
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
                   LIVE SIMULATOR • NO SIGNUP REQUIRED
                 </span>
-                <span className="text-xs text-slate-500 font-medium">100% Free Interactive Preview</span>
+                <span className="text-[11px] sm:text-xs text-slate-500 font-medium">100% Free Interactive Preview</span>
               </div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+              <h2 className="text-xl sm:text-3xl font-extrabold text-slate-900 mt-1">
                 Test the Voice-to-Authority Engine Live
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
@@ -653,11 +752,11 @@ export default function HomePage() {
             </div>
 
             {/* Instant Presets */}
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <span className="text-xs font-semibold text-slate-500 mr-1">Presets:</span>
               <button
                 onClick={() => loadPreset('supabase', true)}
-                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${activePreset === 'supabase'
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${activePreset === 'supabase'
                   ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/20'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200'
                   }`}
@@ -666,7 +765,7 @@ export default function HomePage() {
               </button>
               <button
                 onClick={() => loadPreset('resend', true)}
-                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${activePreset === 'resend'
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${activePreset === 'resend'
                   ? 'bg-slate-900 text-white shadow-md'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200'
                   }`}
@@ -675,7 +774,7 @@ export default function HomePage() {
               </button>
               <button
                 onClick={() => loadPreset('voicespread', true)}
-                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${activePreset === 'voicespread'
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${activePreset === 'voicespread'
                   ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200'
                   }`}
@@ -686,14 +785,14 @@ export default function HomePage() {
           </div>
 
           {/* Custom URL Tester */}
-          <form onSubmit={handleCustomGenerate} className="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <form onSubmit={handleCustomGenerate} className="grid grid-cols-1 md:grid-cols-12 gap-2.5 sm:gap-3">
             <div className="md:col-span-5">
               <input
                 type="url"
                 placeholder="https://yourcompany.com"
                 value={sandboxUrl}
                 onChange={(e) => setSandboxUrl(e.target.value)}
-                className="w-full px-4 py-2.5 text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white transition"
+                className="w-full px-4 py-2.5 text-sm sm:text-xs rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white transition"
               />
             </div>
             <div className="md:col-span-5 relative flex items-center">
@@ -701,14 +800,14 @@ export default function HomePage() {
                 type="text"
                 placeholder={
                   isRecordingVoice
-                    ? `🔴 Recording voice note... (${recordingDuration}s) — Click mic to finish`
+                    ? `🔴 Recording... (${recordingDuration}s) — Tap mic to finish`
                     : isTranscribingVoice
                       ? 'Extracting acoustic voice cadence...'
-                      : 'Rough spoken rant or topic (or tap mic to speak)...'
+                      : 'Spoken rant or topic (or tap mic to speak)...'
                 }
                 value={sandboxPrompt}
                 onChange={(e) => setSandboxPrompt(e.target.value)}
-                className={`w-full pl-4 pr-11 py-2.5 text-xs rounded-xl border text-slate-900 placeholder-slate-400 focus:outline-none transition ${isRecordingVoice
+                className={`w-full pl-4 pr-11 py-2.5 text-sm sm:text-xs rounded-xl border text-slate-900 placeholder-slate-400 focus:outline-none transition ${isRecordingVoice
                   ? 'bg-rose-50 border-rose-300 ring-2 ring-rose-200'
                   : 'bg-slate-50 border border-slate-200 focus:border-blue-500 focus:bg-white'
                   }`}
@@ -741,7 +840,7 @@ export default function HomePage() {
               <button
                 type="submit"
                 disabled={isGenerating}
-                className="w-full h-full py-2.5 px-4 text-xs font-bold rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition disabled:opacity-50 shadow-md shadow-blue-600/20 hover:scale-[1.01]"
+                className="w-full h-full py-3 sm:py-2.5 px-4 text-xs font-bold rounded-xl bg-blue-600 hover:bg-blue-700 text-white transition disabled:opacity-50 shadow-md shadow-blue-600/20 hover:scale-[1.01] cursor-pointer"
               >
                 {isGenerating ? 'Synthesizing...' : '⚡ Audit & Generate'}
               </button>
@@ -823,109 +922,136 @@ export default function HomePage() {
 
           {/* Sandbox Split View */}
           {sandboxData && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 pt-4">
-              {/* Left Pane: Post Copy & Archetypes */}
-              <div className="lg:col-span-7 space-y-5">
-                {/* Archetype Selector Tabs */}
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => setActiveArchetype('contrarian')}
-                      className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${activeArchetype === 'contrarian'
-                        ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                        : 'text-slate-500 hover:text-slate-900'
-                        }`}
-                    >
-                      🔥 Contrarian
-                    </button>
-                    <button
-                      onClick={() => setActiveArchetype('story')}
-                      className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${activeArchetype === 'story'
-                        ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                        : 'text-slate-500 hover:text-slate-900'
-                        }`}
-                    >
-                      📖 Vulnerable Story
-                    </button>
-                    <button
-                      onClick={() => setActiveArchetype('playbook')}
-                      className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all ${activeArchetype === 'playbook'
-                        ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                        : 'text-slate-500 hover:text-slate-900'
-                        }`}
-                    >
-                      🛠 Tactical Playbook
-                    </button>
-                  </div>
-
-                  <button
-                    onClick={handleCopyPost}
-                    className="text-xs font-medium text-slate-500 hover:text-slate-900 flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 transition"
-                  >
-                    <span>{copied ? '✓ Copied' : '📋 Copy Post'}</span>
-                  </button>
-                </div>
-
-                {/* Post Body Container with Mobile Fold Cutoff Marker */}
-                <div className="bg-slate-50/70 border border-slate-200 rounded-2xl p-5 relative shadow-inner">
-                  <div className="text-xs font-mono text-slate-800 whitespace-pre-wrap leading-relaxed">
-                    {sandboxData.archetypes[activeArchetype]}
-                  </div>
-
-                  {/* Mobile Fold Cutoff Marker */}
-                  <div className="mt-4 pt-3 border-t border-dashed border-amber-300 flex items-center justify-between text-[11px] text-amber-700 font-sans">
-                    <span className="font-semibold">📱 Mobile Fold Indicator</span>
-                    <span>Line 1 & 2 hook must stop scroll before &quot;...see more&quot;</span>
-                  </div>
-                </div>
-
-                {/* Real-time Brutal 10+ Year Ghostwriter Review Box */}
-                <div className="bg-white border border-rose-200/90 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xs">
-                  <div className="flex items-center justify-between flex-wrap gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-base">🔥</span>
-                      <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">
-                        10+ Year Brutal Ghostwriter Review
-                      </span>
-                      <span className="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                        ★ {sandboxData.criticScore.totalScore} / 10.0
-                      </span>
-                    </div>
-                    <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50/80 px-2 py-0.5 rounded border border-emerald-200">
-                      ✓ Anti-Slop Verified
-                    </span>
-                  </div>
-
-                  {/* Brutal Ghostwriter Verdict snippet */}
-                  <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-700 italic">
-                    <span className="text-rose-600 font-bold not-italic mr-1.5 font-mono text-[10px] uppercase">Brutal Verdict:</span>
-                    "Line 1 creates an immediate curiosity loop under 50 characters. 1-3-1 cadence guarantees high dwell time before the mobile fold."
-                  </div>
-
-                  {/* Score breakdown metrics */}
-                  <div className="grid grid-cols-4 gap-2 text-center text-[11px] font-mono">
-                    <div className="bg-slate-50 p-2 rounded-lg border border-slate-100">
-                      <span className="text-slate-500 block text-[9px] uppercase font-sans font-bold">Hook (&lt; 55 chars)</span>
-                      <strong className="text-slate-900">{sandboxData.criticScore.hookScore}</strong>/2.5
-                    </div>
-                    <div className="bg-slate-50 p-2 rounded-lg border border-slate-100">
-                      <span className="text-slate-500 block text-[9px] uppercase font-sans font-bold">Cadence (1-3-1)</span>
-                      <strong className="text-slate-900">{sandboxData.criticScore.cadenceScore}</strong>/2.5
-                    </div>
-                    <div className="bg-slate-50 p-2 rounded-lg border border-slate-100">
-                      <span className="text-slate-500 block text-[9px] uppercase font-sans font-bold">Specificity</span>
-                      <strong className="text-slate-900">{sandboxData.criticScore.specificityScore}</strong>/2.5
-                    </div>
-                    <div className="bg-slate-50 p-2 rounded-lg border border-slate-100">
-                      <span className="text-slate-500 block text-[9px] uppercase font-sans font-bold">Closing CTA</span>
-                      <strong className="text-slate-900">{sandboxData.criticScore.engagementScore}</strong>/2.5
-                    </div>
-                  </div>
-                </div>
+            <div className="pt-2 sm:pt-4">
+              {/* Mobile View Toggle (Visible on phone viewports < lg) */}
+              <div className="lg:hidden flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200 text-xs font-bold mb-4">
+                <button
+                  type="button"
+                  onClick={() => setSandboxMobileView('copy')}
+                  className={`flex-1 py-2 px-3 rounded-lg text-center transition cursor-pointer ${
+                    sandboxMobileView === 'copy'
+                      ? 'bg-white text-blue-700 shadow-xs border border-slate-200/60 font-extrabold'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  📝 Post Copy &amp; Score
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSandboxMobileView('carousel')}
+                  className={`flex-1 py-2 px-3 rounded-lg text-center transition cursor-pointer ${
+                    sandboxMobileView === 'carousel'
+                      ? 'bg-white text-blue-700 shadow-xs border border-slate-200/60 font-extrabold'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  🖼️ 5-Slide Carousel ({sandboxData.slides.length})
+                </button>
               </div>
 
-              {/* Right Pane: Live 1080x1350 Satori Vector Slide Preview */}
-              <div className="lg:col-span-5 space-y-4">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                {/* Left Pane: Post Copy & Archetypes */}
+                <div className={`lg:col-span-7 space-y-5 ${sandboxMobileView === 'carousel' ? 'hidden lg:block' : 'block'}`}>
+                  {/* Archetype Selector Tabs */}
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div className="flex items-center gap-1.5 sm:gap-2">
+                      <button
+                        onClick={() => setActiveArchetype('contrarian')}
+                        className={`px-2.5 sm:px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${activeArchetype === 'contrarian'
+                          ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                          : 'text-slate-500 hover:text-slate-900'
+                          }`}
+                      >
+                        🔥 Contrarian
+                      </button>
+                      <button
+                        onClick={() => setActiveArchetype('story')}
+                        className={`px-2.5 sm:px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${activeArchetype === 'story'
+                          ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                          : 'text-slate-500 hover:text-slate-900'
+                          }`}
+                      >
+                        📖 Story
+                      </button>
+                      <button
+                        onClick={() => setActiveArchetype('playbook')}
+                        className={`px-2.5 sm:px-3 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${activeArchetype === 'playbook'
+                          ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                          : 'text-slate-500 hover:text-slate-900'
+                          }`}
+                      >
+                        🛠 Playbook
+                      </button>
+                    </div>
+
+                    <button
+                      onClick={handleCopyPost}
+                      className="text-xs font-medium text-slate-500 hover:text-slate-900 flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 transition cursor-pointer"
+                    >
+                      <span>{copied ? '✓ Copied' : '📋 Copy'}</span>
+                    </button>
+                  </div>
+
+                  {/* Post Body Container with Mobile Fold Cutoff Marker */}
+                  <div className="bg-slate-50/70 border border-slate-200 rounded-2xl p-4 sm:p-5 relative shadow-inner">
+                    <div className="text-xs font-mono text-slate-800 whitespace-pre-wrap leading-relaxed">
+                      {sandboxData.archetypes[activeArchetype]}
+                    </div>
+
+                    {/* Mobile Fold Cutoff Marker */}
+                    <div className="mt-4 pt-3 border-t border-dashed border-amber-300 flex items-center justify-between text-[11px] text-amber-700 font-sans">
+                      <span className="font-semibold">📱 Mobile Fold Indicator</span>
+                      <span>Line 1 & 2 hook must stop scroll</span>
+                    </div>
+                  </div>
+
+                  {/* Real-time Brutal 10+ Year Ghostwriter Review Box */}
+                  <div className="bg-white border border-rose-200/90 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xs">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-base">🔥</span>
+                        <span className="text-xs font-bold text-slate-900 uppercase tracking-wider">
+                          Ghostwriter Review
+                        </span>
+                        <span className="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                          ★ {sandboxData.criticScore.totalScore} / 10.0
+                        </span>
+                      </div>
+                      <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50/80 px-2 py-0.5 rounded border border-emerald-200">
+                        ✓ Anti-Slop Verified
+                      </span>
+                    </div>
+
+                    {/* Brutal Ghostwriter Verdict snippet */}
+                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs text-slate-700 italic">
+                      <span className="text-rose-600 font-bold not-italic mr-1.5 font-mono text-[10px] uppercase">Brutal Verdict:</span>
+                      "Line 1 creates an immediate curiosity loop under 50 characters. 1-3-1 cadence guarantees high dwell time before the mobile fold."
+                    </div>
+
+                    {/* Score breakdown metrics */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-[11px] font-mono">
+                      <div className="bg-slate-50 p-2 rounded-lg border border-slate-100">
+                        <span className="text-slate-500 block text-[9px] uppercase font-sans font-bold">Hook (&lt; 55)</span>
+                        <strong className="text-slate-900">{sandboxData.criticScore.hookScore}</strong>/2.5
+                      </div>
+                      <div className="bg-slate-50 p-2 rounded-lg border border-slate-100">
+                        <span className="text-slate-500 block text-[9px] uppercase font-sans font-bold">Cadence (1-3-1)</span>
+                        <strong className="text-slate-900">{sandboxData.criticScore.cadenceScore}</strong>/2.5
+                      </div>
+                      <div className="bg-slate-50 p-2 rounded-lg border border-slate-100">
+                        <span className="text-slate-500 block text-[9px] uppercase font-sans font-bold">Specificity</span>
+                        <strong className="text-slate-900">{sandboxData.criticScore.specificityScore}</strong>/2.5
+                      </div>
+                      <div className="bg-slate-50 p-2 rounded-lg border border-slate-100">
+                        <span className="text-slate-500 block text-[9px] uppercase font-sans font-bold">Closing CTA</span>
+                        <strong className="text-slate-900">{sandboxData.criticScore.engagementScore}</strong>/2.5
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Pane: Live 1080x1350 Satori Vector Slide Preview */}
+                <div className={`lg:col-span-5 space-y-4 ${sandboxMobileView === 'copy' ? 'hidden lg:block' : 'block'}`}>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
@@ -1071,6 +1197,7 @@ export default function HomePage() {
                   </div>
                 </div>
               </div>
+            </div>
             </div>
           )}
         </div>
@@ -1394,21 +1521,21 @@ export default function HomePage() {
       {/* ========================================================================= */}
       {/* COMPETITOR COMPARISON MATRIX */}
       {/* ========================================================================= */}
-      <section id="comparison" className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 border-t border-slate-100">
-        <div className="text-center space-y-3 mb-14">
+      <section id="comparison" className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 border-t border-slate-100">
+        <div className="text-center space-y-3 mb-10 sm:mb-14">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200/80">
             <span>The Competitive Matrix</span>
           </div>
-          <h2 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight">
+          <h2 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">
             VoiceSpread vs. Traditional Ghostwriting & Tools
           </h2>
-          <p className="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto">
+          <p className="text-xs sm:text-base text-slate-600 max-w-2xl mx-auto px-1 sm:px-0">
             Why leading tech founders and engineers choose an autonomous voice engine over bloated agencies and generic GPT wrappers.
           </p>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+        <div className="overflow-x-auto -mx-3 px-3 sm:mx-0 sm:px-0">
+          <table className="w-full text-left border-collapse bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm min-w-[660px]">
             <thead>
               <tr className="border-b border-slate-200 text-xs font-semibold text-slate-600 bg-slate-50/80">
                 <th className="p-4 sm:p-5 w-1/4">Capability / Workflow</th>
@@ -1568,15 +1695,18 @@ export default function HomePage() {
             </tbody>
           </table>
         </div>
+        <div className="text-[10px] text-slate-400 font-mono sm:hidden mt-2 text-right">
+          ← Swipe across to view all alternatives →
+        </div>
 
         {/* Deep-Dive Teardown Guides */}
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-4 text-xs font-semibold text-slate-600 bg-slate-50/80 border border-slate-200/80 rounded-2xl py-3 px-5">
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-xs font-semibold text-slate-600 bg-slate-50/80 border border-slate-200/80 rounded-2xl py-3 px-4 sm:px-5">
           <span className="text-slate-400 font-mono uppercase text-[10px] tracking-wider">In-Depth Guides:</span>
           <Link href="/vs/human-agency" className="text-blue-600 hover:text-blue-700 font-bold transition flex items-center gap-1">
             <span>VoiceSpread vs. $5,000/mo Human Agency</span>
             <span>→</span>
           </Link>
-          <span className="text-slate-300">•</span>
+          <span className="text-slate-300 hidden sm:inline">•</span>
           <Link href="/taplio-alternatives" className="text-blue-600 hover:text-blue-700 font-bold transition flex items-center gap-1">
             <span>Taplio Alternative Teardown</span>
             <span>→</span>
@@ -1587,20 +1717,20 @@ export default function HomePage() {
       {/* ========================================================================= */}
       {/* TRANSPARENT FOUNDER PRICING                                               */}
       {/* ========================================================================= */}
-      <section id="pricing" className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 border-t border-slate-100">
+      <section id="pricing" className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 border-t border-slate-100">
         <div className="text-center space-y-3 mb-10">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200/80">
             <span>Transparent Pricing</span>
           </div>
-          <h2 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight">
+          <h2 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">
             Invest in High-Status Distribution
           </h2>
-          <p className="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto">
+          <p className="text-xs sm:text-base text-slate-600 max-w-2xl mx-auto px-1 sm:px-0">
             100% of plans include 1080×1350 vector PDF carousels, 1:1 brand logo badges, and our strict Critic Quality Gate.
           </p>
 
           {/* Monthly vs Annual Toggle */}
-          <div className="pt-4 flex items-center justify-center gap-3">
+          <div className="pt-4 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
             <span
               className={`text-xs font-semibold ${billingInterval === 'monthly' ? 'text-slate-900' : 'text-slate-400'
                 }`}
@@ -1642,7 +1772,7 @@ export default function HomePage() {
               setSelectedTier('starter');
               trackCtaClick('cta_tier_card_starter', 'Select Starter Tier', { tier: 'starter', billingInterval }, '/');
             }}
-            className={`cursor-pointer bg-white rounded-3xl p-7 sm:p-8 flex flex-col justify-between space-y-6 transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl relative ${selectedTier === 'starter'
+            className={`cursor-pointer bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 flex flex-col justify-between space-y-6 transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl relative ${selectedTier === 'starter'
               ? 'ring-2 ring-blue-600 border-blue-500 bg-blue-50/15 shadow-xl -translate-y-1'
               : 'border border-slate-200 hover:border-slate-300 shadow-sm'
               }`}
@@ -1713,7 +1843,7 @@ export default function HomePage() {
               setSelectedTier('pro');
               trackCtaClick('cta_tier_card_pro', 'Select Pro Tier', { tier: 'pro', billingInterval }, '/');
             }}
-            className={`cursor-pointer bg-white rounded-3xl p-7 sm:p-8 flex flex-col justify-between space-y-6 transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl relative ${selectedTier === 'pro'
+            className={`cursor-pointer bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 flex flex-col justify-between space-y-6 transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl relative ${selectedTier === 'pro'
               ? 'ring-2 ring-blue-600 border-blue-500 bg-blue-50/20 shadow-2xl -translate-y-1.5'
               : 'border border-slate-200 hover:border-slate-300 shadow-sm'
               }`}
@@ -1796,7 +1926,7 @@ export default function HomePage() {
               setSelectedTier('scale');
               trackCtaClick('cta_tier_card_scale', 'Select Scale Tier', { tier: 'scale', billingInterval }, '/');
             }}
-            className={`cursor-pointer bg-white rounded-3xl p-7 sm:p-8 flex flex-col justify-between space-y-6 transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl relative ${selectedTier === 'scale'
+            className={`cursor-pointer bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 flex flex-col justify-between space-y-6 transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl relative ${selectedTier === 'scale'
               ? 'ring-2 ring-blue-600 border-blue-500 bg-blue-50/15 shadow-xl -translate-y-1'
               : 'border border-slate-200 hover:border-slate-300 shadow-sm'
               }`}
@@ -2031,11 +2161,11 @@ export default function HomePage() {
         </div>
       </footer>
 
-      {/* Floating Bottom-Left Feedback Pill */}
+      {/* Floating Bottom-Left Feedback Pill (Hidden on mobile to keep viewport clean) */}
       <button
         type="button"
         onClick={() => setIsFeedbackModalOpen(true)}
-        className="fixed bottom-5 left-4 sm:left-6 z-40 px-3.5 py-2 rounded-full bg-white/95 hover:bg-white text-slate-700 hover:text-slate-950 border border-slate-200/90 shadow-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer backdrop-blur-sm hover:scale-105"
+        className="fixed bottom-5 left-4 sm:left-6 z-30 px-3.5 py-2 rounded-full bg-white/95 hover:bg-white text-slate-700 hover:text-slate-950 border border-slate-200/90 shadow-lg text-xs font-bold transition hidden sm:flex items-center gap-1.5 cursor-pointer backdrop-blur-sm hover:scale-105"
         title="Send direct feedback or feature request to founder"
       >
         <span>💬</span>

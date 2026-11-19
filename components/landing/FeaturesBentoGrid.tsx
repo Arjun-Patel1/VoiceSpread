@@ -46,28 +46,28 @@ export function FeaturesBentoGrid() {
         {/* ===================================================================== */}
         {/* CARD 1: DUAL-ENGINE LINKEDIN ARCHITECTURE (8 Cols) */}
         {/* ===================================================================== */}
-        <div className="md:col-span-12 lg:col-span-8 bg-gradient-to-br from-white to-slate-50/70 border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-sm hover:shadow-md transition space-y-6">
+        <div className="md:col-span-12 lg:col-span-8 bg-gradient-to-br from-white to-slate-50/70 border border-slate-200/90 rounded-2xl sm:rounded-3xl p-4 sm:p-8 shadow-sm hover:shadow-md transition space-y-5 sm:space-y-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <span className="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-lg font-bold">
+              <span className="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-lg font-bold flex-shrink-0">
                 ⚡
               </span>
               <div>
                 <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200">
                   Dual-Engine Architecture
                 </span>
-                <h3 className="text-lg sm:text-xl font-bold text-slate-900 mt-1">
+                <h3 className="text-base sm:text-xl font-bold text-slate-900 mt-1">
                   Personal Engineering Profile vs. LinkedIn Company Page
                 </h3>
               </div>
             </div>
 
             {/* Live Engine Switcher */}
-            <div className="inline-flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200 text-xs font-bold">
+            <div className="inline-flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200 text-xs font-bold w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setEnginePreview('PERSONAL')}
-                className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg transition cursor-pointer text-center ${
                   enginePreview === 'PERSONAL'
                     ? 'bg-white text-blue-700 shadow-xs border border-slate-200/60'
                     : 'text-slate-600 hover:text-slate-900'
@@ -78,7 +78,7 @@ export function FeaturesBentoGrid() {
               <button
                 type="button"
                 onClick={() => setEnginePreview('COMPANY')}
-                className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg transition cursor-pointer text-center ${
                   enginePreview === 'COMPANY'
                     ? 'bg-white text-indigo-700 shadow-xs border border-slate-200/60'
                     : 'text-slate-600 hover:text-slate-900'
@@ -96,16 +96,16 @@ export function FeaturesBentoGrid() {
           </p>
 
           {/* Interactive Live Post Simulation */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-xs font-mono font-bold text-slate-800">
-                  {enginePreview === 'PERSONAL' ? 'DESTINATION: PERSONAL PROFILE (xxdXYq1BQb)' : 'DESTINATION: LINKEDIN COMPANY PAGE (Org ID: 105849204)'}
+          <div className="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-5 shadow-xs space-y-3">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5 gap-2">
+              <div className="flex items-center gap-2 max-w-[70%] sm:max-w-none overflow-hidden">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0" />
+                <span className="text-[11px] sm:text-xs font-mono font-bold text-slate-800 truncate">
+                  {enginePreview === 'PERSONAL' ? 'DESTINATION: PERSONAL PROFILE (xxdXYq1BQb)' : 'DESTINATION: COMPANY PAGE (Org: 105849204)'}
                 </span>
               </div>
-              <span className="text-[10px] font-mono bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-semibold">
-                {enginePreview === 'PERSONAL' ? '3 posts/week · 07:00 AM' : '5 posts/week · 09:30 AM'}
+              <span className="text-[10px] font-mono bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-semibold whitespace-nowrap">
+                {enginePreview === 'PERSONAL' ? '3 posts/wk · 07:00 AM' : '5 posts/wk · 09:30 AM'}
               </span>
             </div>
 
@@ -146,7 +146,7 @@ export function FeaturesBentoGrid() {
         {/* ===================================================================== */}
         {/* CARD 2: AUTONOMOUS SIGNAL MINING (4 Cols) */}
         {/* ===================================================================== */}
-        <div className="md:col-span-12 lg:col-span-4 bg-gradient-to-br from-white to-slate-50/70 border border-slate-200/90 rounded-3xl p-6 sm:p-7 shadow-sm hover:shadow-md transition space-y-4">
+        <div className="md:col-span-12 lg:col-span-4 bg-gradient-to-br from-white to-slate-50/70 border border-slate-200/90 rounded-2xl sm:rounded-3xl p-4 sm:p-7 shadow-sm hover:shadow-md transition space-y-4">
           <div className="flex items-center gap-2.5">
             <span className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg font-bold">
               📡
@@ -192,7 +192,7 @@ export function FeaturesBentoGrid() {
         {/* ===================================================================== */}
         {/* CARD 3: SATORI 5-SLIDE PDF CAROUSEL ENGINE (6 Cols) */}
         {/* ===================================================================== */}
-        <div className="md:col-span-12 lg:col-span-6 bg-gradient-to-br from-white to-slate-50/70 border border-slate-200/90 rounded-3xl p-6 sm:p-7 shadow-sm hover:shadow-md transition space-y-4">
+        <div className="md:col-span-12 lg:col-span-6 bg-gradient-to-br from-white to-slate-50/70 border border-slate-200/90 rounded-2xl sm:rounded-3xl p-4 sm:p-7 shadow-sm hover:shadow-md transition space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2.5">
               <span className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg font-bold">
@@ -281,7 +281,7 @@ export function FeaturesBentoGrid() {
         {/* ===================================================================== */}
         {/* CARD 4: OMNICHANNEL 𝕏 TWITTER SUITE (6 Cols) */}
         {/* ===================================================================== */}
-        <div className="md:col-span-12 lg:col-span-6 bg-gradient-to-br from-white to-slate-50/70 border border-slate-200/90 rounded-3xl p-6 sm:p-7 shadow-sm hover:shadow-md transition space-y-4">
+        <div className="md:col-span-12 lg:col-span-6 bg-gradient-to-br from-white to-slate-50/70 border border-slate-200/90 rounded-2xl sm:rounded-3xl p-4 sm:p-7 shadow-sm hover:shadow-md transition space-y-4">
           <div className="flex items-center gap-2.5">
             <span className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center text-lg font-bold">
               𝕏
@@ -327,7 +327,7 @@ export function FeaturesBentoGrid() {
         {/* ===================================================================== */}
         {/* CARD 5: 1-TAP TELEGRAM MOBILE REVIEW LOOP (6 Cols) */}
         {/* ===================================================================== */}
-        <div className="md:col-span-12 lg:col-span-6 bg-gradient-to-br from-white to-slate-50/70 border border-slate-200/90 rounded-3xl p-6 sm:p-7 shadow-sm hover:shadow-md transition space-y-4">
+        <div className="md:col-span-12 lg:col-span-6 bg-gradient-to-br from-white to-slate-50/70 border border-slate-200/90 rounded-2xl sm:rounded-3xl p-4 sm:p-7 shadow-sm hover:shadow-md transition space-y-4">
           <div className="flex items-center gap-2.5">
             <span className="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center text-lg font-bold">
               📱
@@ -397,7 +397,7 @@ export function FeaturesBentoGrid() {
         {/* ===================================================================== */}
         {/* CARD 6: BRANDBRAIN RAG & LEVENSHTEIN LEARNING (6 Cols) */}
         {/* ===================================================================== */}
-        <div className="md:col-span-12 lg:col-span-6 bg-gradient-to-br from-white to-slate-50/70 border border-slate-200/90 rounded-3xl p-6 sm:p-7 shadow-sm hover:shadow-md transition space-y-4">
+        <div className="md:col-span-12 lg:col-span-6 bg-gradient-to-br from-white to-slate-50/70 border border-slate-200/90 rounded-2xl sm:rounded-3xl p-4 sm:p-7 shadow-sm hover:shadow-md transition space-y-4">
           <div className="flex items-center gap-2.5">
             <span className="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center text-lg font-bold">
               🧠

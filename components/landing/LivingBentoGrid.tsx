@@ -58,7 +58,7 @@ export function LivingBentoGrid() {
       {/* 4-Tile Bento Grid */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
         {/* Tile 1: Tactile Jelly Soundwave (7 Cols) */}
-        <div className="md:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xl hover:shadow-2xl transition-all space-y-5 flex flex-col justify-between">
+        <div className="md:col-span-7 bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 border border-slate-200 shadow-xl hover:shadow-2xl transition-all space-y-5 flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <div>
               <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600 bg-blue-50 px-2.5 py-1 rounded-md border border-blue-200/60">
@@ -106,7 +106,7 @@ export function LivingBentoGrid() {
         </div>
 
         {/* Tile 2: Mobile Fold Diagnostic Inspector (5 Cols) */}
-        <div className="md:col-span-5 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xl hover:shadow-2xl transition-all space-y-4 flex flex-col justify-between">
+        <div className="md:col-span-5 bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 border border-slate-200 shadow-xl hover:shadow-2xl transition-all space-y-4 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-md border border-indigo-200/60">
@@ -168,13 +168,16 @@ export function LivingBentoGrid() {
         </div>
 
         {/* Tile 3: Brutal 10+ Year Ghostwriter Dial (6 Cols) */}
-        <div className="md:col-span-6 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xl hover:shadow-2xl transition-all space-y-4">
+        <div className="md:col-span-6 bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 border border-slate-200 shadow-xl hover:shadow-2xl transition-all space-y-4">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 px-2.5 py-1 rounded-md border border-amber-200/60">
               Quality Gate
             </span>
-            <span className="text-xs font-mono font-bold text-slate-600">
+            <span className="text-xs font-mono font-bold text-slate-600 hidden sm:inline">
               Dual-Pass Anti-Slop Rubric (Hook • Cadence • Specificity)
+            </span>
+            <span className="text-xs font-mono font-bold text-slate-600 sm:hidden">
+              Anti-Slop Rubric
             </span>
           </div>
 
@@ -186,30 +189,36 @@ export function LivingBentoGrid() {
           </p>
 
           {/* Mode Switcher */}
-          <div className="grid grid-cols-3 gap-2 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold">
+          <div className="grid grid-cols-3 gap-1.5 sm:gap-2 bg-slate-100 p-1 rounded-xl border border-slate-200 text-[11px] sm:text-xs font-bold text-center">
             <button
+              type="button"
               onClick={() => setDialTone('slop')}
-              className={`py-2 rounded-lg transition cursor-pointer ${
-                dialTone === 'slop' ? 'bg-red-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              className={`py-1.5 sm:py-2 px-1 rounded-lg transition cursor-pointer ${
+                dialTone === 'slop' ? 'bg-red-500 text-white shadow-xs font-extrabold' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Corporate Slop (3.2)
+              <span className="sm:hidden">Slop (3.2)</span>
+              <span className="hidden sm:inline">Corporate Slop (3.2)</span>
             </button>
             <button
+              type="button"
               onClick={() => setDialTone('lukewarm')}
-              className={`py-2 rounded-lg transition cursor-pointer ${
-                dialTone === 'lukewarm' ? 'bg-amber-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              className={`py-1.5 sm:py-2 px-1 rounded-lg transition cursor-pointer ${
+                dialTone === 'lukewarm' ? 'bg-amber-500 text-white shadow-xs font-extrabold' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Lukewarm (6.4)
+              <span className="sm:hidden">Warm (6.4)</span>
+              <span className="hidden sm:inline">Lukewarm (6.4)</span>
             </button>
             <button
+              type="button"
               onClick={() => setDialTone('elite')}
-              className={`py-2 rounded-lg transition cursor-pointer ${
-                dialTone === 'elite' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              className={`py-1.5 sm:py-2 px-1 rounded-lg transition cursor-pointer ${
+                dialTone === 'elite' ? 'bg-blue-600 text-white shadow-xs font-extrabold' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Founder Authority (9.8)
+              <span className="sm:hidden">Elite (9.8)</span>
+              <span className="hidden sm:inline">Founder Authority (9.8)</span>
             </button>
           </div>
 
@@ -234,7 +243,7 @@ export function LivingBentoGrid() {
         </div>
 
         {/* Tile 4: Omnichannel LinkedIn + 𝕏 Dual Distribution (6 Cols) */}
-        <div className="md:col-span-6 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xl hover:shadow-2xl transition-all space-y-4">
+        <div className="md:col-span-6 bg-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 border border-slate-200 shadow-xl hover:shadow-2xl transition-all space-y-4">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-cyan-700 bg-cyan-50 px-2.5 py-1 rounded-md border border-cyan-200/60">
               Omnichannel Sync

@@ -54,7 +54,7 @@ export function FounderSlideInToast({ isModalOpen = false }: FounderSlideInToast
   }
 
   return (
-    <div className="fixed bottom-5 right-4 sm:right-6 z-40 max-w-sm w-full bg-white/95 backdrop-blur-md rounded-2xl border border-blue-200/80 shadow-2xl p-4 sm:p-4.5 animate-slideUp transition-all duration-300">
+    <div className="fixed bottom-4 left-3 right-3 sm:left-auto sm:right-6 sm:bottom-5 z-40 max-w-[calc(100vw-1.5rem)] sm:max-w-sm w-auto sm:w-full bg-white/95 backdrop-blur-md rounded-2xl border border-blue-200/80 shadow-2xl p-4 sm:p-4.5 animate-slideUp transition-all duration-300">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold text-xs shadow-xs">

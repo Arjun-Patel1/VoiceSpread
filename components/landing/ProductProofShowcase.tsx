@@ -29,28 +29,28 @@ export function ProductProofShowcase() {
   };
 
   return (
-    <section id="product-showcase" className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 border-t border-slate-100">
+    <section id="product-showcase" className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 border-t border-slate-100 overflow-hidden">
       {/* Background radial glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[350px] bg-blue-500/5 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-[700px] h-[350px] bg-blue-500/5 rounded-full blur-3xl pointer-events-none" />
 
       {/* Header */}
-      <div className="text-center max-w-3xl mx-auto mb-14 space-y-4">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider bg-blue-500/10 text-blue-700 border border-blue-500/20">
-          <span>📸 Zero Fake Mockups • Real Product Experience</span>
+      <div className="text-center max-w-3xl mx-auto mb-10 sm:mb-14 space-y-3 sm:space-y-4">
+        <div className="inline-flex items-center gap-2 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider bg-blue-500/10 text-blue-700 border border-blue-500/20 max-w-full">
+          <span className="truncate">📸 Zero Fake Mockups • Real Product Experience</span>
         </div>
-        <h2 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
+        <h2 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
           How You Actually Use VoiceSpread Every Single Week.
         </h2>
-        <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl mx-auto">
+        <p className="text-sm sm:text-lg text-slate-600 leading-relaxed max-w-2xl mx-auto px-1 sm:px-0">
           You don’t sit in front of a laptop writing prompts. You talk for 60 seconds into Telegram on your commute, preview the 5-slide PDF on your phone, and tap Approve.
         </p>
 
         {/* Mobile/Desktop View Switcher */}
-        <div className="flex md:hidden items-center justify-center gap-2 pt-2">
+        <div className="flex md:hidden items-center justify-center gap-2 pt-2 w-full">
           <button
             type="button"
             onClick={() => setActiveTab('telegram')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+            className={`flex-1 py-2 px-2.5 rounded-xl text-xs font-bold transition cursor-pointer text-center ${
               activeTab === 'telegram'
                 ? 'bg-blue-600 text-white shadow-sm'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -61,7 +61,7 @@ export function ProductProofShowcase() {
           <button
             type="button"
             onClick={() => setActiveTab('dashboard')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+            className={`flex-1 py-2 px-2.5 rounded-xl text-xs font-bold transition cursor-pointer text-center ${
               activeTab === 'dashboard'
                 ? 'bg-blue-600 text-white shadow-sm'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -73,12 +73,12 @@ export function ProductProofShowcase() {
       </div>
 
       {/* Grid: Left = Telegram Mobile Frame, Right = Founder Studio Chrome */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
         {/* ================================================================= */}
         {/* LEFT CARD: Real Telegram Mobile Edge Client (Cols 1-5)             */}
         {/* ================================================================= */}
         <div
-          className={`lg:col-span-5 bg-gradient-to-b from-slate-900 to-slate-950 rounded-3xl p-6 sm:p-7 border border-slate-800 shadow-2xl text-white space-y-6 ${
+          className={`lg:col-span-5 bg-gradient-to-b from-slate-900 to-slate-950 rounded-2xl sm:rounded-3xl p-4 sm:p-7 border border-slate-800 shadow-2xl text-white space-y-5 sm:space-y-6 ${
             activeTab === 'dashboard' ? 'hidden md:block' : 'block'
           }`}
         >
@@ -221,7 +221,7 @@ export function ProductProofShowcase() {
         {/* RIGHT CARD: Real Founder Studio Dashboard (Cols 6-12)             */}
         {/* ================================================================= */}
         <div
-          className={`lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/90 shadow-xl space-y-6 ${
+          className={`lg:col-span-7 bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-8 border border-slate-200/90 shadow-xl space-y-6 ${
             activeTab === 'telegram' ? 'hidden md:block' : 'block'
           }`}
         >
