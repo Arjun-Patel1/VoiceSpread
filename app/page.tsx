@@ -184,6 +184,10 @@ export default function HomePage() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [sandboxMobileView, setSandboxMobileView] = useState<'copy' | 'carousel'>('copy');
   const [mobileCompareTarget, setMobileCompareTarget] = useState<'agency' | 'taplio' | 'chatgpt'>('agency');
+  const [mobileCompareSlide, setMobileCompareSlide] = useState(0);
+  const [mobileCompareViewMode, setMobileCompareViewMode] = useState<'slider' | 'list'>('slider');
+  const [touchStartX, setTouchStartX] = useState<number | null>(null);
+  const [touchEndX, setTouchEndX] = useState<number | null>(null);
 
   // Live Microphone Voice Intake State
   const [isRecordingVoice, setIsRecordingVoice] = useState(false);
@@ -1677,7 +1681,7 @@ export default function HomePage() {
           </table>
         </div>
 
-        {/* Mobile Fitted Comparison Cards (md:hidden - 100% width, zero horizontal cutoff) */}
+        {/* Mobile Fitted Comparison Cards with Interactive Slider (md:hidden - 100% width, zero horizontal cutoff) */}
         <div className="md:hidden space-y-4">
           {/* Competitor Switcher Segmented Control */}
           <div className="p-1 bg-slate-100 rounded-2xl border border-slate-200 grid grid-cols-3 gap-1 text-center">
@@ -1716,88 +1720,321 @@ export default function HomePage() {
             </button>
           </div>
 
-          <div className="text-[11px] font-mono text-center text-slate-500">
-            Comparing <span className="font-bold text-blue-600">VoiceSpread</span> vs{' '}
-            <span className="font-bold text-slate-800">
-              {mobileCompareTarget === 'agency'
-                ? '$5,000/mo Human Agency'
-                : mobileCompareTarget === 'taplio'
-                ? 'Taplio / Supergrow'
-                : 'Generic ChatGPT'}
-            </span>
-          </div>
-
-          {/* 7 Stacked Fitted Cards */}
-          <div className="space-y-3">
-            {COMPARISON_ROWS.map((row, i) => {
-              const compText =
-                mobileCompareTarget === 'agency'
-                  ? row.agency
-                  : mobileCompareTarget === 'taplio'
-                  ? row.taplio
-                  : row.chatgpt;
-              const compStatus =
-                mobileCompareTarget === 'agency'
-                  ? row.agencyStatus
-                  : mobileCompareTarget === 'taplio'
-                  ? row.taplioStatus
-                  : row.chatgptStatus;
-              const compLabel =
-                mobileCompareTarget === 'agency'
-                  ? '$5k/mo Agency'
+          {/* Subheader & View Mode Toggle (Slide Mode vs List All) */}
+          <div className="flex items-center justify-between text-[11px] font-mono px-1">
+            <span className="text-slate-500">
+              Comparing vs{' '}
+              <span className="font-bold text-slate-800">
+                {mobileCompareTarget === 'agency'
+                  ? '$5k Agency'
                   : mobileCompareTarget === 'taplio'
                   ? 'Taplio'
-                  : 'ChatGPT';
+                  : 'ChatGPT'}
+              </span>
+            </span>
 
-              return (
-                <div
-                  key={i}
-                  className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs space-y-2.5"
-                >
-                  <div className="text-xs font-extrabold text-slate-900 pb-1.5 border-b border-slate-100 flex items-center justify-between">
-                    <span>{row.capability}</span>
-                    {row.capability === 'Monthly Investment' && (
-                      <span className="text-[10px] font-mono text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded font-bold">
-                        94% Savings
-                      </span>
-                    )}
-                  </div>
-
-                  {/* VoiceSpread Tile */}
-                  <div className="bg-blue-50/70 border border-blue-200/80 rounded-xl p-3 space-y-1">
-                    <div className="flex items-center justify-between text-[11px] font-bold text-blue-700">
-                      <span>⚡ VoiceSpread</span>
-                      <span className="text-[9px] uppercase px-1.5 py-0.2 bg-blue-600 text-white rounded font-extrabold">
-                        Recommended
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-900 font-medium leading-relaxed">
-                      {row.capability !== 'Monthly Investment' && (
-                        <span className="text-emerald-600 font-bold mr-1">✓</span>
-                      )}
-                      {row.voicespread}
-                    </p>
-                  </div>
-
-                  {/* Competitor Tile */}
-                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
-                    <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600">
-                      <span>{compLabel}</span>
-                      <span className="text-[10px] font-mono">
-                        {compStatus === 'positive' ? '✓ Capable' : compStatus === 'warning' ? '⚠️ Friction' : compStatus === 'negative' ? '❌ Flaw' : 'Cost'}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      <span className={`font-semibold mr-1 ${compStatus === 'positive' ? 'text-emerald-600' : compStatus === 'warning' ? 'text-amber-600' : compStatus === 'negative' ? 'text-rose-500' : ''}`}>
-                        {compStatus === 'positive' ? '✓' : compStatus === 'warning' ? '⚠️' : compStatus === 'negative' ? '❌' : ''}
-                      </span>
-                      {compText}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
+            <button
+              type="button"
+              onClick={() =>
+                setMobileCompareViewMode(mobileCompareViewMode === 'slider' ? 'list' : 'slider')
+              }
+              className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-blue-700 font-bold border border-slate-200 transition cursor-pointer flex items-center gap-1"
+            >
+              {mobileCompareViewMode === 'slider' ? (
+                <>
+                  <span>☰</span>
+                  <span>List All (7)</span>
+                </>
+              ) : (
+                <>
+                  <span>↔</span>
+                  <span>Slide Mode</span>
+                </>
+              )}
+            </button>
           </div>
+
+          {/* SLIDER VIEW MODE (Touch-swipeable interactive cards) */}
+          {mobileCompareViewMode === 'slider' && (
+            <div className="space-y-3">
+              {(() => {
+                const currentCard = COMPARISON_ROWS[mobileCompareSlide];
+                const compText =
+                  mobileCompareTarget === 'agency'
+                    ? currentCard.agency
+                    : mobileCompareTarget === 'taplio'
+                    ? currentCard.taplio
+                    : currentCard.chatgpt;
+                const compStatus =
+                  mobileCompareTarget === 'agency'
+                    ? currentCard.agencyStatus
+                    : mobileCompareTarget === 'taplio'
+                    ? currentCard.taplioStatus
+                    : currentCard.chatgptStatus;
+                const compLabel =
+                  mobileCompareTarget === 'agency'
+                    ? '$5,000/mo Human Agency'
+                    : mobileCompareTarget === 'taplio'
+                    ? 'Taplio / Supergrow'
+                    : 'Generic ChatGPT';
+
+                return (
+                  <div
+                    onTouchStart={(e) => {
+                      setTouchEndX(null);
+                      setTouchStartX(e.targetTouches[0].clientX);
+                    }}
+                    onTouchMove={(e) => {
+                      setTouchEndX(e.targetTouches[0].clientX);
+                    }}
+                    onTouchEnd={() => {
+                      if (touchStartX === null || touchEndX === null) return;
+                      const diff = touchStartX - touchEndX;
+                      if (diff > 45 && mobileCompareSlide < COMPARISON_ROWS.length - 1) {
+                        setMobileCompareSlide((prev) => prev + 1);
+                      } else if (diff < -45 && mobileCompareSlide > 0) {
+                        setMobileCompareSlide((prev) => prev - 1);
+                      }
+                    }}
+                    className="bg-white border-2 border-blue-500/20 rounded-3xl p-5 shadow-lg space-y-4 relative select-none transition-all duration-300"
+                  >
+                    {/* Slide Header Indicator */}
+                    <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                      <span className="text-[10px] font-mono font-extrabold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200">
+                        Capability 0{mobileCompareSlide + 1} of 0{COMPARISON_ROWS.length}
+                      </span>
+                      {currentCard.capability === 'Monthly Investment' ? (
+                        <span className="text-[10px] font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                          💰 94% Cost Cut
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-mono text-slate-400">
+                          Swipe ↔
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Capability Title */}
+                    <div>
+                      <h3 className="text-base font-extrabold text-slate-900 leading-snug">
+                        {currentCard.capability}
+                      </h3>
+                    </div>
+
+                    {/* VoiceSpread Advantage Box */}
+                    <div className="bg-gradient-to-br from-blue-50 via-indigo-50/40 to-blue-50/70 border border-blue-200/90 rounded-2xl p-4 space-y-1.5 shadow-2xs">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-extrabold text-blue-800 flex items-center gap-1.5">
+                          <span>⚡</span> VoiceSpread
+                        </span>
+                        <span className="text-[9px] uppercase font-extrabold px-2 py-0.5 bg-blue-600 text-white rounded-full shadow-2xs">
+                          Recommended
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-900 font-medium leading-relaxed pt-0.5">
+                        {currentCard.capability !== 'Monthly Investment' && (
+                          <span className="text-emerald-600 font-bold mr-1.5 text-sm">✓</span>
+                        )}
+                        {currentCard.voicespread}
+                      </p>
+                    </div>
+
+                    {/* Selected Competitor Comparison Box */}
+                    <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-1.5 shadow-2xs">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-700 truncate max-w-[65%]">
+                          {compLabel}
+                        </span>
+                        <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-white border border-slate-200">
+                          {compStatus === 'positive'
+                            ? '✓ Capable'
+                            : compStatus === 'warning'
+                            ? '⚠️ Friction'
+                            : compStatus === 'negative'
+                            ? '❌ Critical Flaw'
+                            : 'Investment'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600 leading-relaxed pt-0.5">
+                        <span
+                          className={`font-semibold mr-1.5 ${
+                            compStatus === 'positive'
+                              ? 'text-emerald-600'
+                              : compStatus === 'warning'
+                              ? 'text-amber-600'
+                              : compStatus === 'negative'
+                              ? 'text-rose-500'
+                              : ''
+                          }`}
+                        >
+                          {compStatus === 'positive'
+                            ? '✓'
+                            : compStatus === 'warning'
+                            ? '⚠️'
+                            : compStatus === 'negative'
+                            ? '❌'
+                            : ''}
+                        </span>
+                        {compText}
+                      </p>
+                    </div>
+
+                    {/* Slider Navigation Bar */}
+                    <div className="pt-2 flex items-center justify-between border-t border-slate-100 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setMobileCompareSlide((prev) => Math.max(0, prev - 1))}
+                        disabled={mobileCompareSlide === 0}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
+                          mobileCompareSlide === 0
+                            ? 'opacity-40 text-slate-400 bg-slate-100 cursor-not-allowed'
+                            : 'bg-white text-slate-800 border border-slate-200 hover:bg-slate-50 shadow-2xs'
+                        }`}
+                      >
+                        <span>←</span>
+                        <span>Prev</span>
+                      </button>
+
+                      {/* Pagination Dots (7 Dots) */}
+                      <div className="flex items-center gap-1.5">
+                        {COMPARISON_ROWS.map((_, dotIdx) => (
+                          <button
+                            key={dotIdx}
+                            type="button"
+                            onClick={() => setMobileCompareSlide(dotIdx)}
+                            className={`h-2 rounded-full transition-all cursor-pointer ${
+                              mobileCompareSlide === dotIdx
+                                ? 'w-6 bg-blue-600'
+                                : 'w-2 bg-slate-300 hover:bg-slate-400'
+                            }`}
+                            aria-label={`Go to capability slide ${dotIdx + 1}`}
+                          />
+                        ))}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setMobileCompareSlide((prev) =>
+                            Math.min(COMPARISON_ROWS.length - 1, prev + 1)
+                          )
+                        }
+                        disabled={mobileCompareSlide === COMPARISON_ROWS.length - 1}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
+                          mobileCompareSlide === COMPARISON_ROWS.length - 1
+                            ? 'opacity-40 text-slate-400 bg-slate-100 cursor-not-allowed'
+                            : 'bg-blue-600 text-white hover:bg-blue-700 shadow-2xs'
+                        }`}
+                      >
+                        <span>Next</span>
+                        <span>→</span>
+                      </button>
+                    </div>
+
+                    <div className="text-[10px] font-mono text-center text-slate-400 pt-0.5">
+                      ← Swipe card or tap Next to browse all 7 capabilities →
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+
+          {/* LIST VIEW MODE (Full 7 stacked cards fallback) */}
+          {mobileCompareViewMode === 'list' && (
+            <div className="space-y-3">
+              {COMPARISON_ROWS.map((row, i) => {
+                const compText =
+                  mobileCompareTarget === 'agency'
+                    ? row.agency
+                    : mobileCompareTarget === 'taplio'
+                    ? row.taplio
+                    : row.chatgpt;
+                const compStatus =
+                  mobileCompareTarget === 'agency'
+                    ? row.agencyStatus
+                    : mobileCompareTarget === 'taplio'
+                    ? row.taplioStatus
+                    : row.chatgptStatus;
+                const compLabel =
+                  mobileCompareTarget === 'agency'
+                    ? '$5k/mo Agency'
+                    : mobileCompareTarget === 'taplio'
+                    ? 'Taplio'
+                    : 'ChatGPT';
+
+                return (
+                  <div
+                    key={i}
+                    className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs space-y-2.5"
+                  >
+                    <div className="text-xs font-extrabold text-slate-900 pb-1.5 border-b border-slate-100 flex items-center justify-between">
+                      <span>{row.capability}</span>
+                      {row.capability === 'Monthly Investment' && (
+                        <span className="text-[10px] font-mono text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded font-bold">
+                          94% Savings
+                        </span>
+                      )}
+                    </div>
+
+                    {/* VoiceSpread Tile */}
+                    <div className="bg-blue-50/70 border border-blue-200/80 rounded-xl p-3 space-y-1">
+                      <div className="flex items-center justify-between text-[11px] font-bold text-blue-700">
+                        <span>⚡ VoiceSpread</span>
+                        <span className="text-[9px] uppercase px-1.5 py-0.2 bg-blue-600 text-white rounded font-extrabold">
+                          Recommended
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-900 font-medium leading-relaxed">
+                        {row.capability !== 'Monthly Investment' && (
+                          <span className="text-emerald-600 font-bold mr-1">✓</span>
+                        )}
+                        {row.voicespread}
+                      </p>
+                    </div>
+
+                    {/* Competitor Tile */}
+                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
+                      <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600">
+                        <span>{compLabel}</span>
+                        <span className="text-[10px] font-mono">
+                          {compStatus === 'positive'
+                            ? '✓ Capable'
+                            : compStatus === 'warning'
+                            ? '⚠️ Friction'
+                            : compStatus === 'negative'
+                            ? '❌ Flaw'
+                            : 'Cost'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        <span
+                          className={`font-semibold mr-1 ${
+                            compStatus === 'positive'
+                              ? 'text-emerald-600'
+                              : compStatus === 'warning'
+                              ? 'text-amber-600'
+                              : compStatus === 'negative'
+                              ? 'text-rose-500'
+                              : ''
+                          }`}
+                        >
+                          {compStatus === 'positive'
+                            ? '✓'
+                            : compStatus === 'warning'
+                            ? '⚠️'
+                            : compStatus === 'negative'
+                            ? '❌'
+                            : ''}
+                        </span>
+                        {compText}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* Deep-Dive Teardown Guides */}

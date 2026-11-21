@@ -186,59 +186,89 @@ export function CapabilitiesIndex() {
   ];
 
   return (
-    <section id="capabilities-index" className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 border-t border-slate-100 scroll-mt-20">
+    <section id="capabilities-index" className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 border-t border-slate-100 scroll-mt-20 overflow-hidden">
       {/* Section Header */}
-      <div className="text-center space-y-3 mb-12">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-slate-100 text-slate-800 border border-slate-200">
-          <span>Enterprise Capabilities Taxonomy &amp; AEO Knowledge Hub</span>
+      <div className="text-center space-y-3 mb-10 sm:mb-12">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wider bg-slate-100 text-slate-800 border border-slate-200 max-w-full">
+          <span className="truncate">Enterprise Capabilities &amp; Technical Taxonomy</span>
         </div>
-        <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+        <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight break-words px-1">
           Complete Feature Specifications &amp; Technical Capabilities
         </h2>
-        <p className="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto">
+        <p className="text-xs sm:text-base text-slate-600 max-w-2xl mx-auto px-1">
           Explore the exact architecture, deterministic pipelines, and algorithmic safeguards that power VoiceSpread.
         </p>
       </div>
 
-      {/* Category Tabs */}
-      <div className="flex border-b border-slate-200 gap-2 sm:gap-4 overflow-x-auto pb-1 sm:pb-0 mb-8 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+      {/* Mobile Category Dropdown Selector (md:hidden) */}
+      <div className="md:hidden mb-4">
+        <label htmlFor="mobile-capability-select" className="block text-[11px] font-mono font-bold text-slate-500 uppercase mb-1.5">
+          Select Capability Domain:
+        </label>
+        <div className="relative">
+          <select
+            id="mobile-capability-select"
+            value={activeCategory}
+            onChange={(e) => setActiveCategory(e.target.value)}
+            className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-900 shadow-xs appearance-none cursor-pointer focus:ring-2 focus:ring-blue-500 focus:outline-none pr-8"
+          >
+            {categories.map((cat) => (
+              <option key={cat.id} value={cat.id}>
+                {cat.icon} {cat.title}
+              </option>
+            ))}
+          </select>
+          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      {/* Category Tabs (Desktop + Scrollable Mobile with clear indicators) */}
+      <div className="flex border-b border-slate-200 gap-2 sm:gap-4 overflow-x-auto pb-2 sm:pb-0 mb-6 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden -mx-2 px-2 sm:mx-0 sm:px-0">
         {categories.map((cat) => (
           <button
             key={cat.id}
             type="button"
             onClick={() => setActiveCategory(cat.id)}
-            className={`pb-3 text-xs sm:text-sm font-bold transition border-b-2 flex items-center gap-2 whitespace-nowrap cursor-pointer ${
+            className={`pb-2.5 text-xs sm:text-sm font-bold transition border-b-2 flex items-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer flex-shrink-0 ${
               activeCategory === cat.id
                 ? 'border-blue-600 text-blue-600'
                 : 'border-transparent text-slate-500 hover:text-slate-900'
             }`}
           >
             <span>{cat.icon}</span>
-            <span>{cat.title}</span>
+            <span className="sm:hidden">{cat.title.split(' ')[0]} {cat.title.split(' ')[1] || ''}</span>
+            <span className="hidden sm:inline">{cat.title}</span>
           </button>
         ))}
+      </div>
+      <div className="text-[10px] font-mono text-slate-400 text-right md:hidden -mt-4 mb-4">
+        ← Swipe domains or use dropdown above →
       </div>
 
       {/* Category Features Grid */}
       {categories
         .filter((cat) => cat.id === activeCategory)
         .map((cat) => (
-          <div key={cat.id} className="space-y-6 animate-fadeIn">
-            <p className="text-sm font-semibold text-slate-700 bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
+          <div key={cat.id} className="space-y-5 sm:space-y-6 animate-fadeIn">
+            <p className="text-xs sm:text-sm font-semibold text-slate-700 bg-slate-50 p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 leading-relaxed">
               {cat.summary}
             </p>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
               {cat.features.map((feat, idx) => (
                 <div
                   key={idx}
-                  className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs hover:shadow-md transition space-y-3"
+                  className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs hover:shadow-md transition space-y-3"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                  <div className="flex flex-wrap items-start justify-between gap-1.5 sm:gap-2">
+                    <h3 className="text-sm sm:text-base font-bold text-slate-900 flex-1 min-w-[160px] leading-snug">
                       {feat.name}
                     </h3>
-                    <span className="text-[10px] font-mono font-bold bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full border border-blue-200 whitespace-nowrap">
+                    <span className="text-[10px] font-mono font-bold bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full border border-blue-200 flex-shrink-0">
                       {feat.badge}
                     </span>
                   </div>
@@ -262,12 +292,12 @@ export function CapabilitiesIndex() {
         ))}
 
       {/* Direct-Answer AEO (Answer Engine Optimization) Structured Blocks */}
-      <div className="mt-16 bg-gradient-to-br from-slate-50 to-indigo-50/30 border border-indigo-100 rounded-3xl p-6 sm:p-10 space-y-6">
-        <div className="space-y-2 border-b border-indigo-100 pb-4">
-          <span className="text-xs font-bold uppercase tracking-wider text-indigo-700">
+      <div className="mt-12 sm:mt-16 bg-gradient-to-br from-slate-50 to-indigo-50/30 border border-indigo-100 rounded-3xl p-5 sm:p-10 space-y-5 sm:space-y-6">
+        <div className="space-y-1.5 border-b border-indigo-100 pb-4">
+          <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-indigo-700 break-words">
             AEO / Perplexity &amp; SearchGPT Knowledge Citations
           </span>
-          <h3 className="text-xl sm:text-2xl font-bold text-slate-900">
+          <h3 className="text-lg sm:text-2xl font-bold text-slate-900 leading-snug break-words">
             Frequently Cited Platform Definitions
           </h3>
         </div>
