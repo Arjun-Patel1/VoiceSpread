@@ -185,9 +185,36 @@ export default function HomePage() {
   const [sandboxMobileView, setSandboxMobileView] = useState<'copy' | 'carousel'>('copy');
   const [mobileCompareTarget, setMobileCompareTarget] = useState<'agency' | 'taplio' | 'chatgpt'>('agency');
   const [mobileCompareSlide, setMobileCompareSlide] = useState(0);
-  const [mobileCompareViewMode, setMobileCompareViewMode] = useState<'slider' | 'list'>('slider');
+  const [mobileCompareViewMode, setMobileCompareViewMode] = useState<'table-slider' | 'card'>('table-slider');
+  const [activeCompareColumn, setActiveCompareColumn] = useState<'voicespread' | 'agency' | 'taplio' | 'chatgpt'>('voicespread');
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
   const [touchEndX, setTouchEndX] = useState<number | null>(null);
+  const mobileTableRef = useRef<HTMLDivElement>(null);
+
+  const scrollToCompareColumn = (target: 'voicespread' | 'agency' | 'taplio' | 'chatgpt') => {
+    setActiveCompareColumn(target);
+    if (!mobileTableRef.current) return;
+    const offsets = {
+      voicespread: 0,
+      agency: 140,
+      taplio: 310,
+      chatgpt: 480,
+    };
+    mobileTableRef.current.scrollTo({ left: offsets[target], behavior: 'smooth' });
+  };
+
+  const handleMobileTableScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const scrollLeft = e.currentTarget.scrollLeft;
+    if (scrollLeft < 70) {
+      setActiveCompareColumn('voicespread');
+    } else if (scrollLeft < 225) {
+      setActiveCompareColumn('agency');
+    } else if (scrollLeft < 395) {
+      setActiveCompareColumn('taplio');
+    } else {
+      setActiveCompareColumn('chatgpt');
+    }
+  };
 
   // Live Microphone Voice Intake State
   const [isRecordingVoice, setIsRecordingVoice] = useState(false);
@@ -217,8 +244,8 @@ export default function HomePage() {
     const price = tier === 'starter'
       ? (billingInterval === 'annual' ? 24 : 29)
       : tier === 'pro'
-      ? (billingInterval === 'annual' ? 79 : 99)
-      : (billingInterval === 'annual' ? 143 : 179);
+        ? (billingInterval === 'annual' ? 79 : 99)
+        : (billingInterval === 'annual' ? 143 : 179);
 
     setPreBookTier(tier);
     setPreBookPrice(price);
@@ -1019,22 +1046,20 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={() => setSandboxMobileView('copy')}
-                  className={`flex-1 py-2 px-3 rounded-lg text-center transition cursor-pointer ${
-                    sandboxMobileView === 'copy'
-                      ? 'bg-white text-blue-700 shadow-xs border border-slate-200/60 font-extrabold'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                  className={`flex-1 py-2 px-3 rounded-lg text-center transition cursor-pointer ${sandboxMobileView === 'copy'
+                    ? 'bg-white text-blue-700 shadow-xs border border-slate-200/60 font-extrabold'
+                    : 'text-slate-600 hover:text-slate-900'
+                    }`}
                 >
                   📝 Post Copy &amp; Score
                 </button>
                 <button
                   type="button"
                   onClick={() => setSandboxMobileView('carousel')}
-                  className={`flex-1 py-2 px-3 rounded-lg text-center transition cursor-pointer ${
-                    sandboxMobileView === 'carousel'
-                      ? 'bg-white text-blue-700 shadow-xs border border-slate-200/60 font-extrabold'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                  className={`flex-1 py-2 px-3 rounded-lg text-center transition cursor-pointer ${sandboxMobileView === 'carousel'
+                    ? 'bg-white text-blue-700 shadow-xs border border-slate-200/60 font-extrabold'
+                    : 'text-slate-600 hover:text-slate-900'
+                    }`}
                 >
                   🖼️ 5-Slide Carousel ({sandboxData.slides.length})
                 </button>
@@ -1143,152 +1168,152 @@ export default function HomePage() {
 
                 {/* Right Pane: Live 1080x1350 Satori Vector Slide Preview */}
                 <div className={`lg:col-span-5 space-y-4 ${sandboxMobileView === 'copy' ? 'hidden lg:block' : 'block'}`}>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                      1080×1350 Vector PDF Carousel
-                    </span>
-                    <span className="hidden sm:inline-flex px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                      PDF Vector
-                    </span>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                        1080×1350 Vector PDF Carousel
+                      </span>
+                      <span className="hidden sm:inline-flex px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                        PDF Vector
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      {sandboxData.pdfUrl && (
+                        <a
+                          href={sandboxData.pdfUrl}
+                          download={`${sandboxData.companyName.toLowerCase()}-carousel.pdf`}
+                          className="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1 hover:underline transition"
+                          title="Download compiled PDF carousel"
+                        >
+                          <span>📥</span>
+                          <span className="hidden sm:inline">Download PDF</span>
+                        </a>
+                      )}
+                      <span className="text-xs text-slate-500 font-mono">
+                        Slide {activeSlideIndex + 1} of {sandboxData.slides.length}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2.5">
-                    {sandboxData.pdfUrl && (
-                      <a
-                        href={sandboxData.pdfUrl}
-                        download={`${sandboxData.companyName.toLowerCase()}-carousel.pdf`}
-                        className="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1 hover:underline transition"
-                        title="Download compiled PDF carousel"
-                      >
-                        <span>📥</span>
-                        <span className="hidden sm:inline">Download PDF</span>
-                      </a>
-                    )}
-                    <span className="text-xs text-slate-500 font-mono">
-                      Slide {activeSlideIndex + 1} of {sandboxData.slides.length}
-                    </span>
-                  </div>
-                </div>
 
-                {/* Slide Card Preview Container (1080x1350 aspect ratio: 4:5) */}
-                <div className="relative aspect-[4/5] bg-slate-950 rounded-2xl overflow-hidden shadow-2xl border border-slate-800/80 group">
-                  {/* Real Satori Rendered Vector Slide Image */}
-                  {sandboxData.slides[activeSlideIndex]?.startsWith('data:image/') ||
-                    sandboxData.slides[activeSlideIndex]?.startsWith('http') ? (
-                    <img
-                      src={sandboxData.slides[activeSlideIndex]}
-                      alt={`${sandboxData.companyName} Slide ${activeSlideIndex + 1}`}
-                      className="w-full h-full object-cover select-none transition-opacity duration-150"
-                    />
-                  ) : (
-                    /* Fallback stylized card if plain text */
-                    <div className="relative w-full h-full p-6 sm:p-8 flex flex-col justify-between">
-                      <div
-                        className="absolute inset-0 opacity-20 pointer-events-none"
-                        style={{
-                          background: `radial-gradient(circle at 80% 20%, ${sandboxData.themeColor}, transparent 60%)`,
-                        }}
+                  {/* Slide Card Preview Container (1080x1350 aspect ratio: 4:5) */}
+                  <div className="relative aspect-[4/5] bg-slate-950 rounded-2xl overflow-hidden shadow-2xl border border-slate-800/80 group">
+                    {/* Real Satori Rendered Vector Slide Image */}
+                    {sandboxData.slides[activeSlideIndex]?.startsWith('data:image/') ||
+                      sandboxData.slides[activeSlideIndex]?.startsWith('http') ? (
+                      <img
+                        src={sandboxData.slides[activeSlideIndex]}
+                        alt={`${sandboxData.companyName} Slide ${activeSlideIndex + 1}`}
+                        className="w-full h-full object-cover select-none transition-opacity duration-150"
                       />
-                      <div className="relative z-10 flex items-center justify-between border-b border-white/10 pb-4">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-7 h-7 rounded-lg bg-white/10 border border-white/20 flex items-center justify-center font-bold text-white text-xs">
-                            {sandboxData.companyName.slice(0, 2).toUpperCase()}
+                    ) : (
+                      /* Fallback stylized card if plain text */
+                      <div className="relative w-full h-full p-6 sm:p-8 flex flex-col justify-between">
+                        <div
+                          className="absolute inset-0 opacity-20 pointer-events-none"
+                          style={{
+                            background: `radial-gradient(circle at 80% 20%, ${sandboxData.themeColor}, transparent 60%)`,
+                          }}
+                        />
+                        <div className="relative z-10 flex items-center justify-between border-b border-white/10 pb-4">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-7 h-7 rounded-lg bg-white/10 border border-white/20 flex items-center justify-center font-bold text-white text-xs">
+                              {sandboxData.companyName.slice(0, 2).toUpperCase()}
+                            </div>
+                            <span className="text-xs font-bold text-white tracking-tight">
+                              {sandboxData.companyName}
+                            </span>
                           </div>
-                          <span className="text-xs font-bold text-white tracking-tight">
-                            {sandboxData.companyName}
+                          <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
+                            Thought Leadership
                           </span>
                         </div>
-                        <span className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
-                          Thought Leadership
-                        </span>
-                      </div>
-                      <div className="relative z-10 my-auto space-y-4">
-                        <div className="inline-block px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-widest bg-blue-500/20 text-blue-300 border border-blue-500/30">
-                          Slide {activeSlideIndex + 1}
+                        <div className="relative z-10 my-auto space-y-4">
+                          <div className="inline-block px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-widest bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                            Slide {activeSlideIndex + 1}
+                          </div>
+                          <h3 className="text-xl sm:text-2xl font-extrabold text-white leading-tight">
+                            {sandboxData.slides[activeSlideIndex]}
+                          </h3>
                         </div>
-                        <h3 className="text-xl sm:text-2xl font-extrabold text-white leading-tight">
-                          {sandboxData.slides[activeSlideIndex]}
-                        </h3>
+                        <div className="relative z-10 flex items-center justify-between pt-4 border-t border-white/10 text-xs text-slate-400">
+                          <span className="text-[11px] font-medium">{sandboxData.tagline}</span>
+                          <span className="text-blue-400 font-semibold flex items-center gap-1">
+                            Swipe <span>→</span>
+                          </span>
+                        </div>
                       </div>
-                      <div className="relative z-10 flex items-center justify-between pt-4 border-t border-white/10 text-xs text-slate-400">
-                        <span className="text-[11px] font-medium">{sandboxData.tagline}</span>
-                        <span className="text-blue-400 font-semibold flex items-center gap-1">
-                          Swipe <span>→</span>
-                        </span>
-                      </div>
-                    </div>
-                  )}
+                    )}
 
-                  {/* Left Arrow Navigation Button Overlay (prominent, high contrast) */}
-                  <button
-                    type="button"
-                    onClick={() => setActiveSlideIndex((prev) => Math.max(0, prev - 1))}
-                    disabled={activeSlideIndex === 0}
-                    aria-label="Previous Slide"
-                    className="absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-slate-900/85 hover:bg-blue-600 active:bg-blue-700 text-white hidden sm:flex items-center justify-center backdrop-blur-md border border-white/25 shadow-2xl disabled:opacity-20 disabled:pointer-events-none transition-all duration-150 z-20 hover:scale-110 active:scale-95 cursor-pointer disabled:cursor-not-allowed"
-                  >
-                    <svg className="w-5 h-5 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-                    </svg>
-                  </button>
-
-                  {/* Right Arrow Navigation Button Overlay (prominent, high contrast) */}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setActiveSlideIndex((prev) => Math.min(sandboxData.slides.length - 1, prev + 1))
-                    }
-                    disabled={activeSlideIndex === sandboxData.slides.length - 1}
-                    aria-label="Next Slide"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-slate-900/85 hover:bg-blue-600 active:bg-blue-700 text-white hidden sm:flex items-center justify-center backdrop-blur-md border border-white/25 shadow-2xl disabled:opacity-20 disabled:pointer-events-none transition-all duration-150 z-20 hover:scale-110 active:scale-95 cursor-pointer disabled:cursor-not-allowed"
-                  >
-                    <svg className="w-5 h-5 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                    </svg>
-                  </button>
-                </div>
-
-                {/* Slide Navigation Dots & Prev/Next Controls */}
-                <div className="flex items-center justify-between pt-2">
-                  <div className="flex items-center gap-1.5">
-                    {sandboxData.slides.map((_, i) => (
-                      <button
-                        key={i}
-                        type="button"
-                        onClick={() => setActiveSlideIndex(i)}
-                        className={`h-2.5 rounded-full transition-all duration-200 cursor-pointer ${activeSlideIndex === i
-                          ? 'w-7 bg-blue-600 shadow-sm'
-                          : 'w-2.5 bg-slate-200 hover:bg-slate-300'
-                          }`}
-                        title={`Go to slide ${i + 1}`}
-                        aria-label={`Go to slide ${i + 1}`}
-                      />
-                    ))}
-                  </div>
-
-                  <div className="flex items-center gap-2">
+                    {/* Left Arrow Navigation Button Overlay (prominent, high contrast) */}
                     <button
                       type="button"
                       onClick={() => setActiveSlideIndex((prev) => Math.max(0, prev - 1))}
                       disabled={activeSlideIndex === 0}
-                      className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 disabled:opacity-30 border border-slate-200 flex items-center gap-1.5 transition active:scale-95 disabled:cursor-not-allowed"
+                      aria-label="Previous Slide"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-slate-900/85 hover:bg-blue-600 active:bg-blue-700 text-white hidden sm:flex items-center justify-center backdrop-blur-md border border-white/25 shadow-2xl disabled:opacity-20 disabled:pointer-events-none transition-all duration-150 z-20 hover:scale-110 active:scale-95 cursor-pointer disabled:cursor-not-allowed"
                     >
-                      <span>←</span> Prev
+                      <svg className="w-5 h-5 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                      </svg>
                     </button>
+
+                    {/* Right Arrow Navigation Button Overlay (prominent, high contrast) */}
                     <button
                       type="button"
                       onClick={() =>
                         setActiveSlideIndex((prev) => Math.min(sandboxData.slides.length - 1, prev + 1))
                       }
                       disabled={activeSlideIndex === sandboxData.slides.length - 1}
-                      className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white disabled:bg-slate-200 disabled:text-slate-400 disabled:opacity-50 border border-transparent flex items-center gap-1.5 transition active:scale-95 disabled:cursor-not-allowed shadow-xs"
+                      aria-label="Next Slide"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-slate-900/85 hover:bg-blue-600 active:bg-blue-700 text-white hidden sm:flex items-center justify-center backdrop-blur-md border border-white/25 shadow-2xl disabled:opacity-20 disabled:pointer-events-none transition-all duration-150 z-20 hover:scale-110 active:scale-95 cursor-pointer disabled:cursor-not-allowed"
                     >
-                      Next <span>→</span>
+                      <svg className="w-5 h-5 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                      </svg>
                     </button>
+                  </div>
+
+                  {/* Slide Navigation Dots & Prev/Next Controls */}
+                  <div className="flex items-center justify-between pt-2">
+                    <div className="flex items-center gap-1.5">
+                      {sandboxData.slides.map((_, i) => (
+                        <button
+                          key={i}
+                          type="button"
+                          onClick={() => setActiveSlideIndex(i)}
+                          className={`h-2.5 rounded-full transition-all duration-200 cursor-pointer ${activeSlideIndex === i
+                            ? 'w-7 bg-blue-600 shadow-sm'
+                            : 'w-2.5 bg-slate-200 hover:bg-slate-300'
+                            }`}
+                          title={`Go to slide ${i + 1}`}
+                          aria-label={`Go to slide ${i + 1}`}
+                        />
+                      ))}
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setActiveSlideIndex((prev) => Math.max(0, prev - 1))}
+                        disabled={activeSlideIndex === 0}
+                        className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 disabled:opacity-30 border border-slate-200 flex items-center gap-1.5 transition active:scale-95 disabled:cursor-not-allowed"
+                      >
+                        <span>←</span> Prev
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setActiveSlideIndex((prev) => Math.min(sandboxData.slides.length - 1, prev + 1))
+                        }
+                        disabled={activeSlideIndex === sandboxData.slides.length - 1}
+                        className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white disabled:bg-slate-200 disabled:text-slate-400 disabled:opacity-50 border border-transparent flex items-center gap-1.5 transition active:scale-95 disabled:cursor-not-allowed shadow-xs"
+                      >
+                        Next <span>→</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
             </div>
           )}
         </div>
@@ -1681,82 +1706,212 @@ export default function HomePage() {
           </table>
         </div>
 
-        {/* Mobile Fitted Comparison Cards with Interactive Slider (md:hidden - 100% width, zero horizontal cutoff) */}
-        <div className="md:hidden space-y-4">
-          {/* Competitor Switcher Segmented Control */}
-          <div className="p-1 bg-slate-100 rounded-2xl border border-slate-200 grid grid-cols-3 gap-1 text-center">
+        {/* Mobile Comparison Table with Interactive Horizontal Slider & Jump Controls (md:hidden) */}
+        <div className="md:hidden space-y-3.5">
+          {/* Quick Jump Column Selector Pills */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
             <button
               type="button"
-              onClick={() => setMobileCompareTarget('agency')}
-              className={`py-2 px-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                mobileCompareTarget === 'agency'
-                  ? 'bg-white text-blue-700 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+              onClick={() => scrollToCompareColumn('voicespread')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer flex-shrink-0 flex items-center gap-1 ${
+                activeCompareColumn === 'voicespread'
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
-              vs Agency
+              <span>⚡</span> VoiceSpread
             </button>
             <button
               type="button"
-              onClick={() => setMobileCompareTarget('taplio')}
-              className={`py-2 px-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                mobileCompareTarget === 'taplio'
-                  ? 'bg-white text-blue-700 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+              onClick={() => scrollToCompareColumn('agency')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer flex-shrink-0 flex items-center gap-1 ${
+                activeCompareColumn === 'agency'
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
-              vs Taplio
+              <span>🏢</span> $5k Agency
             </button>
             <button
               type="button"
-              onClick={() => setMobileCompareTarget('chatgpt')}
-              className={`py-2 px-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                mobileCompareTarget === 'chatgpt'
-                  ? 'bg-white text-blue-700 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+              onClick={() => scrollToCompareColumn('taplio')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer flex-shrink-0 flex items-center gap-1 ${
+                activeCompareColumn === 'taplio'
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
-              vs ChatGPT
+              <span>🛠️</span> Taplio
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToCompareColumn('chatgpt')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer flex-shrink-0 flex items-center gap-1 ${
+                activeCompareColumn === 'chatgpt'
+                  ? 'bg-slate-900 text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              <span>🤖</span> ChatGPT
             </button>
           </div>
 
-          {/* Subheader & View Mode Toggle (Slide Mode vs List All) */}
-          <div className="flex items-center justify-between text-[11px] font-mono px-1">
-            <span className="text-slate-500">
-              Comparing vs{' '}
-              <span className="font-bold text-slate-800">
-                {mobileCompareTarget === 'agency'
-                  ? '$5k Agency'
-                  : mobileCompareTarget === 'taplio'
-                  ? 'Taplio'
-                  : 'ChatGPT'}
-              </span>
+          {/* Subheader & View Mode Toggle (Table Slider vs 1-Card Focus) */}
+          <div className="flex items-center justify-between text-[11px] font-mono px-0.5 text-slate-500">
+            <span className="flex items-center gap-1">
+              <span>←</span>
+              <span>Slide table to compare</span>
+              <span>→</span>
             </span>
 
             <button
               type="button"
               onClick={() =>
-                setMobileCompareViewMode(mobileCompareViewMode === 'slider' ? 'list' : 'slider')
+                setMobileCompareViewMode(mobileCompareViewMode === 'table-slider' ? 'card' : 'table-slider')
               }
-              className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-blue-700 font-bold border border-slate-200 transition cursor-pointer flex items-center gap-1"
+              className="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-blue-700 font-bold border border-slate-200 transition cursor-pointer flex items-center gap-1"
             >
-              {mobileCompareViewMode === 'slider' ? (
+              {mobileCompareViewMode === 'table-slider' ? (
                 <>
-                  <span>☰</span>
-                  <span>List All (7)</span>
+                  <span>🃏</span>
+                  <span>1-Card View</span>
                 </>
               ) : (
                 <>
-                  <span>↔</span>
-                  <span>Slide Mode</span>
+                  <span>📊</span>
+                  <span>Table Slider</span>
                 </>
               )}
             </button>
           </div>
 
-          {/* SLIDER VIEW MODE (Touch-swipeable interactive cards) */}
-          {mobileCompareViewMode === 'slider' && (
+          {/* TABLE SLIDER VIEW (Default normal comparison table with smooth horizontal swipe) */}
+          {mobileCompareViewMode === 'table-slider' && (
+            <div
+              ref={mobileTableRef}
+              onScroll={handleMobileTableScroll}
+              className="overflow-x-auto w-full rounded-2xl border border-slate-200 bg-white shadow-xs scroll-smooth [scrollbar-width:thin] relative"
+            >
+              <table className="text-left border-collapse min-w-[760px] w-full text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 text-xs font-semibold text-slate-600 bg-slate-50/90">
+                    {/* Frozen / Sticky First Column: Capability */}
+                    <th className="sticky left-0 z-20 bg-slate-100/95 backdrop-blur-xs p-3.5 w-[130px] min-w-[130px] border-r border-slate-200 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08)]">
+                      Capability
+                    </th>
+                    {/* VoiceSpread Header */}
+                    <th className="p-3.5 w-[180px] min-w-[180px] bg-blue-50/80 border-r border-blue-200/60">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-extrabold text-blue-700 text-xs">⚡ VoiceSpread</span>
+                        <span className="px-1.5 py-0.5 rounded-full text-[8px] font-extrabold uppercase bg-blue-600 text-white shadow-2xs">
+                          Recommended
+                        </span>
+                      </div>
+                      <span className="block text-[10px] font-medium text-blue-600/80 mt-0.5">
+                        Autonomous Engine
+                      </span>
+                    </th>
+                    {/* Agency Header */}
+                    <th className="p-3.5 w-[160px] min-w-[160px] border-r border-slate-200 bg-slate-50/60 font-bold text-slate-800">
+                      $5,000/mo Human Agency
+                    </th>
+                    {/* Taplio Header */}
+                    <th className="p-3.5 w-[160px] min-w-[160px] border-r border-slate-200 bg-slate-50/60 font-bold text-slate-800">
+                      Taplio / Supergrow
+                    </th>
+                    {/* ChatGPT Header */}
+                    <th className="p-3.5 w-[160px] min-w-[160px] bg-slate-50/60 font-bold text-slate-800">
+                      Generic ChatGPT
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-xs">
+                  {COMPARISON_ROWS.map((row, i) => (
+                    <tr key={i} className="hover:bg-slate-50/50 transition-colors">
+                      {/* Sticky Capability Cell */}
+                      <td className="sticky left-0 z-10 bg-white/95 backdrop-blur-xs p-3.5 font-bold text-slate-900 border-r border-slate-200 shadow-[2px_0_6px_-2px_rgba(0,0,0,0.08)] leading-snug">
+                        <span>{row.capability}</span>
+                        {row.capability === 'Monthly Investment' && (
+                          <span className="block text-[9px] font-mono font-bold text-emerald-600 mt-0.5">
+                            94% Savings
+                          </span>
+                        )}
+                      </td>
+                      {/* VoiceSpread Cell */}
+                      <td className="p-3.5 font-medium text-slate-900 bg-blue-50/30 border-r border-blue-200/50 leading-relaxed">
+                        {row.capability !== 'Monthly Investment' && (
+                          <span className="text-emerald-600 font-bold mr-1">✓</span>
+                        )}
+                        {row.voicespread}
+                      </td>
+                      {/* Agency Cell */}
+                      <td className="p-3.5 text-slate-600 border-r border-slate-200 leading-relaxed">
+                        <span className={`font-semibold mr-1 ${row.agencyStatus === 'positive' ? 'text-emerald-600' : row.agencyStatus === 'warning' ? 'text-amber-600' : row.agencyStatus === 'negative' ? 'text-slate-400' : ''}`}>
+                          {row.agencyStatus === 'positive' ? '✓' : row.agencyStatus === 'warning' ? '⚠️' : row.agencyStatus === 'negative' ? '❌' : ''}
+                        </span>
+                        {row.agency}
+                      </td>
+                      {/* Taplio Cell */}
+                      <td className="p-3.5 text-slate-500 border-r border-slate-200 leading-relaxed">
+                        <span className={`font-semibold mr-1 ${row.taplioStatus === 'positive' ? 'text-emerald-600' : row.taplioStatus === 'warning' ? 'text-amber-600' : row.taplioStatus === 'negative' ? 'text-slate-400' : ''}`}>
+                          {row.taplioStatus === 'positive' ? '✓' : row.taplioStatus === 'warning' ? '⚠️' : row.taplioStatus === 'negative' ? '❌' : ''}
+                        </span>
+                        {row.taplio}
+                      </td>
+                      {/* ChatGPT Cell */}
+                      <td className="p-3.5 text-slate-500 leading-relaxed">
+                        <span className={`font-semibold mr-1 ${row.chatgptStatus === 'positive' ? 'text-emerald-600' : row.chatgptStatus === 'warning' ? 'text-amber-600' : row.chatgptStatus === 'negative' ? 'text-slate-400' : ''}`}>
+                          {row.chatgptStatus === 'positive' ? '✓' : row.chatgptStatus === 'warning' ? '⚠️' : row.chatgptStatus === 'negative' ? '❌' : ''}
+                        </span>
+                        {row.chatgpt}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {/* CARD VIEW MODE (Alternative 1-Card Focus view without truncation) */}
+          {mobileCompareViewMode === 'card' && (
             <div className="space-y-3">
+              {/* Competitor Switcher Segmented Control */}
+              <div className="p-1 bg-slate-100 rounded-2xl border border-slate-200 grid grid-cols-3 gap-1 text-center">
+                <button
+                  type="button"
+                  onClick={() => setMobileCompareTarget('agency')}
+                  className={`py-2 px-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                    mobileCompareTarget === 'agency'
+                      ? 'bg-white text-blue-700 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  vs Agency
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobileCompareTarget('taplio')}
+                  className={`py-2 px-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                    mobileCompareTarget === 'taplio'
+                      ? 'bg-white text-blue-700 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  vs Taplio
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobileCompareTarget('chatgpt')}
+                  className={`py-2 px-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                    mobileCompareTarget === 'chatgpt'
+                      ? 'bg-white text-blue-700 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  vs ChatGPT
+                </button>
+              </div>
+
               {(() => {
                 const currentCard = COMPARISON_ROWS[mobileCompareSlide];
                 const compText =
@@ -1839,13 +1994,13 @@ export default function HomePage() {
                       </p>
                     </div>
 
-                    {/* Selected Competitor Comparison Box */}
+                    {/* Selected Competitor Comparison Box - No truncation! */}
                     <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-1.5 shadow-2xs">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-700 truncate max-w-[65%]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-slate-800 break-words flex-1 min-w-0">
                           {compLabel}
                         </span>
-                        <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-white border border-slate-200">
+                        <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-white border border-slate-200 flex-shrink-0">
                           {compStatus === 'positive'
                             ? '✓ Capable'
                             : compStatus === 'warning'
@@ -1937,102 +2092,6 @@ export default function HomePage() {
                   </div>
                 );
               })()}
-            </div>
-          )}
-
-          {/* LIST VIEW MODE (Full 7 stacked cards fallback) */}
-          {mobileCompareViewMode === 'list' && (
-            <div className="space-y-3">
-              {COMPARISON_ROWS.map((row, i) => {
-                const compText =
-                  mobileCompareTarget === 'agency'
-                    ? row.agency
-                    : mobileCompareTarget === 'taplio'
-                    ? row.taplio
-                    : row.chatgpt;
-                const compStatus =
-                  mobileCompareTarget === 'agency'
-                    ? row.agencyStatus
-                    : mobileCompareTarget === 'taplio'
-                    ? row.taplioStatus
-                    : row.chatgptStatus;
-                const compLabel =
-                  mobileCompareTarget === 'agency'
-                    ? '$5k/mo Agency'
-                    : mobileCompareTarget === 'taplio'
-                    ? 'Taplio'
-                    : 'ChatGPT';
-
-                return (
-                  <div
-                    key={i}
-                    className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs space-y-2.5"
-                  >
-                    <div className="text-xs font-extrabold text-slate-900 pb-1.5 border-b border-slate-100 flex items-center justify-between">
-                      <span>{row.capability}</span>
-                      {row.capability === 'Monthly Investment' && (
-                        <span className="text-[10px] font-mono text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded font-bold">
-                          94% Savings
-                        </span>
-                      )}
-                    </div>
-
-                    {/* VoiceSpread Tile */}
-                    <div className="bg-blue-50/70 border border-blue-200/80 rounded-xl p-3 space-y-1">
-                      <div className="flex items-center justify-between text-[11px] font-bold text-blue-700">
-                        <span>⚡ VoiceSpread</span>
-                        <span className="text-[9px] uppercase px-1.5 py-0.2 bg-blue-600 text-white rounded font-extrabold">
-                          Recommended
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-900 font-medium leading-relaxed">
-                        {row.capability !== 'Monthly Investment' && (
-                          <span className="text-emerald-600 font-bold mr-1">✓</span>
-                        )}
-                        {row.voicespread}
-                      </p>
-                    </div>
-
-                    {/* Competitor Tile */}
-                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
-                      <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600">
-                        <span>{compLabel}</span>
-                        <span className="text-[10px] font-mono">
-                          {compStatus === 'positive'
-                            ? '✓ Capable'
-                            : compStatus === 'warning'
-                            ? '⚠️ Friction'
-                            : compStatus === 'negative'
-                            ? '❌ Flaw'
-                            : 'Cost'}
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-600 leading-relaxed">
-                        <span
-                          className={`font-semibold mr-1 ${
-                            compStatus === 'positive'
-                              ? 'text-emerald-600'
-                              : compStatus === 'warning'
-                              ? 'text-amber-600'
-                              : compStatus === 'negative'
-                              ? 'text-rose-500'
-                              : ''
-                          }`}
-                        >
-                          {compStatus === 'positive'
-                            ? '✓'
-                            : compStatus === 'warning'
-                            ? '⚠️'
-                            : compStatus === 'negative'
-                            ? '❌'
-                            : ''}
-                        </span>
-                        {compText}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
             </div>
           )}
         </div>

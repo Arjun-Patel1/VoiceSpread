@@ -188,14 +188,14 @@ export function CapabilitiesIndex() {
   return (
     <section id="capabilities-index" className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 border-t border-slate-100 scroll-mt-20 overflow-hidden">
       {/* Section Header */}
-      <div className="text-center space-y-3 mb-10 sm:mb-12">
+      <div className="text-center space-y-3 mb-8 sm:mb-12">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wider bg-slate-100 text-slate-800 border border-slate-200 max-w-full">
-          <span className="truncate">Enterprise Capabilities &amp; Technical Taxonomy</span>
+          <span className="break-words">Enterprise Capabilities &amp; Taxonomy</span>
         </div>
-        <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight break-words px-1">
+        <h2 className="text-lg xs:text-xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight leading-snug break-words px-1">
           Complete Feature Specifications &amp; Technical Capabilities
         </h2>
-        <p className="text-xs sm:text-base text-slate-600 max-w-2xl mx-auto px-1">
+        <p className="text-xs sm:text-base text-slate-600 max-w-2xl mx-auto px-1 leading-relaxed">
           Explore the exact architecture, deterministic pipelines, and algorithmic safeguards that power VoiceSpread.
         </p>
       </div>
@@ -227,7 +227,7 @@ export function CapabilitiesIndex() {
       </div>
 
       {/* Category Tabs (Desktop + Scrollable Mobile with clear indicators) */}
-      <div className="flex border-b border-slate-200 gap-2 sm:gap-4 overflow-x-auto pb-2 sm:pb-0 mb-6 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden -mx-2 px-2 sm:mx-0 sm:px-0">
+      <div className="flex border-b border-slate-200 gap-2 sm:gap-4 overflow-x-auto pb-2 sm:pb-0 mb-6 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden w-full max-w-full">
         {categories.map((cat) => (
           <button
             key={cat.id}
@@ -253,19 +253,19 @@ export function CapabilitiesIndex() {
       {categories
         .filter((cat) => cat.id === activeCategory)
         .map((cat) => (
-          <div key={cat.id} className="space-y-5 sm:space-y-6 animate-fadeIn">
-            <p className="text-xs sm:text-sm font-semibold text-slate-700 bg-slate-50 p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 leading-relaxed">
+          <div key={cat.id} className="space-y-5 sm:space-y-6 animate-fadeIn w-full min-w-0">
+            <p className="text-xs sm:text-sm font-semibold text-slate-700 bg-slate-50 p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 leading-relaxed w-full min-w-0 break-words">
               {cat.summary}
             </p>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 w-full min-w-0">
               {cat.features.map((feat, idx) => (
                 <div
                   key={idx}
-                  className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs hover:shadow-md transition space-y-3"
+                  className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs hover:shadow-md transition space-y-3 w-full min-w-0"
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-1.5 sm:gap-2">
-                    <h3 className="text-sm sm:text-base font-bold text-slate-900 flex-1 min-w-[160px] leading-snug">
+                  <div className="flex flex-wrap items-start justify-between gap-1.5 sm:gap-2 w-full min-w-0">
+                    <h3 className="text-sm sm:text-base font-bold text-slate-900 flex-1 min-w-0 break-words leading-snug">
                       {feat.name}
                     </h3>
                     <span className="text-[10px] font-mono font-bold bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full border border-blue-200 flex-shrink-0">
