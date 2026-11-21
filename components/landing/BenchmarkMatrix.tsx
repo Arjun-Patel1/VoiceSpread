@@ -61,15 +61,16 @@ export function BenchmarkMatrix() {
         </div>
       </div>
 
-      <div className="mt-4 sm:mt-6 overflow-x-auto -mx-1 px-1 sm:mx-0 sm:px-0">
-        <table className="w-full text-left text-xs sm:text-sm min-w-[520px]">
+      {/* Desktop Table View */}
+      <div className="mt-4 sm:mt-6 overflow-x-auto hidden md:block">
+        <table className="w-full text-left text-xs sm:text-sm">
           <thead>
             <tr className="border-b border-slate-800 text-[10px] sm:text-[11px] font-mono text-slate-400 uppercase tracking-wider">
               <th className="py-2.5 sm:py-3 pr-3 sm:pr-4 font-semibold">Engine Metric</th>
               <th className="py-2.5 sm:py-3 px-3 sm:px-4 font-bold text-cyan-400">VoiceSpread</th>
               <th className="py-2.5 sm:py-3 px-3 sm:px-4 font-semibold text-slate-500">Industry</th>
               <th className="py-2.5 sm:py-3 px-3 sm:px-4 font-bold text-emerald-400">Delta</th>
-              <th className="py-2.5 sm:py-3 pl-3 sm:pl-4 font-semibold hidden md:table-cell text-slate-400">Architectural Moat</th>
+              <th className="py-2.5 sm:py-3 pl-3 sm:pl-4 font-semibold text-slate-400">Architectural Moat</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/60 font-sans">
@@ -87,7 +88,7 @@ export function BenchmarkMatrix() {
                 <td className="py-3 sm:py-3.5 px-3 sm:px-4 font-mono font-bold text-emerald-400 whitespace-nowrap">
                   {b.advantage}
                 </td>
-                <td className="py-3 sm:py-3.5 pl-3 sm:pl-4 text-xs text-slate-400 hidden md:table-cell">
+                <td className="py-3 sm:py-3.5 pl-3 sm:pl-4 text-xs text-slate-400">
                   {b.detail}
                 </td>
               </tr>
@@ -95,8 +96,30 @@ export function BenchmarkMatrix() {
           </tbody>
         </table>
       </div>
-      <div className="text-[10px] text-slate-500 font-mono sm:hidden mt-2 text-right">
-        ← Swipe across to view benchmarks →
+
+      {/* Mobile Stacked Cards View (100% width, zero horizontal cutoff) */}
+      <div className="md:hidden space-y-3 mt-4">
+        {BENCHMARKS.map((b, i) => (
+          <div key={i} className="bg-slate-950/70 border border-slate-800/90 rounded-2xl p-4 space-y-2.5">
+            <div className="flex items-start justify-between gap-2">
+              <span className="font-bold text-xs text-white leading-tight">{b.metric}</span>
+              <span className="font-mono text-[10px] font-extrabold text-emerald-400 bg-emerald-950/90 border border-emerald-800 px-2 py-0.5 rounded-full flex-shrink-0">
+                {b.advantage}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="bg-slate-900/90 border border-cyan-500/30 rounded-xl p-2.5">
+                <div className="text-[10px] font-mono text-cyan-400 font-semibold uppercase">VoiceSpread</div>
+                <div className="font-mono font-bold text-cyan-300 text-sm mt-0.5">{b.voicespread}</div>
+              </div>
+              <div className="bg-slate-900/50 border border-slate-800 rounded-xl p-2.5">
+                <div className="text-[10px] font-mono text-slate-400 font-semibold uppercase">Industry</div>
+                <div className="font-mono text-slate-300 text-xs mt-0.5">{b.industry}</div>
+              </div>
+            </div>
+            <p className="text-[11px] text-slate-400 leading-snug">{b.detail}</p>
+          </div>
+        ))}
       </div>
     </div>
   );

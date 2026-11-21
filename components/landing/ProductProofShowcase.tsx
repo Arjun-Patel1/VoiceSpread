@@ -131,14 +131,14 @@ export function ProductProofShowcase() {
           </div>
 
           {/* Phone Bezel Frame with Real Telegram Screenshot */}
-          <div className="relative mx-auto max-w-[360px] rounded-[2.5rem] p-3 bg-gradient-to-b from-slate-700 to-slate-900 border-2 border-slate-600/80 shadow-2xl">
+          <div className="relative mx-auto w-full max-w-[285px] xs:max-w-[320px] sm:max-w-[360px] rounded-[2rem] sm:rounded-[2.5rem] p-2.5 sm:p-3 bg-gradient-to-b from-slate-700 to-slate-900 border-2 border-slate-600/80 shadow-2xl">
             {/* Dynamic Island / Speaker notch */}
-            <div className="w-24 h-4 bg-slate-950 rounded-full mx-auto mb-2 flex items-center justify-center">
+            <div className="w-20 sm:w-24 h-3.5 sm:h-4 bg-slate-950 rounded-full mx-auto mb-2 flex items-center justify-center">
               <div className="w-2 h-2 rounded-full bg-slate-800" />
             </div>
 
             {/* Inner Screen (Strict aspect ratio matching native 597x818 resolution) */}
-            <div className="rounded-[1.8rem] overflow-hidden bg-black border border-slate-800 aspect-[597/818] relative group">
+            <div className="rounded-[1.4rem] sm:rounded-[1.8rem] overflow-hidden bg-black border border-slate-800 aspect-[597/818] relative group">
               <img
                 src={
                   activeMobileView === 'card'
@@ -270,11 +270,11 @@ export function ProductProofShowcase() {
                 alt="VoiceSpread Founder Dashboard Review Queue and In-App Studio"
                 className="w-full h-auto object-cover transition-transform duration-300 group-hover:scale-[1.01]"
               />
-              <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent flex items-center justify-between text-xs text-white">
-                <span className="font-bold flex items-center gap-2">
+              <div className="absolute inset-x-0 bottom-0 p-2.5 sm:p-3 bg-gradient-to-t from-slate-950/95 via-slate-950/60 to-transparent flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1 text-xs text-white">
+                <span className="font-bold flex items-center gap-1.5 text-[11px] sm:text-xs">
                   <span className="text-blue-400">●</span> 40-40-20 Funnel Balancer Active: [📢 TOF] &bull; [🧠 MOF] &bull; [💰 BOF]
                 </span>
-                <span className="text-slate-400 text-[11px] font-mono">Review Queue &amp; Quick Post Studio</span>
+                <span className="text-slate-400 text-[10px] sm:text-[11px] font-mono">Review Queue &amp; Quick Post Studio</span>
               </div>
             </div>
           </div>

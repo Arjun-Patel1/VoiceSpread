@@ -179,10 +179,10 @@ export function HeroVoicePipeline() {
         {/* 2. Visual Progress Timeline (Steps 1 to 4) */}
         <div className="grid grid-cols-4 border-b border-slate-100 text-xs font-bold divide-x divide-slate-100">
           {[
-            { step: 0, num: '1', title: 'Telegram Voice Intake', subtitle: 'Raw speech & transcription' },
-            { step: 1, num: '2', title: 'Ghostwriter AI', subtitle: 'Slop stripped • 1-3-1 Hook' },
-            { step: 2, num: '3', title: '1080x1350 PDF Carousel', subtitle: '5-Slide vector deck' },
-            { step: 3, num: '4', title: '1-Tap Live Publish', subtitle: 'LinkedIn & 𝕏 distribution' },
+            { step: 0, num: '1', title: 'Telegram Voice Intake', subtitle: 'Raw speech & transcription', shortTitle: 'Voice' },
+            { step: 1, num: '2', title: 'Ghostwriter AI', subtitle: 'Slop stripped • 1-3-1 Hook', shortTitle: 'Ghostwriter' },
+            { step: 2, num: '3', title: '1080x1350 PDF Carousel', subtitle: '5-Slide vector deck', shortTitle: 'Carousel' },
+            { step: 3, num: '4', title: '1-Tap Live Publish', subtitle: 'LinkedIn & 𝕏 distribution', shortTitle: 'Publish' },
           ].map((s) => {
             const isActive = activeStep === s.step;
             const isCompleted = activeStep > s.step;
@@ -193,7 +193,7 @@ export function HeroVoicePipeline() {
                   setActiveStep(s.step);
                   setIsPlaying(false);
                 }}
-                className={`p-3.5 sm:p-4 text-left transition-all cursor-pointer ${
+                className={`p-2 sm:p-4 text-left transition-all cursor-pointer ${
                   isActive
                     ? 'bg-blue-50/60 border-b-2 border-b-blue-600 text-blue-900'
                     : isCompleted
@@ -201,9 +201,9 @@ export function HeroVoicePipeline() {
                     : 'bg-white text-slate-400 hover:text-slate-600'
                 }`}
               >
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1 sm:gap-2">
                   <span
-                    className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                    className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full flex items-center justify-center text-[9px] sm:text-[10px] font-bold flex-shrink-0 ${
                       isActive
                         ? 'bg-blue-600 text-white shadow-xs'
                         : isCompleted
@@ -213,7 +213,10 @@ export function HeroVoicePipeline() {
                   >
                     {isCompleted ? '✓' : s.num}
                   </span>
-                  <span className="truncate font-extrabold text-xs">{s.title}</span>
+                  <span className="truncate font-extrabold text-[11px] sm:text-xs">
+                    <span className="sm:hidden">{s.shortTitle}</span>
+                    <span className="hidden sm:inline">{s.title}</span>
+                  </span>
                 </div>
                 <div className="hidden sm:block text-[11px] text-slate-500 font-normal mt-0.5 pl-7">
                   {s.subtitle}
@@ -448,8 +451,8 @@ export function HeroVoicePipeline() {
         </div>
 
         {/* 4. Bottom Controls & Action Bar */}
-        <div className="bg-slate-50/80 border-t border-slate-100 px-6 py-3.5 flex items-center justify-between text-xs">
-          <div className="flex items-center gap-3">
+        <div className="bg-slate-50/80 border-t border-slate-100 px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 text-xs">
+          <div className="flex items-center justify-between sm:justify-start gap-3">
             <button
               onClick={() => setIsPlaying(!isPlaying)}
               className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 font-bold text-slate-700 transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
@@ -457,14 +460,14 @@ export function HeroVoicePipeline() {
               <span>{isPlaying ? '⏸ Pause Loop' : '▶ Play Loop'}</span>
             </button>
             <span className="text-slate-400 hidden sm:inline">•</span>
-            <span className="text-slate-500 hidden sm:inline">
-              Automatically cycling through VoiceSpread's 4-step pipeline
+            <span className="text-slate-500 text-[11px] sm:text-xs">
+              Autonomous 4-step pipeline
             </span>
           </div>
 
           <Link
             href="/signup?tier=pro"
-            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition shadow-xs flex items-center gap-1.5 hover:scale-[1.02]"
+            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition shadow-xs flex items-center justify-center gap-1.5 hover:scale-[1.02] text-center"
           >
             <span>Try With Your Voice</span>
             <span>→</span>

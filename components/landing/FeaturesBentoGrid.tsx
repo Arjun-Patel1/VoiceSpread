@@ -462,7 +462,7 @@ export function FeaturesBentoGrid() {
 
         <Link
           href={isLoggedIn ? '/dashboard' : '/login?redirect=/dashboard'}
-          className="relative z-10 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-blue-600/20 hover:shadow-blue-500/30 transition whitespace-nowrap cursor-pointer hover:scale-[1.02]"
+          className="relative z-10 w-full sm:w-auto text-center px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-blue-600/20 hover:shadow-blue-500/30 transition cursor-pointer hover:scale-[1.02] flex items-center justify-center"
         >
           Explore All Features in Founder Studio →
         </Link>

@@ -80,6 +80,92 @@ const FAQ_ITEMS = [
   },
 ];
 
+type ComparisonStatus = 'positive' | 'warning' | 'negative' | 'neutral';
+
+interface ComparisonRow {
+  capability: string;
+  voicespread: string;
+  agency: string;
+  agencyStatus: ComparisonStatus;
+  taplio: string;
+  taplioStatus: ComparisonStatus;
+  chatgpt: string;
+  chatgptStatus: ComparisonStatus;
+}
+
+const COMPARISON_ROWS: ComparisonRow[] = [
+  {
+    capability: 'Spoken Voice Intake',
+    voicespread: 'Telegram Voice Bot & Web Studio (<60s audio rants)',
+    agency: 'Weekly 45–60 min Zoom interviews (high founder calendar drain)',
+    agencyStatus: 'warning',
+    taplio: 'Text typing only (no native spoken audio workflow)',
+    taplioStatus: 'negative',
+    chatgpt: 'Mobile voice mode exists, but cannot format or publish to LinkedIn/𝕏',
+    chatgptStatus: 'warning',
+  },
+  {
+    capability: '1080×1350 Vector PDF Carousels',
+    voicespread: 'Automated Vector PDF Engine (exact bounding boxes, 0 text overflow)',
+    agency: 'Custom human designer (high quality, but 2–4 day turnaround)',
+    agencyStatus: 'positive',
+    taplio: 'Basic drag-and-drop templates (manual slide formatting & layout work)',
+    taplioStatus: 'warning',
+    chatgpt: 'Pure text output (cannot generate multi-slide PDF documents)',
+    chatgptStatus: 'negative',
+  },
+  {
+    capability: 'Anti-Slop Quality Gate',
+    voicespread: 'Dual-Pass Critic Gate (strict ≥8.0 threshold, 140+ corporate clichés banned)',
+    agency: 'Experienced human editor (quality varies with copywriter turnover)',
+    agencyStatus: 'positive',
+    taplio: 'Basic viral post database & grammar check (no anti-slop rubric)',
+    taplioStatus: 'negative',
+    chatgpt: 'Defaults to AI buzzwords ("delve", "tapestry") without constant prompt policing',
+    chatgptStatus: 'negative',
+  },
+  {
+    capability: 'Onboarding Friction & Setup',
+    voicespread: '60-second BrandBrain extraction from your website URL',
+    agency: '1–2 week kickoff questionnaire & tone calibration workshops',
+    agencyStatus: 'warning',
+    taplio: 'Self-serve setup form & manual topic configuration (~20 mins)',
+    taplioStatus: 'warning',
+    chatgpt: 'Blank slate (requires writing & maintaining extensive system prompts)',
+    chatgptStatus: 'negative',
+  },
+  {
+    capability: 'Founder Bandwidth Required',
+    voicespread: 'Under 5 minutes / week (record on mobile, 1-tap sign-off)',
+    agency: '3–5 hours / week (interviews, Slack reviews, copy revisions)',
+    agencyStatus: 'negative',
+    taplio: '3–4 hours / week (writing, editing, and scheduling posts yourself)',
+    taplioStatus: 'negative',
+    chatgpt: '4–6 hours / week (prompting, copying, pasting, tweaking in Canva)',
+    chatgptStatus: 'negative',
+  },
+  {
+    capability: '1:1 Brand Logo & Identity',
+    voicespread: 'Automatic vector logo watermarking & 40+ curated hex palettes',
+    agency: '100% custom brand guidelines, fonts, and bespoke graphics',
+    agencyStatus: 'positive',
+    taplio: 'Available in paid plans ($65–$149/mo)',
+    taplioStatus: 'positive',
+    chatgpt: 'None (requires third-party design tool like Figma or Canva)',
+    chatgptStatus: 'negative',
+  },
+  {
+    capability: 'Monthly Investment',
+    voicespread: '$29 – $179 / mo',
+    agency: '$3,000 – $6,000 / mo',
+    agencyStatus: 'neutral',
+    taplio: '$49 – $149 / mo',
+    taplioStatus: 'neutral',
+    chatgpt: '$20 / mo (plus founder manual labor)',
+    chatgptStatus: 'neutral',
+  },
+];
+
 export default function HomePage() {
   // First-party real-time dwell time & scroll depth telemetry
   usePageAnalytics('/', { trackScroll: true });
@@ -97,6 +183,7 @@ export default function HomePage() {
   const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [sandboxMobileView, setSandboxMobileView] = useState<'copy' | 'carousel'>('copy');
+  const [mobileCompareTarget, setMobileCompareTarget] = useState<'agency' | 'taplio' | 'chatgpt'>('agency');
 
   // Live Microphone Voice Intake State
   const [isRecordingVoice, setIsRecordingVoice] = useState(false);
@@ -1477,14 +1564,14 @@ export default function HomePage() {
       {/* ENTERPRISE PRIVACY & ZERO MODEL TRAINING SECURITY STRIP                   */}
       {/* ========================================================================= */}
       <section className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-        <div className="bg-slate-950 border border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xl flex flex-col lg:flex-row items-center justify-between gap-6 relative overflow-hidden">
+        <div className="bg-slate-950 border border-slate-800 rounded-3xl p-5 sm:p-7 shadow-xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 sm:gap-6 relative overflow-hidden">
           <div className="absolute inset-0 bg-radial from-blue-600/10 via-transparent to-transparent pointer-events-none" />
-          <div className="flex items-center gap-4 relative z-10">
-            <div className="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-xl flex-shrink-0 shadow-inner">
+          <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 relative z-10 w-full lg:w-auto">
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-xl flex-shrink-0 shadow-inner">
               🛡️
             </div>
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-extrabold text-white tracking-tight">Enterprise Privacy &amp; Data Security</span>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-950/80 text-emerald-400 border border-emerald-800">
                   Zero Data Leakage
@@ -1496,16 +1583,16 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 relative z-10">
-            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-800 text-xs font-semibold text-slate-200 shadow-xs">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 relative z-10 w-full lg:w-auto">
+            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-800 text-xs font-semibold text-slate-200 shadow-xs w-full sm:w-auto">
               <span className="text-blue-400 font-bold">🔒</span>
               <span>Zero Model Training on Your Voice Notes</span>
             </div>
-            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-800 text-xs font-semibold text-slate-200 shadow-xs">
+            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-800 text-xs font-semibold text-slate-200 shadow-xs w-full sm:w-auto">
               <span className="text-emerald-400 font-bold">🛡️</span>
               <span>Official OAuth 2.0 APIs (Zero Cookie Scraping)</span>
             </div>
-            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-800 text-xs font-semibold text-slate-200 shadow-xs">
+            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-800 text-xs font-semibold text-slate-200 shadow-xs w-full sm:w-auto">
               <span className="text-cyan-400 font-bold">🗑️</span>
               <span>Auto-Purge Raw Audio Buffers After Synthesis</span>
             </div>
@@ -1527,15 +1614,16 @@ export default function HomePage() {
             <span>The Competitive Matrix</span>
           </div>
           <h2 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight">
-            VoiceSpread vs. Traditional Ghostwriting & Tools
+            VoiceSpread vs. Traditional Ghostwriting &amp; Tools
           </h2>
           <p className="text-xs sm:text-base text-slate-600 max-w-2xl mx-auto px-1 sm:px-0">
             Why leading tech founders and engineers choose an autonomous voice engine over bloated agencies and generic GPT wrappers.
           </p>
         </div>
 
-        <div className="overflow-x-auto -mx-3 px-3 sm:mx-0 sm:px-0">
-          <table className="w-full text-left border-collapse bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm min-w-[660px]">
+        {/* Desktop Comparison Table (md+) */}
+        <div className="hidden md:block overflow-x-auto">
+          <table className="w-full text-left border-collapse bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
             <thead>
               <tr className="border-b border-slate-200 text-xs font-semibold text-slate-600 bg-slate-50/80">
                 <th className="p-4 sm:p-5 w-1/4">Capability / Workflow</th>
@@ -1556,151 +1644,164 @@ export default function HomePage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
-              {/* Row 1 */}
-              <tr>
-                <td className="p-4 sm:p-5 font-semibold text-slate-900 bg-slate-50/30">Spoken Voice Intake</td>
-                <td className="p-4 sm:p-5 font-medium text-slate-900 bg-blue-50/30 border-x border-blue-200/50">
-                  <span className="text-emerald-600 font-bold mr-1.5">✓</span>
-                  Telegram Voice Bot &amp; Web Studio (&lt;60s audio rants)
-                </td>
-                <td className="p-4 sm:p-5 text-slate-600">
-                  <span className="text-amber-600 font-semibold mr-1.5">⚠️</span>
-                  Weekly 45–60 min Zoom interviews (high founder calendar drain)
-                </td>
-                <td className="p-4 sm:p-5 text-slate-500">
-                  <span className="text-slate-400 font-semibold mr-1.5">❌</span>
-                  Text typing only (no native spoken audio workflow)
-                </td>
-                <td className="p-4 sm:p-5 text-slate-500">
-                  <span className="text-amber-600 font-semibold mr-1.5">⚠️</span>
-                  Mobile voice mode exists, but cannot format or publish to LinkedIn/𝕏
-                </td>
-              </tr>
-
-              {/* Row 2 */}
-              <tr>
-                <td className="p-4 sm:p-5 font-semibold text-slate-900 bg-slate-50/30">1080×1350 Vector PDF Carousels</td>
-                <td className="p-4 sm:p-5 font-medium text-slate-900 bg-blue-50/30 border-x border-blue-200/50">
-                  <span className="text-emerald-600 font-bold mr-1.5">✓</span>
-                  Automated Vector PDF Engine (exact bounding boxes, 0 text overflow)
-                </td>
-                <td className="p-4 sm:p-5 text-slate-600">
-                  <span className="text-emerald-600 font-semibold mr-1.5">✓</span>
-                  Custom human designer (high quality, but 2–4 day turnaround)
-                </td>
-                <td className="p-4 sm:p-5 text-slate-600">
-                  <span className="text-amber-600 font-semibold mr-1.5">⚠️</span>
-                  Basic drag-and-drop templates (manual slide formatting &amp; layout work)
-                </td>
-                <td className="p-4 sm:p-5 text-slate-500">
-                  <span className="text-slate-400 font-semibold mr-1.5">❌</span>
-                  Pure text output (cannot generate multi-slide PDF documents)
-                </td>
-              </tr>
-
-              {/* Row 3 */}
-              <tr>
-                <td className="p-4 sm:p-5 font-semibold text-slate-900 bg-slate-50/30">Anti-Slop Quality Gate</td>
-                <td className="p-4 sm:p-5 font-medium text-slate-900 bg-blue-50/30 border-x border-blue-200/50">
-                  <span className="text-emerald-600 font-bold mr-1.5">✓</span>
-                  Dual-Pass Critic Gate (strict ≥8.0 threshold, 140+ corporate clichés banned)
-                </td>
-                <td className="p-4 sm:p-5 text-slate-600">
-                  <span className="text-emerald-600 font-semibold mr-1.5">✓</span>
-                  Experienced human editor (quality varies with copywriter turnover)
-                </td>
-                <td className="p-4 sm:p-5 text-slate-500">
-                  <span className="text-slate-400 font-semibold mr-1.5">❌</span>
-                  Basic viral post database &amp; grammar check (no anti-slop rubric)
-                </td>
-                <td className="p-4 sm:p-5 text-slate-500">
-                  <span className="text-slate-400 font-semibold mr-1.5">❌</span>
-                  Defaults to AI buzzwords (&quot;delve&quot;, &quot;tapestry&quot;) without constant prompt policing
-                </td>
-              </tr>
-
-              {/* Row 4 */}
-              <tr>
-                <td className="p-4 sm:p-5 font-semibold text-slate-900 bg-slate-50/30">Onboarding Friction &amp; Setup</td>
-                <td className="p-4 sm:p-5 font-medium text-slate-900 bg-blue-50/30 border-x border-blue-200/50">
-                  <span className="text-emerald-600 font-bold mr-1.5">✓</span>
-                  60-second BrandBrain extraction from your website URL
-                </td>
-                <td className="p-4 sm:p-5 text-slate-600">
-                  <span className="text-amber-600 font-semibold mr-1.5">⚠️</span>
-                  1–2 week kickoff questionnaire &amp; tone calibration workshops
-                </td>
-                <td className="p-4 sm:p-5 text-slate-600">
-                  <span className="text-amber-600 font-semibold mr-1.5">⚠️</span>
-                  Self-serve setup form &amp; manual topic configuration (~20 mins)
-                </td>
-                <td className="p-4 sm:p-5 text-slate-500">
-                  <span className="text-slate-400 font-semibold mr-1.5">❌</span>
-                  Blank slate (requires writing &amp; maintaining extensive system prompts)
-                </td>
-              </tr>
-
-              {/* Row 5 */}
-              <tr>
-                <td className="p-4 sm:p-5 font-semibold text-slate-900 bg-slate-50/30">Founder Bandwidth Required</td>
-                <td className="p-4 sm:p-5 font-medium text-slate-900 bg-blue-50/30 border-x border-blue-200/50">
-                  <span className="text-emerald-600 font-bold mr-1.5">✓</span>
-                  Under 5 minutes / week (record on mobile, 1-tap sign-off)
-                </td>
-                <td className="p-4 sm:p-5 text-slate-500">
-                  <span className="text-slate-400 font-semibold mr-1.5">❌</span>
-                  3–5 hours / week (interviews, Slack reviews, copy revisions)
-                </td>
-                <td className="p-4 sm:p-5 text-slate-500">
-                  <span className="text-slate-400 font-semibold mr-1.5">❌</span>
-                  3–4 hours / week (writing, editing, and scheduling posts yourself)
-                </td>
-                <td className="p-4 sm:p-5 text-slate-500">
-                  <span className="text-slate-400 font-semibold mr-1.5">❌</span>
-                  4–6 hours / week (prompting, copying, pasting, tweaking in Canva)
-                </td>
-              </tr>
-
-              {/* Row 6 */}
-              <tr>
-                <td className="p-4 sm:p-5 font-semibold text-slate-900 bg-slate-50/30">1:1 Brand Logo &amp; Identity</td>
-                <td className="p-4 sm:p-5 font-medium text-slate-900 bg-blue-50/30 border-x border-blue-200/50">
-                  <span className="text-emerald-600 font-bold mr-1.5">✓</span>
-                  Automatic vector logo watermarking &amp; 40+ curated hex palettes
-                </td>
-                <td className="p-4 sm:p-5 text-slate-600">
-                  <span className="text-emerald-600 font-semibold mr-1.5">✓</span>
-                  100% custom brand guidelines, fonts, and bespoke graphics
-                </td>
-                <td className="p-4 sm:p-5 text-slate-600">
-                  <span className="text-emerald-600 font-semibold mr-1.5">✓</span>
-                  Available in paid plans ($65–$149/mo)
-                </td>
-                <td className="p-4 sm:p-5 text-slate-500">
-                  <span className="text-slate-400 font-semibold mr-1.5">❌</span>
-                  None (requires third-party design tool like Figma or Canva)
-                </td>
-              </tr>
-
-              {/* Row 7 */}
-              <tr>
-                <td className="p-4 sm:p-5 font-semibold text-slate-900 bg-slate-50/30">Monthly Investment</td>
-                <td className="p-4 sm:p-5 font-bold text-blue-700 bg-blue-50/30 border-x border-blue-200/50">
-                  $29 – $179 / mo
-                </td>
-                <td className="p-4 sm:p-5 text-slate-700 font-semibold">$3,000 – $6,000 / mo</td>
-                <td className="p-4 sm:p-5 text-slate-700 font-semibold">$49 – $149 / mo</td>
-                <td className="p-4 sm:p-5 text-slate-700 font-semibold">$20 / mo (plus founder manual labor)</td>
-              </tr>
+              {COMPARISON_ROWS.map((row, i) => (
+                <tr key={i}>
+                  <td className="p-4 sm:p-5 font-semibold text-slate-900 bg-slate-50/30">{row.capability}</td>
+                  <td className="p-4 sm:p-5 font-medium text-slate-900 bg-blue-50/30 border-x border-blue-200/50">
+                    {row.capability !== 'Monthly Investment' && (
+                      <span className="text-emerald-600 font-bold mr-1.5">✓</span>
+                    )}
+                    {row.voicespread}
+                  </td>
+                  <td className="p-4 sm:p-5 text-slate-600">
+                    <span className={`font-semibold mr-1.5 ${row.agencyStatus === 'positive' ? 'text-emerald-600' : row.agencyStatus === 'warning' ? 'text-amber-600' : row.agencyStatus === 'negative' ? 'text-slate-400' : ''}`}>
+                      {row.agencyStatus === 'positive' ? '✓' : row.agencyStatus === 'warning' ? '⚠️' : row.agencyStatus === 'negative' ? '❌' : ''}
+                    </span>
+                    {row.agency}
+                  </td>
+                  <td className="p-4 sm:p-5 text-slate-500">
+                    <span className={`font-semibold mr-1.5 ${row.taplioStatus === 'positive' ? 'text-emerald-600' : row.taplioStatus === 'warning' ? 'text-amber-600' : row.taplioStatus === 'negative' ? 'text-slate-400' : ''}`}>
+                      {row.taplioStatus === 'positive' ? '✓' : row.taplioStatus === 'warning' ? '⚠️' : row.taplioStatus === 'negative' ? '❌' : ''}
+                    </span>
+                    {row.taplio}
+                  </td>
+                  <td className="p-4 sm:p-5 text-slate-500">
+                    <span className={`font-semibold mr-1.5 ${row.chatgptStatus === 'positive' ? 'text-emerald-600' : row.chatgptStatus === 'warning' ? 'text-amber-600' : row.chatgptStatus === 'negative' ? 'text-slate-400' : ''}`}>
+                      {row.chatgptStatus === 'positive' ? '✓' : row.chatgptStatus === 'warning' ? '⚠️' : row.chatgptStatus === 'negative' ? '❌' : ''}
+                    </span>
+                    {row.chatgpt}
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
-        <div className="text-[10px] text-slate-400 font-mono sm:hidden mt-2 text-right">
-          ← Swipe across to view all alternatives →
+
+        {/* Mobile Fitted Comparison Cards (md:hidden - 100% width, zero horizontal cutoff) */}
+        <div className="md:hidden space-y-4">
+          {/* Competitor Switcher Segmented Control */}
+          <div className="p-1 bg-slate-100 rounded-2xl border border-slate-200 grid grid-cols-3 gap-1 text-center">
+            <button
+              type="button"
+              onClick={() => setMobileCompareTarget('agency')}
+              className={`py-2 px-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                mobileCompareTarget === 'agency'
+                  ? 'bg-white text-blue-700 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              vs Agency
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileCompareTarget('taplio')}
+              className={`py-2 px-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                mobileCompareTarget === 'taplio'
+                  ? 'bg-white text-blue-700 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              vs Taplio
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileCompareTarget('chatgpt')}
+              className={`py-2 px-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                mobileCompareTarget === 'chatgpt'
+                  ? 'bg-white text-blue-700 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              vs ChatGPT
+            </button>
+          </div>
+
+          <div className="text-[11px] font-mono text-center text-slate-500">
+            Comparing <span className="font-bold text-blue-600">VoiceSpread</span> vs{' '}
+            <span className="font-bold text-slate-800">
+              {mobileCompareTarget === 'agency'
+                ? '$5,000/mo Human Agency'
+                : mobileCompareTarget === 'taplio'
+                ? 'Taplio / Supergrow'
+                : 'Generic ChatGPT'}
+            </span>
+          </div>
+
+          {/* 7 Stacked Fitted Cards */}
+          <div className="space-y-3">
+            {COMPARISON_ROWS.map((row, i) => {
+              const compText =
+                mobileCompareTarget === 'agency'
+                  ? row.agency
+                  : mobileCompareTarget === 'taplio'
+                  ? row.taplio
+                  : row.chatgpt;
+              const compStatus =
+                mobileCompareTarget === 'agency'
+                  ? row.agencyStatus
+                  : mobileCompareTarget === 'taplio'
+                  ? row.taplioStatus
+                  : row.chatgptStatus;
+              const compLabel =
+                mobileCompareTarget === 'agency'
+                  ? '$5k/mo Agency'
+                  : mobileCompareTarget === 'taplio'
+                  ? 'Taplio'
+                  : 'ChatGPT';
+
+              return (
+                <div
+                  key={i}
+                  className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs space-y-2.5"
+                >
+                  <div className="text-xs font-extrabold text-slate-900 pb-1.5 border-b border-slate-100 flex items-center justify-between">
+                    <span>{row.capability}</span>
+                    {row.capability === 'Monthly Investment' && (
+                      <span className="text-[10px] font-mono text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded font-bold">
+                        94% Savings
+                      </span>
+                    )}
+                  </div>
+
+                  {/* VoiceSpread Tile */}
+                  <div className="bg-blue-50/70 border border-blue-200/80 rounded-xl p-3 space-y-1">
+                    <div className="flex items-center justify-between text-[11px] font-bold text-blue-700">
+                      <span>⚡ VoiceSpread</span>
+                      <span className="text-[9px] uppercase px-1.5 py-0.2 bg-blue-600 text-white rounded font-extrabold">
+                        Recommended
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-900 font-medium leading-relaxed">
+                      {row.capability !== 'Monthly Investment' && (
+                        <span className="text-emerald-600 font-bold mr-1">✓</span>
+                      )}
+                      {row.voicespread}
+                    </p>
+                  </div>
+
+                  {/* Competitor Tile */}
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
+                    <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600">
+                      <span>{compLabel}</span>
+                      <span className="text-[10px] font-mono">
+                        {compStatus === 'positive' ? '✓ Capable' : compStatus === 'warning' ? '⚠️ Friction' : compStatus === 'negative' ? '❌ Flaw' : 'Cost'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      <span className={`font-semibold mr-1 ${compStatus === 'positive' ? 'text-emerald-600' : compStatus === 'warning' ? 'text-amber-600' : compStatus === 'negative' ? 'text-rose-500' : ''}`}>
+                        {compStatus === 'positive' ? '✓' : compStatus === 'warning' ? '⚠️' : compStatus === 'negative' ? '❌' : ''}
+                      </span>
+                      {compText}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
 
         {/* Deep-Dive Teardown Guides */}
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-xs font-semibold text-slate-600 bg-slate-50/80 border border-slate-200/80 rounded-2xl py-3 px-4 sm:px-5">
+        <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4 text-xs font-semibold text-slate-600 bg-slate-50/80 border border-slate-200/80 rounded-2xl py-3 px-4 sm:px-5 text-center">
           <span className="text-slate-400 font-mono uppercase text-[10px] tracking-wider">In-Depth Guides:</span>
           <Link href="/vs/human-agency" className="text-blue-600 hover:text-blue-700 font-bold transition flex items-center gap-1">
             <span>VoiceSpread vs. $5,000/mo Human Agency</span>

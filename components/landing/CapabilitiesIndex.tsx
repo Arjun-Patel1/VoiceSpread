@@ -201,7 +201,7 @@ export function CapabilitiesIndex() {
       </div>
 
       {/* Category Tabs */}
-      <div className="flex border-b border-slate-200 gap-2 sm:gap-4 overflow-x-auto pb-1 sm:pb-0 mb-8">
+      <div className="flex border-b border-slate-200 gap-2 sm:gap-4 overflow-x-auto pb-1 sm:pb-0 mb-8 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
         {categories.map((cat) => (
           <button
             key={cat.id}
