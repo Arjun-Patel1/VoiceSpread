@@ -189,6 +189,9 @@ export default function HomePage() {
   const [activeCompareColumn, setActiveCompareColumn] = useState<'voicespread' | 'agency' | 'taplio' | 'chatgpt'>('voicespread');
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
   const [touchEndX, setTouchEndX] = useState<number | null>(null);
+  const [isDraggingTable, setIsDraggingTable] = useState(false);
+  const [dragStartX, setDragStartX] = useState(0);
+  const [dragScrollLeft, setDragScrollLeft] = useState(0);
   const mobileTableRef = useRef<HTMLDivElement>(null);
 
   const scrollToCompareColumn = (target: 'voicespread' | 'agency' | 'taplio' | 'chatgpt') => {
@@ -196,24 +199,43 @@ export default function HomePage() {
     if (!mobileTableRef.current) return;
     const offsets = {
       voicespread: 0,
-      agency: 140,
-      taplio: 310,
-      chatgpt: 480,
+      agency: 180,
+      taplio: 340,
+      chatgpt: 500,
     };
     mobileTableRef.current.scrollTo({ left: offsets[target], behavior: 'smooth' });
   };
 
   const handleMobileTableScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const scrollLeft = e.currentTarget.scrollLeft;
-    if (scrollLeft < 70) {
+    if (scrollLeft < 90) {
       setActiveCompareColumn('voicespread');
-    } else if (scrollLeft < 225) {
+    } else if (scrollLeft < 260) {
       setActiveCompareColumn('agency');
-    } else if (scrollLeft < 395) {
+    } else if (scrollLeft < 420) {
       setActiveCompareColumn('taplio');
     } else {
       setActiveCompareColumn('chatgpt');
     }
+  };
+
+  const handleTableMouseDown = (e: React.MouseEvent) => {
+    if (!mobileTableRef.current) return;
+    setIsDraggingTable(true);
+    setDragStartX(e.pageX - mobileTableRef.current.offsetLeft);
+    setDragScrollLeft(mobileTableRef.current.scrollLeft);
+  };
+
+  const handleTableMouseMove = (e: React.MouseEvent) => {
+    if (!isDraggingTable || !mobileTableRef.current) return;
+    e.preventDefault();
+    const x = e.pageX - mobileTableRef.current.offsetLeft;
+    const walk = (x - dragStartX) * 1.5;
+    mobileTableRef.current.scrollLeft = dragScrollLeft - walk;
+  };
+
+  const handleTableMouseUp = () => {
+    setIsDraggingTable(false);
   };
 
   // Live Microphone Voice Intake State
@@ -1196,7 +1218,25 @@ export default function HomePage() {
                   </div>
 
                   {/* Slide Card Preview Container (1080x1350 aspect ratio: 4:5) */}
-                  <div className="relative aspect-[4/5] bg-slate-950 rounded-2xl overflow-hidden shadow-2xl border border-slate-800/80 group">
+                  <div
+                    onTouchStart={(e) => {
+                      setTouchEndX(null);
+                      setTouchStartX(e.targetTouches[0].clientX);
+                    }}
+                    onTouchMove={(e) => {
+                      setTouchEndX(e.targetTouches[0].clientX);
+                    }}
+                    onTouchEnd={() => {
+                      if (touchStartX === null || touchEndX === null) return;
+                      const diff = touchStartX - touchEndX;
+                      if (diff > 40 && activeSlideIndex < sandboxData.slides.length - 1) {
+                        setActiveSlideIndex((prev) => prev + 1);
+                      } else if (diff < -40 && activeSlideIndex > 0) {
+                        setActiveSlideIndex((prev) => prev - 1);
+                      }
+                    }}
+                    className="relative aspect-[4/5] bg-slate-950 rounded-2xl overflow-hidden shadow-2xl border border-slate-800/80 group select-none cursor-pointer"
+                  >
                     {/* Real Satori Rendered Vector Slide Image */}
                     {sandboxData.slides[activeSlideIndex]?.startsWith('data:image/') ||
                       sandboxData.slides[activeSlideIndex]?.startsWith('http') ? (
@@ -1758,11 +1798,31 @@ export default function HomePage() {
 
           {/* Subheader & View Mode Toggle (Table Slider vs 1-Card Focus) */}
           <div className="flex items-center justify-between text-[11px] font-mono px-0.5 text-slate-500">
-            <span className="flex items-center gap-1">
-              <span>←</span>
-              <span>Slide table to compare</span>
-              <span>→</span>
-            </span>
+            <div className="flex items-center gap-1.5">
+              <span>← Slide table →</span>
+              <button
+                type="button"
+                onClick={() => {
+                  mobileTableRef.current?.scrollBy({ left: -180, behavior: 'smooth' });
+                }}
+                className="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold border border-slate-200 text-[10px] transition cursor-pointer active:scale-95"
+                title="Slide left"
+                aria-label="Slide left"
+              >
+                ◀ Left
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  mobileTableRef.current?.scrollBy({ left: 180, behavior: 'smooth' });
+                }}
+                className="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold border border-slate-200 text-[10px] transition cursor-pointer active:scale-95"
+                title="Slide right"
+                aria-label="Slide right"
+              >
+                Right ▶
+              </button>
+            </div>
 
             <button
               type="button"
@@ -1790,7 +1850,13 @@ export default function HomePage() {
             <div
               ref={mobileTableRef}
               onScroll={handleMobileTableScroll}
-              className="overflow-x-auto w-full rounded-2xl border border-slate-200 bg-white shadow-xs scroll-smooth [scrollbar-width:thin] relative"
+              onMouseDown={handleTableMouseDown}
+              onMouseMove={handleTableMouseMove}
+              onMouseUp={handleTableMouseUp}
+              onMouseLeave={handleTableMouseUp}
+              className={`overflow-x-auto w-full rounded-2xl border border-slate-200 bg-white shadow-xs scroll-smooth [scrollbar-width:thin] relative select-none ${
+                isDraggingTable ? 'cursor-grabbing' : 'cursor-grab'
+              }`}
             >
               <table className="text-left border-collapse min-w-[760px] w-full text-xs">
                 <thead>
@@ -1918,20 +1984,20 @@ export default function HomePage() {
                   mobileCompareTarget === 'agency'
                     ? currentCard.agency
                     : mobileCompareTarget === 'taplio'
-                    ? currentCard.taplio
-                    : currentCard.chatgpt;
+                      ? currentCard.taplio
+                      : currentCard.chatgpt;
                 const compStatus =
                   mobileCompareTarget === 'agency'
                     ? currentCard.agencyStatus
                     : mobileCompareTarget === 'taplio'
-                    ? currentCard.taplioStatus
-                    : currentCard.chatgptStatus;
+                      ? currentCard.taplioStatus
+                      : currentCard.chatgptStatus;
                 const compLabel =
                   mobileCompareTarget === 'agency'
                     ? '$5,000/mo Human Agency'
                     : mobileCompareTarget === 'taplio'
-                    ? 'Taplio / Supergrow'
-                    : 'Generic ChatGPT';
+                      ? 'Taplio / Supergrow'
+                      : 'Generic ChatGPT';
 
                 return (
                   <div
@@ -2004,31 +2070,30 @@ export default function HomePage() {
                           {compStatus === 'positive'
                             ? '✓ Capable'
                             : compStatus === 'warning'
-                            ? '⚠️ Friction'
-                            : compStatus === 'negative'
-                            ? '❌ Critical Flaw'
-                            : 'Investment'}
+                              ? '⚠️ Friction'
+                              : compStatus === 'negative'
+                                ? '❌ Critical Flaw'
+                                : 'Investment'}
                         </span>
                       </div>
                       <p className="text-xs text-slate-600 leading-relaxed pt-0.5">
                         <span
-                          className={`font-semibold mr-1.5 ${
-                            compStatus === 'positive'
-                              ? 'text-emerald-600'
-                              : compStatus === 'warning'
+                          className={`font-semibold mr-1.5 ${compStatus === 'positive'
+                            ? 'text-emerald-600'
+                            : compStatus === 'warning'
                               ? 'text-amber-600'
                               : compStatus === 'negative'
-                              ? 'text-rose-500'
-                              : ''
-                          }`}
+                                ? 'text-rose-500'
+                                : ''
+                            }`}
                         >
                           {compStatus === 'positive'
                             ? '✓'
                             : compStatus === 'warning'
-                            ? '⚠️'
-                            : compStatus === 'negative'
-                            ? '❌'
-                            : ''}
+                              ? '⚠️'
+                              : compStatus === 'negative'
+                                ? '❌'
+                                : ''}
                         </span>
                         {compText}
                       </p>
@@ -2040,11 +2105,10 @@ export default function HomePage() {
                         type="button"
                         onClick={() => setMobileCompareSlide((prev) => Math.max(0, prev - 1))}
                         disabled={mobileCompareSlide === 0}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
-                          mobileCompareSlide === 0
-                            ? 'opacity-40 text-slate-400 bg-slate-100 cursor-not-allowed'
-                            : 'bg-white text-slate-800 border border-slate-200 hover:bg-slate-50 shadow-2xs'
-                        }`}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${mobileCompareSlide === 0
+                          ? 'opacity-40 text-slate-400 bg-slate-100 cursor-not-allowed'
+                          : 'bg-white text-slate-800 border border-slate-200 hover:bg-slate-50 shadow-2xs'
+                          }`}
                       >
                         <span>←</span>
                         <span>Prev</span>
@@ -2057,11 +2121,10 @@ export default function HomePage() {
                             key={dotIdx}
                             type="button"
                             onClick={() => setMobileCompareSlide(dotIdx)}
-                            className={`h-2 rounded-full transition-all cursor-pointer ${
-                              mobileCompareSlide === dotIdx
-                                ? 'w-6 bg-blue-600'
-                                : 'w-2 bg-slate-300 hover:bg-slate-400'
-                            }`}
+                            className={`h-2 rounded-full transition-all cursor-pointer ${mobileCompareSlide === dotIdx
+                              ? 'w-6 bg-blue-600'
+                              : 'w-2 bg-slate-300 hover:bg-slate-400'
+                              }`}
                             aria-label={`Go to capability slide ${dotIdx + 1}`}
                           />
                         ))}
@@ -2075,11 +2138,10 @@ export default function HomePage() {
                           )
                         }
                         disabled={mobileCompareSlide === COMPARISON_ROWS.length - 1}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${
-                          mobileCompareSlide === COMPARISON_ROWS.length - 1
-                            ? 'opacity-40 text-slate-400 bg-slate-100 cursor-not-allowed'
-                            : 'bg-blue-600 text-white hover:bg-blue-700 shadow-2xs'
-                        }`}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${mobileCompareSlide === COMPARISON_ROWS.length - 1
+                          ? 'opacity-40 text-slate-400 bg-slate-100 cursor-not-allowed'
+                          : 'bg-blue-600 text-white hover:bg-blue-700 shadow-2xs'
+                          }`}
                       >
                         <span>Next</span>
                         <span>→</span>
