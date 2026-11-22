@@ -3,6 +3,9 @@ import { prisma, sanitizeDbError } from '@/lib/prisma';
 import { publishApprovedPostToLinkedIn } from '@/workers/linkedin-publisher';
 import { publishXPostOrThread } from '@/workers/x-publisher';
 
+export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
+
 /**
  * GET /api/cron/publisher
  * POST /api/cron/publisher

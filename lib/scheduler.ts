@@ -58,16 +58,79 @@ export interface CalculateScheduleParams {
   hourStart?: number;         // e.g. 9
   hourEnd?: number;           // e.g. 10
   timezoneOffsetMinutes?: number; // Client timezone offset
+  timezone?: string;          // User IANA timezone, e.g. "Asia/Kolkata", "Asia/Calcutta", "UTC"
 }
 
 /**
- * Calculates the exact publication timestamp based on user preference.
+ * Converts a target local time in a specified IANA timezone into an exact UTC Date.
+ * Handles daylight saving transitions and local boundary wrapping.
+ */
+export function getUtcDateForTimezone(
+  targetDate: Date | string,
+  timeStr: string,
+  timezone: string = 'Asia/Kolkata'
+): Date {
+  const [targetH, targetM] = (timeStr || '10:00').split(':').map(Number);
+  const now = new Date();
+  const base = targetDate ? new Date(targetDate) : now;
+  const validTz = timezone || 'Asia/Kolkata';
+
+  let dateStr: string;
+  try {
+    const tzFormatter = new Intl.DateTimeFormat('en-CA', {
+      timeZone: validTz,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
+    dateStr = tzFormatter.format(base);
+  } catch {
+    dateStr = base.toISOString().slice(0, 10);
+  }
+
+  try {
+    const dtf = new Intl.DateTimeFormat('en-US', {
+      timeZone: validTz,
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+      second: 'numeric',
+      hour12: false,
+    });
+
+    const targetIso = `${dateStr}T${String(targetH).padStart(2, '0')}:${String(targetM).padStart(2, '0')}:00`;
+    const approxUtc = new Date(`${targetIso}Z`);
+    const parts = dtf.formatToParts(approxUtc);
+    const getP = (t: string) => parts.find((p) => p.type === t)?.value || '0';
+    const asTz = new Date(
+      Date.UTC(
+        Number(getP('year')),
+        Number(getP('month')) - 1,
+        Number(getP('day')),
+        Number(getP('hour')) % 24,
+        Number(getP('minute')),
+        Number(getP('second'))
+      )
+    );
+    const offsetMs = asTz.getTime() - approxUtc.getTime();
+    return new Date(approxUtc.getTime() - offsetMs);
+  } catch {
+    const fallback = new Date(base);
+    fallback.setHours(targetH, targetM, 0, 0);
+    return fallback;
+  }
+}
+
+/**
+ * Calculates the exact publication timestamp based on user preference and timezone.
  * In ORGANIC_WINDOW mode, it generates a pseudo-random minute offset within the window
- * so the post does not publish on exact clockwork intervals (e.g., 09:00:00 AM),
+ * in the user's local timezone so the post does not publish on exact clockwork intervals,
  * preventing platform anti-automation flags and looking completely natural.
  */
 export function calculateScheduledTimestamp(params: CalculateScheduleParams): Date {
-  const { mode, exactDateTime, targetDate, hourStart = 9, hourEnd = 10 } = params;
+  const { mode, exactDateTime, targetDate, hourStart = 9, hourEnd = 11, timezone = 'Asia/Kolkata' } = params;
 
   if (mode === 'NOW') {
     return new Date();
@@ -81,27 +144,27 @@ export function calculateScheduledTimestamp(params: CalculateScheduleParams): Da
     return new Date();
   }
 
-  // ORGANIC_WINDOW: Generate jittered organic timestamp within [hourStart, hourEnd]
-  const baseDate = targetDate ? new Date(targetDate) : new Date();
-  const scheduledDate = new Date(baseDate);
-
-  // If the target window has already passed today, push to tomorrow
+  // ORGANIC_WINDOW: Generate jittered organic timestamp within [hourStart, hourEnd] in user's timezone
   const now = new Date();
-  const isToday = scheduledDate.toDateString() === now.toDateString();
-  const currentHour = now.getHours();
-
-  if (isToday && currentHour >= hourEnd) {
-    scheduledDate.setDate(scheduledDate.getDate() + 1);
-  }
-
-  // Calculate random minute and second within the window
   const windowDurationMinutes = Math.max(15, (hourEnd - hourStart) * 60);
   const randomMinuteOffset = Math.floor(Math.random() * windowDurationMinutes);
   const randomSeconds = Math.floor(Math.random() * 60);
 
-  scheduledDate.setHours(hourStart, 0, 0, 0);
-  scheduledDate.setMinutes(randomMinuteOffset);
-  scheduledDate.setSeconds(randomSeconds);
+  const targetHour = hourStart + Math.floor(randomMinuteOffset / 60);
+  const targetMinute = randomMinuteOffset % 60;
+  const targetTimeStr = `${String(targetHour).padStart(2, '0')}:${String(targetMinute).padStart(2, '0')}`;
+
+  const baseDate = targetDate ? new Date(targetDate) : now;
+  let scheduledDate = getUtcDateForTimezone(baseDate, targetTimeStr, timezone);
+
+  // If the target window has already passed in the user's timezone, push to tomorrow
+  if (scheduledDate.getTime() <= now.getTime()) {
+    const tomorrow = new Date(now.getTime() + 24 * 3600 * 1000);
+    scheduledDate = getUtcDateForTimezone(tomorrow, targetTimeStr, timezone);
+  }
+
+  // Add random seconds for natural jitter
+  scheduledDate = new Date(scheduledDate.getTime() + randomSeconds * 1000);
 
   return scheduledDate;
 }

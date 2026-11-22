@@ -12,6 +12,7 @@ import { checkUserTierLimit } from '@/lib/quota';
 import { checkUserGenerationLimit } from '@/lib/tier-limits';
 import { recommendNextFunnelStage, getFunnelBadgeMeta } from '@/lib/agents/funnel-balancer';
 import { FunnelStage } from '@prisma/client';
+import { getUtcDateForTimezone } from '@/lib/scheduler';
 
 export interface AutopilotConfig {
   enabled: boolean;
@@ -530,12 +531,13 @@ ${grounded.companyContext}`;
     : evaluation.totalScore < targetThreshold;
   const targetStatus = (config.approvalMode === 'AUTONOMOUS' && !needsPolish) ? 'APPROVED' : 'PENDING_APPROVAL';
 
-  // Compute scheduled publication time based on config
-  const scheduledDate = new Date();
-  const [pubHours, pubMinutes] = config.publishTime.split(':').map(Number);
-  scheduledDate.setHours(pubHours || 8, pubMinutes || 30, 0, 0);
+  // Compute scheduled publication time based on config in user's timezone
+  const userTimezone = config.timezone || 'Asia/Kolkata';
+  const targetPublishTime = config.publishTime || '10:00';
+  let scheduledDate = getUtcDateForTimezone(new Date(), targetPublishTime, userTimezone);
   if (scheduledDate.getTime() < Date.now()) {
-    scheduledDate.setDate(scheduledDate.getDate() + 1); // Schedule for next morning
+    const tomorrow = new Date(Date.now() + 24 * 3600 * 1000);
+    scheduledDate = getUtcDateForTimezone(tomorrow, targetPublishTime, userTimezone);
   }
 
   let dbTargetPlatform = 'LINKEDIN';

@@ -399,11 +399,14 @@ export async function processTelegramUpdate(update: TelegramUpdate): Promise<{ p
     // B3. Schedule Organically with Anti-Bot Jitter: sch_org:<postId>
     if (data.startsWith('sch_org:')) {
       const postId = data.split(':')[1];
+      const userCfg = (user.autopilotConfig as any) || {};
+      const timezone = userCfg.timezone || 'Asia/Kolkata';
       const { calculateScheduledTimestamp } = await import('@/lib/scheduler');
       const scheduledTimestamp = calculateScheduledTimestamp({
         mode: 'ORGANIC_WINDOW',
         hourStart: 9,
         hourEnd: 11,
+        timezone,
       });
 
       await prisma.post.updateMany({

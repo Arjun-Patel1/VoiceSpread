@@ -75,6 +75,9 @@ export async function POST(
     const effectiveDestination = (body as any)?.destination || defaultDestination;
     const { targetPlatform, linkedinTargetType } = normalizeTargetPlatform(effectiveDestination);
 
+    const userCfg = (post.user.autopilotConfig as any) || {};
+    const timezone = userCfg.timezone || 'Asia/Kolkata';
+
     // Calculate publication timestamp (Immediate, Exact, or Organic Jitter Window)
     const scheduledTimestamp = calculateScheduledTimestamp({
       mode: scheduleMode,
@@ -82,6 +85,7 @@ export async function POST(
       targetDate,
       hourStart,
       hourEnd,
+      timezone,
     });
 
     const isFutureSchedule = scheduleMode !== 'NOW' && scheduledTimestamp.getTime() > Date.now();

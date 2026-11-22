@@ -10,6 +10,7 @@ import { pruneAbandonedDraftMedia } from '@/workers/storage-pruner';
 import { checkUserGenerationLimit } from '@/lib/tier-limits';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 interface TimezoneTime {
   hour: number;
@@ -127,6 +128,10 @@ async function handleAutopilotCron(req: NextRequest) {
         isDeleted: false,
       },
       include: { brandBrain: true },
+      orderBy: [
+        { telegramChatId: 'desc' },
+        { createdAt: 'desc' },
+      ],
     });
 
     summary.usersChecked = users.length;
