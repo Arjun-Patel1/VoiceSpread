@@ -710,21 +710,40 @@ ${grounded.companyContext}`;
   } else {
     // Option B: Autonomous Autopilot (Auto-Scheduled)
     if (user.telegramChatId) {
-      await tgApi('sendMessage', {
-        chat_id: user.telegramChatId.toString(),
-        text: `🚀 <b>Autopilot: Post Auto-Scheduled</b>\n<b>${escapeHtml(destinationBadge)}</b>\n\n` +
-          `<b>Topic:</b> ${escapeHtml(minedTopic.headline)}\n` +
-          `<b>Quality Score:</b> <b>${evaluation.totalScore}/10</b> (Passed Quality Gate)\n` +
-          `<b>Scheduled Publish:</b> <code>${scheduledDate.toISOString().slice(0, 16).replace('T', ' ')}</code>\n\n` +
-          `<i>No action needed. Post will publish automatically without approval.</i>`,
-        parse_mode: 'HTML',
-        reply_markup: {
-          inline_keyboard: [
-            [{ text: '👀 View Draft', url: `${process.env.NEXT_PUBLIC_APP_URL || 'https://voicespread.com'}/dashboard/posts/${createdPost.id}` }],
-            [{ text: '🛑 Cancel Publish', callback_data: `cancel_post:${createdPost.id}` }],
-          ],
-        },
-      });
+      try {
+        await sendUnifiedApprovalToTelegram({
+          chatId: user.telegramChatId.toString(),
+          postId: createdPost.id,
+          postText: finalPostText,
+          activeArchetype: 'A',
+          previewImageUrl: satoriCoverUrl || xTerminalCardUrl || undefined,
+          carouselPdfUrl: satoriPdfUrl || undefined,
+          xMediaUrl: xTerminalCardUrl || undefined,
+          criticScore: evaluation.totalScore,
+          brutalVerdict: `🚀 100% Autonomous Drop — Auto-Scheduled for ${config.publishTime} Drop`,
+          xPostText: xDraftResult?.singleTweet,
+          xCriticScore: xDraftResult?.singleTweetEvaluation?.totalScore ?? undefined,
+          destinationBadge,
+          destinationType: dbLinkedinTargetType as any,
+        });
+      } catch (tgSendErr) {
+        console.warn('[Autopilot] Unified Telegram send in autonomous mode failed, sending text notice:', tgSendErr);
+        await tgApi('sendMessage', {
+          chat_id: user.telegramChatId.toString(),
+          text: `🚀 <b>Autopilot: Post Auto-Scheduled</b>\n<b>${escapeHtml(destinationBadge)}</b>\n\n` +
+            `<b>Topic:</b> ${escapeHtml(minedTopic.headline)}\n` +
+            `<b>Quality Score:</b> <b>${evaluation.totalScore}/10</b> (Passed Quality Gate)\n` +
+            `<b>Scheduled Publish:</b> <code>${scheduledDate.toISOString().slice(0, 16).replace('T', ' ')}</code>\n\n` +
+            `<i>No action needed. Post will publish automatically at ${config.publishTime}.</i>`,
+          parse_mode: 'HTML',
+          reply_markup: {
+            inline_keyboard: [
+              [{ text: '👀 View Draft', url: `${process.env.NEXT_PUBLIC_APP_URL || 'https://voicespread.com'}/dashboard/posts/${createdPost.id}` }],
+              [{ text: '🛑 Cancel Publish', callback_data: `cancel_post:${createdPost.id}` }],
+            ],
+          },
+        });
+      }
     }
 
     return {

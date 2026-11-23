@@ -124,12 +124,27 @@ async function handleAutopilotCron(req: NextRequest) {
     const users = await prisma.user.findMany({
       where: {
         ...(filterUserId ? { id: filterUserId } : {}),
-        email: { not: { endsWith: '@vokvelo-test.ai' } },
+        email: {
+          not: {
+            endsWith: '@vokvelo-test.ai',
+          },
+          notIn: [
+            'test.unconfirmed.founder@voicespread.com',
+            'test.unconfirmed.1794702475@voicespread.com',
+            'marcus.1794708776@stoictech.io',
+          ],
+        },
         isDeleted: false,
+        OR: [
+          { telegramChatId: { not: null } },
+          { linkedinMemberId: { not: null } },
+          { xConnected: true },
+        ],
       },
       include: { brandBrain: true },
       orderBy: [
-        { telegramChatId: 'desc' },
+        { telegramChatId: { sort: 'desc', nulls: 'last' } },
+        { linkedinMemberId: { sort: 'desc', nulls: 'last' } },
         { createdAt: 'desc' },
       ],
     });
@@ -153,7 +168,7 @@ async function handleAutopilotCron(req: NextRequest) {
       const targetTotalMinutes = (targetHour || 7) * 60 + (targetMinute || 0);
       const currentTotalMinutes = userTime.hour * 60 + userTime.minute;
       const minutesDifference = currentTotalMinutes - targetTotalMinutes;
-      return minutesDifference >= 0 && minutesDifference <= 120;
+      return minutesDifference >= -15 && minutesDifference <= 120;
     };
 
     for (const user of users) {
