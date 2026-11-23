@@ -57,6 +57,7 @@ export async function GET(req: NextRequest) {
     const tokenData = await tokenRes.json();
     const accessToken = tokenData.access_token;
     const expiresIn = tokenData.expires_in || 5184000; // ~60 days default
+    const refreshToken = tokenData.refresh_token as string | undefined;
 
     // 2. Fetch LinkedIn Profile Info (OIDC userinfo)
     const userinfoRes = await fetch('https://api.linkedin.com/v2/userinfo', {
@@ -74,6 +75,68 @@ export async function GET(req: NextRequest) {
       name = userinfo.name;
       email = userinfo.email;
       avatarUrl = userinfo.picture;
+    }
+
+    // 2b. Automatically Discover LinkedIn Company Pages administered by this user
+    let discoveredOrg: {
+      orgId: string;
+      orgName: string;
+      orgVanity?: string;
+    } | null = null;
+
+    try {
+      const aclsRes = await fetch(
+        'https://api.linkedin.com/rest/organizationalEntityAcls?q=roleAssignee&state=APPROVED',
+        {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'LinkedIn-Version': '202604',
+            'X-Restli-Protocol-Version': '2.0.0',
+          },
+        }
+      );
+
+      if (aclsRes.ok) {
+        const aclsData = await aclsRes.json();
+        const elements = aclsData.elements || [];
+        const orgUrns: string[] = elements
+          .map((el: any) => el.organizationalTarget)
+          .filter(Boolean);
+
+        if (orgUrns.length > 0) {
+          const primaryOrgUrn = orgUrns[0];
+          const primaryOrgId = primaryOrgUrn.replace(/^urn:li:organization:/i, '');
+
+          let orgName: string | undefined;
+          let orgVanity: string | undefined;
+
+          try {
+            const orgRes = await fetch(`https://api.linkedin.com/rest/organizations/${primaryOrgId}`, {
+              headers: {
+                Authorization: `Bearer ${accessToken}`,
+                'LinkedIn-Version': '202604',
+                'X-Restli-Protocol-Version': '2.0.0',
+              },
+            });
+            if (orgRes.ok) {
+              const orgData = await orgRes.json();
+              orgName = orgData.localizedName || orgData.name;
+              orgVanity = orgData.vanityName;
+            }
+          } catch (orgErr) {
+            console.warn('[LinkedIn OAuth] Non-critical organization details notice:', orgErr);
+          }
+
+          discoveredOrg = {
+            orgId: primaryOrgId,
+            orgName: orgName || `Company (${primaryOrgId})`,
+            orgVanity,
+          };
+          console.log(`[LinkedIn OAuth] Automatically discovered company page: ${primaryOrgId} (${orgName || 'Admin'})`);
+        }
+      }
+    } catch (aclsErr) {
+      console.warn('[LinkedIn OAuth] Non-critical organization ACL discovery notice:', aclsErr);
     }
 
     // 3. Encrypt Token with AES-256-GCM before saving to database
@@ -128,6 +191,20 @@ export async function GET(req: NextRequest) {
         },
       });
 
+      const existingConfig = (user.autopilotConfig as any) || {};
+      const updatedConfig = {
+        ...existingConfig,
+        ...(refreshToken ? { linkedinRefreshToken: encryptToken(refreshToken) } : {}),
+        ...(discoveredOrg
+          ? {
+              companyEngine: {
+                ...(existingConfig.companyEngine || {}),
+                orgId: existingConfig.companyEngine?.orgId || discoveredOrg.orgId,
+              },
+            }
+          : {}),
+      };
+
       await prisma.user.update({
         where: { id: user.id },
         data: {
@@ -136,6 +213,14 @@ export async function GET(req: NextRequest) {
           linkedinTokenExpiry: expiryDate,
           name: name || user.name,
           avatarUrl: avatarUrl || user.avatarUrl,
+          autopilotConfig: updatedConfig,
+          ...(discoveredOrg
+            ? {
+                linkedinOrgId: user.linkedinOrgId || discoveredOrg.orgId,
+                linkedinOrgName: user.linkedinOrgName || discoveredOrg.orgName,
+                linkedinOrgVanity: user.linkedinOrgVanity || discoveredOrg.orgVanity,
+              }
+            : {}),
         },
       });
     } else {
@@ -149,6 +234,25 @@ export async function GET(req: NextRequest) {
         },
       });
 
+      const initialConfig = {
+        enabled: true,
+        approvalMode: 'HIL',
+        cadence: 'MON_WED_FRI',
+        ...(refreshToken ? { linkedinRefreshToken: encryptToken(refreshToken) } : {}),
+        ...(discoveredOrg
+          ? {
+              companyEngine: {
+                enabled: true,
+                cadence: 'MON_TO_FRI',
+                generationTime: '08:30',
+                publishTime: '10:00',
+                approvalMode: 'HIL',
+                orgId: discoveredOrg.orgId,
+              },
+            }
+          : {}),
+      };
+
       user = await prisma.user.create({
         data: {
           email: email || `user_${memberId}@example.com`,
@@ -157,6 +261,14 @@ export async function GET(req: NextRequest) {
           linkedinMemberId: memberId,
           linkedinAccessToken: encryptedToken,
           linkedinTokenExpiry: expiryDate,
+          autopilotConfig: initialConfig,
+          ...(discoveredOrg
+            ? {
+                linkedinOrgId: discoveredOrg.orgId,
+                linkedinOrgName: discoveredOrg.orgName,
+                linkedinOrgVanity: discoveredOrg.orgVanity,
+              }
+            : {}),
         },
       });
     }

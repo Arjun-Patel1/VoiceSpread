@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { prisma } from '@/lib/prisma';
-import { decryptToken } from '@/lib/crypto';
+import { decryptToken, encryptToken } from '@/lib/crypto';
 import { enqueueJob } from '@/lib/queue-boss';
 import { notifyPublishFailureAlert } from '@/lib/alerts';
 import { buildSaveMagnetCarousel } from '@/lib/visual-engine';
@@ -43,6 +43,135 @@ async function resolveMediaBuffer(mediaUrl: string): Promise<Buffer> {
     }
   }
   throw new Error(`Local media file not found: ${mediaUrl}`);
+}
+
+/**
+ * Verifies that an uploaded media asset (PDF document or image) has finished
+ * processing on LinkedIn before attempting to publish the post.
+ * If pollable, polls until status === 'AVAILABLE'. If not pollable, waits a short
+ * grace period (2.5s) to eliminate LinkedIn 422 "Media not ready" race conditions.
+ */
+async function waitForLinkedInMediaReadiness(params: {
+  accessToken: string;
+  mediaUrn: string;
+  maxAttempts?: number;
+  pollIntervalMs?: number;
+}): Promise<void> {
+  const { accessToken, mediaUrn, maxAttempts = 6, pollIntervalMs = 1500 } = params;
+  const isDoc = mediaUrn.startsWith('urn:li:document:');
+  const endpoint = isDoc ? 'documents' : 'images';
+  const encodedUrn = encodeURIComponent(mediaUrn);
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const res = await fetch(`https://api.linkedin.com/rest/${endpoint}/${encodedUrn}`, {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'LinkedIn-Version': '202604',
+          'X-Restli-Protocol-Version': '2.0.0',
+        },
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        const status = data.status || data.processingStatus;
+        if (status === 'AVAILABLE') {
+          console.log(`[LinkedIn Publisher] Media ${mediaUrn} confirmed AVAILABLE on attempt ${attempt}.`);
+          return;
+        }
+        if (status === 'FAILED') {
+          throw new Error(`LinkedIn reported media processing failed for ${mediaUrn}: ${JSON.stringify(data)}`);
+        }
+        console.log(`[LinkedIn Publisher] Media ${mediaUrn} status is "${status}". Waiting ${pollIntervalMs}ms...`);
+      } else if (res.status === 403 || res.status === 404) {
+        // Certain personal profile tokens do not allow direct GET /rest/documents.
+        // Wait a safe grace delay for LinkedIn's background transcode/render worker to finish.
+        console.log(`[LinkedIn Publisher] Direct status check returned ${res.status}. Applying 2.5s safe processing grace buffer.`);
+        await new Promise((r) => setTimeout(r, 2500));
+        return;
+      }
+    } catch (err: any) {
+      if (err.message && err.message.includes('media processing failed')) {
+        throw err;
+      }
+      console.warn(`[LinkedIn Publisher] Status check notice (attempt ${attempt}):`, err?.message || err);
+    }
+
+    if (attempt < maxAttempts) {
+      await new Promise((r) => setTimeout(r, pollIntervalMs));
+    }
+  }
+
+  console.log(`[LinkedIn Publisher] Polling complete for ${mediaUrn}. Proceeding with post creation.`);
+}
+
+/**
+ * Validates and proactively auto-refreshes LinkedIn access tokens nearing expiry
+ * using the programmatic refresh token stored in user.autopilotConfig.
+ */
+async function getOrRefreshLinkedInToken(user: any): Promise<string | null> {
+  if (!user.linkedinAccessToken) return null;
+
+  const expiry = user.linkedinTokenExpiry ? new Date(user.linkedinTokenExpiry) : null;
+  const isExpiredOrNear = expiry ? (expiry.getTime() - Date.now() < 24 * 3600 * 1000) : false; // within 24 hours
+
+  const cfg = (user.autopilotConfig as any) || {};
+  const encryptedRefresh = cfg.linkedinRefreshToken;
+
+  if (isExpiredOrNear && encryptedRefresh) {
+    try {
+      const refreshToken = decryptToken(encryptedRefresh);
+      const clientId = process.env.LINKEDIN_CLIENT_ID;
+      const clientSecret = process.env.LINKEDIN_CLIENT_SECRET;
+
+      if (clientId && clientSecret && refreshToken) {
+        console.log(`[LinkedIn Token Refresh] Proactively refreshing nearing/expired token for ${user.email}...`);
+        const tokenRes = await fetch('https://www.linkedin.com/oauth/v2/accessToken', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            grant_type: 'refresh_token',
+            refresh_token: refreshToken,
+            client_id: clientId,
+            client_secret: clientSecret,
+          }),
+        });
+
+        if (tokenRes.ok) {
+          const tokenData = await tokenRes.json();
+          const newAccessToken = tokenData.access_token;
+          const expiresIn = tokenData.expires_in || 5184000;
+          const newRefreshToken = tokenData.refresh_token || refreshToken;
+          const newExpiry = new Date(Date.now() + expiresIn * 1000);
+
+          await prisma.user.update({
+            where: { id: user.id },
+            data: {
+              linkedinAccessToken: encryptToken(newAccessToken),
+              linkedinTokenExpiry: newExpiry,
+              autopilotConfig: {
+                ...cfg,
+                linkedinRefreshToken: encryptToken(newRefreshToken),
+              },
+            },
+          });
+          console.log(`[LinkedIn Token Refresh] Successfully rotated access token for ${user.email}.`);
+          return newAccessToken;
+        } else {
+          console.warn(`[LinkedIn Token Refresh] Refresh call failed: ${await tokenRes.text()}`);
+        }
+      }
+    } catch (refreshErr) {
+      console.warn('[LinkedIn Token Refresh] Exception during token refresh:', refreshErr);
+    }
+  }
+
+  // If expired and could not refresh
+  if (expiry && expiry.getTime() < Date.now()) {
+    return null;
+  }
+
+  return decryptToken(user.linkedinAccessToken);
 }
 
 /**
@@ -104,6 +233,12 @@ async function uploadMediaForAuthor(params: {
       throw new Error(`Pre-signed PUT document upload failed (${putRes.status}): ${await putRes.text()}`);
     }
 
+    // Two-Phase Asynchronous Media Verification Handshake
+    await waitForLinkedInMediaReadiness({
+      accessToken,
+      mediaUrn: documentUrn,
+    });
+
     return documentUrn;
   } else {
     if (!imgBuffer) {
@@ -144,6 +279,12 @@ async function uploadMediaForAuthor(params: {
     if (!putRes.ok) {
       throw new Error(`Pre-signed image PUT upload failed (${putRes.status}): ${await putRes.text()}`);
     }
+
+    // Two-Phase Asynchronous Media Verification Handshake
+    await waitForLinkedInMediaReadiness({
+      accessToken,
+      mediaUrn: imageUrn,
+    });
 
     return imageUrn;
   }
@@ -249,8 +390,9 @@ export async function publishApprovedPostToLinkedIn(postId: string): Promise<Lin
     return { success: false, error: 'User has no LinkedIn Access Token linked.' };
   }
 
-  // Check token expiration
-  if (post.user.linkedinTokenExpiry && new Date(post.user.linkedinTokenExpiry) < new Date()) {
+  // Obtain fresh or valid access token (proactively refreshing if nearing expiry)
+  const accessToken = await getOrRefreshLinkedInToken(post.user);
+  if (!accessToken) {
     const expiredMsg = 'LinkedIn Access Token has expired. Please re-authenticate your LinkedIn account.';
     await prisma.post.update({
       where: { id: postId },
@@ -258,8 +400,6 @@ export async function publishApprovedPostToLinkedIn(postId: string): Promise<Lin
     });
     return { success: false, error: expiredMsg };
   }
-
-  const accessToken = decryptToken(post.user.linkedinAccessToken);
   const memberId = post.user.linkedinMemberId || 'dummy_member';
   const personAuthorUrn = `urn:li:person:${memberId}`;
 
