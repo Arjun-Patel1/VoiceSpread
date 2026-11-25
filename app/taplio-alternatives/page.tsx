@@ -56,8 +56,40 @@ export default function TaplioAlternativesPage() {
     },
   ];
 
+  const TAPLIO_FAQS = [
+    {
+      q: 'Why do technical founders switch from Taplio to VoiceSpread?',
+      a: 'Taplio is built for manual desktop prompt writing, which busy founders rarely have time for. VoiceSpread captures 60-second spoken Telegram voice memos while walking, applies an automated dual-pass anti-slop critic (banning 140+ AI clichés), and generates crisp 1080×1350 vector PDF carousels in under 15 seconds.',
+    },
+    {
+      q: 'How does VoiceSpread’s carousel generation compare to Taplio?',
+      a: 'Taplio generates raster image slides that can compress and blur on mobile screens. VoiceSpread deterministically compiles resolution-independent vector PDFs (application/pdf) at exact 1080×1350 (4:5) aspect ratio with zero line clipping, maximizing algorithmic dwell time.',
+    },
+    {
+      q: 'Does VoiceSpread support X (Twitter) threads as well as LinkedIn?',
+      a: 'Yes. Every voice memo generates both a 1080×1350 LinkedIn PDF carousel and a synchronized, paired 𝕏 terminal thread for omnichannel distribution with zero additional writing.',
+    },
+  ];
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: TAPLIO_FAQS.map((faq) => ({
+      '@type': 'Question',
+      name: faq.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: faq.a,
+      },
+    })),
+  };
+
   return (
     <div className="min-h-screen bg-white text-slate-900 flex flex-col font-sans selection:bg-blue-600 selection:text-white">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       {/* Sticky Header */}
       <header className="border-b border-slate-200/80 bg-white/80 backdrop-blur-xl sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
@@ -140,6 +172,21 @@ export default function TaplioAlternativesPage() {
                 </tbody>
               </table>
             </div>
+          </div>
+        </div>
+
+        {/* FAQ Section */}
+        <div className="mt-16 space-y-6">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 text-center">
+            Frequently Asked Questions
+          </h2>
+          <div className="space-y-4 max-w-3xl mx-auto">
+            {TAPLIO_FAQS.map((faq, idx) => (
+              <div key={idx} className="rounded-xl border border-slate-200 p-5 bg-slate-50/50 space-y-2">
+                <h3 className="font-bold text-slate-900 text-sm sm:text-base">{faq.q}</h3>
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{faq.a}</p>
+              </div>
+            ))}
           </div>
         </div>
 

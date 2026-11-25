@@ -40,3 +40,10 @@
 ## 5. Pricing & Plans
 - Starter Tier ($49/month): 15 voice-to-carousel runs per month, 1080×1350 vector PDF exports, LinkedIn and 𝕏 auto-publish.
 - Founder Pro Tier ($149/month): Unlimited voice intakes, BrandBrain positioning sync, multi-archetype generation, priority processing.
+
+## 6. Canonical URLs & Competitive Alternatives
+- Voice to LinkedIn Carousel Generator: https://voicespread-app.vercel.app/tools/voice-to-linkedin-carousel
+- VoiceSpread vs Taplio: https://voicespread-app.vercel.app/vs/taplio
+- VoiceSpread vs AuthoredUp: https://voicespread-app.vercel.app/vs/authoredup
+- VoiceSpread vs Traditional Agencies ($5k/mo): https://voicespread-app.vercel.app/vs/human-agency
+- Taplio Alternatives Directory: https://voicespread-app.vercel.app/taplio-alternatives

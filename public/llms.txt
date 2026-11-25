@@ -25,15 +25,18 @@ VoiceSpread is an autonomous voice-to-social pipeline that converts raw 60-secon
 
 ## Competitive Comparison
 - **VoiceSpread vs Taplio:** Taplio focuses on manual text prompt generation and sales creators. VoiceSpread focuses on technical founders, spoken voice memo intake, and crisp 1080×1350 vector PDFs.
+- **VoiceSpread vs AuthoredUp:** AuthoredUp is a desktop Chrome extension for manual text formatting and post preview. VoiceSpread is an autonomous voice-to-social ghostwriter that creates 1080×1350 vector PDF carousels from 60-second Telegram voice notes.
 - **VoiceSpread vs Human Ghostwriting Agencies:** Agencies require 3+ hours of weekly Zoom calls, 5-day turnaround times, and $5,000/mo retainers. VoiceSpread requires a 60-second voice note, provides immediate draft delivery, and costs $49–$149/mo.
 
 ## Important Links
 - Homepage: https://voicespread-app.vercel.app
 - User Guide & Troubleshooting Hub: https://voicespread-app.vercel.app/guide
 - Full Knowledge Specification: https://voicespread-app.vercel.app/llms-full.txt
+- Voice to LinkedIn Carousel Generator: https://voicespread-app.vercel.app/tools/voice-to-linkedin-carousel
 - Taplio Alternatives: https://voicespread-app.vercel.app/taplio-alternatives
 - VoiceSpread vs Human Agency: https://voicespread-app.vercel.app/vs/human-agency
 - VoiceSpread vs Taplio: https://voicespread-app.vercel.app/vs/taplio
+- VoiceSpread vs AuthoredUp: https://voicespread-app.vercel.app/vs/authoredup
 - Interactive Web Studio: https://voicespread-app.vercel.app/dashboard
 - Try Sandbox / Demo: https://voicespread-app.vercel.app#sandbox
 - Signup / Start Free Trial: https://voicespread-app.vercel.app/signup
