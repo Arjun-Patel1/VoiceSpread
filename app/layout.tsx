@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: "VoiceSpread — Autonomous Voice-to-LinkedIn & X Ghostwriter for Founders",
   description:
-    "Turn 60-second Telegram voice notes into high-signal LinkedIn 1080x1350 PDF carousels and X threads. Built for technical founders with a strict anti-slop quality gate.",
+    "Turn 60-second voice notes into high-signal LinkedIn 1080x1350 PDF carousels and X threads. Built for technical founders with strict anti-slop quality.",
   alternates: {
     canonical: siteUrl,
   },
