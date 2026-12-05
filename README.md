@@ -6,16 +6,18 @@
 
 Convert 60-second spoken Telegram voice memos or quick studio takes into high-signal **1080×1350 vector PDF carousels**, synchronized **𝕏 (Twitter) threads**, and **1-tap mobile-approved posts**—filtered through a dual-pass anti-slop quality critic.
 
-[![Live App](https://img.shields.io/badge/Live_Demo-voicespread--app.vercel.app-0A66C2?style=for-the-badge&logo=vercel&logoColor=white)](https://voicespread-app.vercel.app)
+[![Live App](https://img.shields.io/badge/Live_View-voicespread--app.vercel.app-0A66C2?style=for-the-badge&logo=vercel&logoColor=white)](https://voicespread-app.vercel.app/)
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=next.js&logoColor=white)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL_&_Prisma-6-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.prisma.io/)
 
-[Live Product](https://voicespread-app.vercel.app) · [Architecture Guide](https://voicespread-app.vercel.app/guide) · [Voice-to-Carousel Tool](https://voicespread-app.vercel.app/tools/voice-to-linkedin-carousel) · [LLM Spec (`/llms.txt`)](https://voicespread-app.vercel.app/llms.txt)
+[Live View](https://voicespread-app.vercel.app/) · [Architecture Guide](https://voicespread-app.vercel.app/guide) · [Voice-to-Carousel Tool](https://voicespread-app.vercel.app/tools/voice-to-linkedin-carousel) · [LLM Spec (`/llms.txt`)](https://voicespread-app.vercel.app/llms.txt)
 
 </div>
 
 ---
+
+> **Live View:** [VoiceSpread — Autonomous Voice-to-LinkedIn & X Ghostwriter for Founders](https://voicespread-app.vercel.app/)
 
 ## Why VoiceSpread?
 
