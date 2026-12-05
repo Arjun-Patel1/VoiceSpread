@@ -49,24 +49,36 @@ export function validateCallbackData(callbackData: string): boolean {
 }
 
 /**
+ * Resolves the Telegram Bot API token from environment variables.
+ * Returns null if missing or configured as a dummy test value.
+ */
+function getTelegramBotToken(): string | null {
+  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  if (!token || token.includes('dummy')) {
+    return null;
+  }
+  return token;
+}
+
+/**
  * Sends a raw request to the Telegram Bot API.
  */
 export async function tgApi<T = unknown>(method: string, payload: Record<string, unknown>): Promise<T> {
-  const envToken = process.env.TELEGRAM_BOT_TOKEN;
-  const token = (envToken && !envToken.includes('dummy'))
-    ? envToken
-    : '8973543700:AAFGcznrzduZZIqDmQ799nHK6j6jPm3_b60';
-
-  // Handle BigInt serialization safely
-  const serialized = JSON.stringify(payload, (_key, value) =>
-    typeof value === 'bigint' ? value.toString() : value
-  );
-
   // If dummy test chatId, simulate instant success
   const isTestChat = payload.chat_id === '123456789' || payload.chat_id === 123456789;
   if (isTestChat) {
     return { ok: true, result: { message_id: Math.floor(Math.random() * 100000) } } as T;
   }
+
+  const token = getTelegramBotToken();
+  if (!token) {
+    throw new Error('TELEGRAM_BOT_TOKEN is missing or invalid.');
+  }
+
+  // Handle BigInt serialization safely
+  const serialized = JSON.stringify(payload, (_key, value) =>
+    typeof value === 'bigint' ? value.toString() : value
+  );
 
   const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
     method: 'POST',
@@ -94,10 +106,11 @@ export async function tgSendFile(
   filename: string,
   caption?: string
 ): Promise<{ ok: boolean; result?: any }> {
-  const envToken = process.env.TELEGRAM_BOT_TOKEN;
-  const token = (envToken && !envToken.includes('dummy'))
-    ? envToken
-    : '8973543700:AAFGcznrzduZZIqDmQ799nHK6j6jPm3_b60';
+  const token = getTelegramBotToken();
+  if (!token) {
+    console.warn('[Telegram Media] TELEGRAM_BOT_TOKEN is missing; skipping media send.');
+    return { ok: false };
+  }
 
   // A. If remote HTTPS URL, send via simple JSON
   if (typeof fileSource === 'string' && fileSource.startsWith('https://')) {
@@ -177,8 +190,8 @@ export async function tgSendFile(
  * Downloads a voice or audio file from Telegram's media servers by file_id.
  */
 export async function downloadTelegramFile(fileId: string): Promise<Buffer | null> {
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  if (!token || token.includes('dummy') || token.startsWith('123456789:dummy')) {
+  const token = getTelegramBotToken();
+  if (!token) {
     return null;
   }
 
