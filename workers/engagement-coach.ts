@@ -126,6 +126,8 @@ async function processPreDropWarmups(now: Date): Promise<{ count: number; errors
 
   for (const post of dueWarmupPosts) {
     if (!post.user.telegramChatId) continue;
+    const cfg = (post.user.autopilotConfig as any) || {};
+    if (cfg.enabled !== true) continue;
 
     try {
       const headline = post.finalText.split('\n')[0]?.slice(0, 80) || 'Your scheduled post';
@@ -185,6 +187,8 @@ async function processEveningReactivations(now: Date): Promise<{ count: number; 
 
   for (const post of dueReactivationPosts) {
     if (!post.user.telegramChatId) continue;
+    const cfg = (post.user.autopilotConfig as any) || {};
+    if (cfg.enabled !== true) continue;
 
     try {
       const headline = post.finalText.split('\n')[0]?.slice(0, 80) || 'Your post';
@@ -251,11 +255,13 @@ export async function runEngagementCoachCycle(): Promise<EngagementCoachCycleRes
       coachNotifiedLiveAt: null,
       user: { telegramChatId: { not: null } },
     },
-    select: { id: true },
+    select: { id: true, user: { select: { autopilotConfig: true } } },
     take: 10,
   });
 
   for (const p of unnotifiedLivePosts) {
+    const cfg = (p.user?.autopilotConfig as any) || {};
+    if (cfg.enabled !== true) continue;
     const success = await dispatchLiveDropCoachPing(p.id);
     if (success) liveDropCount++;
   }

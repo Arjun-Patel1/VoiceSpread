@@ -43,8 +43,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       success: true,
       config: user.autopilotConfig || {
-        enabled: true,
-        operatingMode: 'AUTOPILOT',
+        enabled: false,
+        operatingMode: 'VOICE_TAKES',
         approvalMode: 'HIL',
         cadence: 'MON_WED_FRI',
         scheduleTime: '07:00',

@@ -28,21 +28,11 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Fallback: load real active founder, exclude dummy test accounts
-    if (!user) {
-      user = await prisma.user.findFirst({
-        where: {
-          email: { not: { endsWith: '@vokvelo-test.ai' } },
-        },
-        orderBy: { updatedAt: 'desc' },
-        include: { brandBrain: true },
-      });
-    }
-
+    // Require explicit user session or identifier — never fall back to an arbitrary user in DB
     if (!user) {
       return NextResponse.json(
-        { success: false, error: 'No active founder account found in database.' },
-        { status: 404 }
+        { success: false, error: 'UNAUTHORIZED: Valid session or userId required to trigger generation.' },
+        { status: 401 }
       );
     }
 

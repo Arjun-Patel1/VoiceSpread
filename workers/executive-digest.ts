@@ -343,6 +343,10 @@ export async function runExecutiveDigestCycle(options?: { forceAll?: boolean }):
   for (const user of users) {
     try {
       const cfg = (user.autopilotConfig as any) || {};
+      if (!options?.forceAll && (cfg.enabled !== true || cfg.operatingMode === 'VOICE_TAKES')) {
+        skippedCount++;
+        continue;
+      }
       const timezone = cfg.timezone || 'UTC';
       const userTime = getTimeInTimezone(now, timezone);
 

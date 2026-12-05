@@ -58,8 +58,8 @@ export default function OnboardingWizardPage() {
   const [writingDna, setWritingDna] = useState('');
   const [pastPostsSample, setPastPostsSample] = useState('');
 
-  // Step 3: Execution Mode & Cadence Configuration
-  const [operatingMode, setOperatingMode] = useState<'VOICE_TAKES' | 'AUTOPILOT'>('AUTOPILOT');
+  // Step 3: Execution Mode & Cadence Configuration (Strict Opt-In: starts in manual VOICE_TAKES mode)
+  const [operatingMode, setOperatingMode] = useState<'VOICE_TAKES' | 'AUTOPILOT'>('VOICE_TAKES');
   const [approvalMode, setApprovalMode] = useState<'HIL' | 'AUTONOMOUS'>('HIL');
   const [cadence, setCadence] = useState<'MON_FRI' | 'MON_WED_FRI' | 'WEEKLY' | 'CUSTOM'>('MON_WED_FRI');
   const [customDays, setCustomDays] = useState<string[]>(['Mon', 'Wed', 'Fri']);
@@ -352,7 +352,7 @@ export default function OnboardingWizardPage() {
             scheduleTime,
             publishTime,
             timezone,
-            enabled: true,
+            enabled: operatingMode === 'AUTOPILOT',
           },
         }),
       });

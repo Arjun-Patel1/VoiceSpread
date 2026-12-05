@@ -5,17 +5,11 @@ import { executeMode2AutopilotCycle } from '@/lib/agents/autopilot';
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
-    let userId = body.userId;
+    const cookieUserId = req.cookies.get('voicespread_session_user_id')?.value || req.cookies.get('vokvelo_session_user_id')?.value;
+    const userId = body.userId || cookieUserId;
 
     if (!userId) {
-      const user = await prisma.user.findFirst({
-        where: { isDeleted: false },
-        orderBy: { createdAt: 'asc' },
-      });
-      if (!user) {
-        return NextResponse.json({ error: 'No founder user found in database' }, { status: 404 });
-      }
-      userId = user.id;
+      return NextResponse.json({ error: 'UNAUTHORIZED: userId or active session required.' }, { status: 401 });
     }
 
     const rawEngine = (body.targetEngine || body.engine || body.engineType || 'PERSONAL').toUpperCase();

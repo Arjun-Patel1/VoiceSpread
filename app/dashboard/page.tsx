@@ -154,15 +154,15 @@ export default function FounderDashboardPage() {
   } | null>(null);
   const [isQuotaUpgradeModalOpen, setIsQuotaUpgradeModalOpen] = useState(false);
 
-  // Dual-Engine Autopilot Config State
-  const [autopilotEnabled, setAutopilotEnabled] = useState(true);
-  const [operatingMode, setOperatingMode] = useState<'DUAL_ENGINE' | 'VOICE_TAKES' | 'AUTOPILOT'>('DUAL_ENGINE');
+  // Dual-Engine Autopilot Config State (Strict Opt-In: all automated engines default to paused)
+  const [autopilotEnabled, setAutopilotEnabled] = useState(false);
+  const [operatingMode, setOperatingMode] = useState<'DUAL_ENGINE' | 'VOICE_TAKES' | 'AUTOPILOT'>('VOICE_TAKES');
   const [linkedinOrgId, setLinkedinOrgId] = useState('');
   const [linkedinOrgName, setLinkedinOrgName] = useState('');
   const [linkedinTargetMode, setLinkedinTargetMode] = useState<'PERSONAL' | 'ORGANIZATION' | 'BOTH'>('PERSONAL');
 
   // Engine 1: 𝕏 Platform (Twitter Engine)
-  const [xEnabled, setXEnabled] = useState(true);
+  const [xEnabled, setXEnabled] = useState(false);
   const [xCadence, setXCadence] = useState<'DAILY' | 'MON_FRI' | 'MON_WED_FRI' | 'CUSTOM'>('DAILY');
   const [xCustomDays, setXCustomDays] = useState<string[]>(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
   const [xGenTime, setXGenTime] = useState('06:30');
@@ -171,7 +171,7 @@ export default function FounderDashboardPage() {
   const [xCustomFocus, setXCustomFocus] = useState('');
 
   // Engine 2: Personal LinkedIn Profile
-  const [personalEnabled, setPersonalEnabled] = useState(true);
+  const [personalEnabled, setPersonalEnabled] = useState(false);
   const [personalCadence, setPersonalCadence] = useState<'MON_WED_FRI' | 'MON_FRI' | 'DAILY' | 'CUSTOM'>('MON_WED_FRI');
   const [personalCustomDays, setPersonalCustomDays] = useState<string[]>(['Mon', 'Wed', 'Fri']);
   const [personalGenTime, setPersonalGenTime] = useState('07:00');
@@ -180,7 +180,7 @@ export default function FounderDashboardPage() {
   const [personalCustomFocus, setPersonalCustomFocus] = useState('');
 
   // Engine 3: LinkedIn Company Page
-  const [companyEnabled, setCompanyEnabled] = useState(true);
+  const [companyEnabled, setCompanyEnabled] = useState(false);
   const [companyCadence, setCompanyCadence] = useState<'MON_FRI' | 'MON_WED_FRI' | 'DAILY' | 'CUSTOM'>('MON_FRI');
   const [companyCustomDays, setCompanyCustomDays] = useState<string[]>(['Mon', 'Tue', 'Wed', 'Thu', 'Fri']);
   const [companyGenTime, setCompanyGenTime] = useState('08:30');
@@ -507,11 +507,11 @@ export default function FounderDashboardPage() {
 
       if (user.autopilotConfig) {
         const cfg = user.autopilotConfig;
-        if (cfg.enabled !== undefined) setAutopilotEnabled(cfg.enabled);
+        setAutopilotEnabled(cfg.enabled === true);
         if (cfg.operatingMode) {
           setOperatingMode(cfg.operatingMode === 'AUTOPILOT' ? 'DUAL_ENGINE' : cfg.operatingMode);
         } else {
-          setOperatingMode('DUAL_ENGINE');
+          setOperatingMode('VOICE_TAKES');
         }
         if (cfg.timezone) setTimezone(cfg.timezone);
         if (cfg.minQualityScore) {
@@ -519,17 +519,19 @@ export default function FounderDashboardPage() {
         }
 
         if (cfg.xEngine) {
-          if (cfg.xEngine.enabled !== undefined) setXEnabled(cfg.xEngine.enabled);
+          setXEnabled(cfg.xEngine.enabled === true);
           if (cfg.xEngine.cadence) setXCadence(cfg.xEngine.cadence);
           if (cfg.xEngine.customDays) setXCustomDays(cfg.xEngine.customDays);
           if (cfg.xEngine.generationTime) setXGenTime(cfg.xEngine.generationTime);
           if (cfg.xEngine.publishTime) setXPubTime(cfg.xEngine.publishTime);
           if (cfg.xEngine.approvalMode) setXApprovalMode(cfg.xEngine.approvalMode);
           if (cfg.xEngine.customFocus) setXCustomFocus(cfg.xEngine.customFocus);
+        } else {
+          setXEnabled(false);
         }
 
         if (cfg.personalEngine) {
-          if (cfg.personalEngine.enabled !== undefined) setPersonalEnabled(cfg.personalEngine.enabled);
+          setPersonalEnabled(cfg.personalEngine.enabled === true);
           if (cfg.personalEngine.cadence) setPersonalCadence(cfg.personalEngine.cadence);
           if (cfg.personalEngine.customDays) setPersonalCustomDays(cfg.personalEngine.customDays);
           if (cfg.personalEngine.generationTime) setPersonalGenTime(cfg.personalEngine.generationTime);
@@ -537,6 +539,7 @@ export default function FounderDashboardPage() {
           if (cfg.personalEngine.approvalMode) setPersonalApprovalMode(cfg.personalEngine.approvalMode);
           if (cfg.personalEngine.customFocus) setPersonalCustomFocus(cfg.personalEngine.customFocus);
         } else {
+          setPersonalEnabled(false);
           if (cfg.scheduleTime) setPersonalGenTime(cfg.scheduleTime);
           if (cfg.publishTime) setPersonalPubTime(cfg.publishTime);
           if (cfg.cadence) setPersonalCadence(cfg.cadence === 'MON_FRI' ? 'MON_FRI' : 'MON_WED_FRI');
@@ -545,7 +548,7 @@ export default function FounderDashboardPage() {
         }
 
         if (cfg.companyEngine) {
-          if (cfg.companyEngine.enabled !== undefined) setCompanyEnabled(cfg.companyEngine.enabled);
+          setCompanyEnabled(cfg.companyEngine.enabled === true);
           if (cfg.companyEngine.cadence) setCompanyCadence(cfg.companyEngine.cadence);
           if (cfg.companyEngine.customDays) setCompanyCustomDays(cfg.companyEngine.customDays);
           if (cfg.companyEngine.generationTime) setCompanyGenTime(cfg.companyEngine.generationTime);
@@ -553,6 +556,8 @@ export default function FounderDashboardPage() {
           if (cfg.companyEngine.approvalMode) setCompanyApprovalMode(cfg.companyEngine.approvalMode);
           if (cfg.companyEngine.orgId) setLinkedinOrgId(cfg.companyEngine.orgId);
           if (cfg.companyEngine.customFocus) setCompanyCustomFocus(cfg.companyEngine.customFocus);
+        } else {
+          setCompanyEnabled(false);
         }
 
         // Legacy fields for backward compatibility
@@ -561,6 +566,11 @@ export default function FounderDashboardPage() {
         if (cfg.customDays) setCustomDays(cfg.customDays);
         if (cfg.scheduleTime) setScheduleTime(cfg.scheduleTime);
         if (cfg.publishTime) setPublishTime(cfg.publishTime);
+      } else {
+        setAutopilotEnabled(false);
+        setXEnabled(false);
+        setPersonalEnabled(false);
+        setCompanyEnabled(false);
       }
 
       if (brain.headline || user.headline) setHeadline(brain.headline || user.headline);
@@ -1511,7 +1521,7 @@ export default function FounderDashboardPage() {
 
       const fullConfig = {
         enabled: autopilotEnabled,
-        operatingMode: 'TRI_ENGINE',
+        operatingMode: operatingMode === 'VOICE_TAKES' ? 'VOICE_TAKES' : 'TRI_ENGINE',
         timezone,
         minQualityScore,
         xEngine: {

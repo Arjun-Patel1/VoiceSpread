@@ -93,6 +93,10 @@ export async function runInactivityScan(options?: {
   for (const user of users) {
     try {
       const cfg = (user.autopilotConfig as any) || {};
+      // Strict opt-in: never send automated inactivity nudges or voice prompts to Telegram if autopilot is paused or unconfigured
+      if (cfg.enabled !== true || cfg.operatingMode === 'VOICE_TAKES') {
+        continue;
+      }
       const isAutonomous = cfg.approvalMode === 'AUTONOMOUS';
 
       // 1. Check for Human-in-the-Loop 3-Day Bottleneck

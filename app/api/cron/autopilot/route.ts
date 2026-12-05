@@ -173,10 +173,11 @@ async function handleAutopilotCron(req: NextRequest) {
 
     for (const user of users) {
       const cfg = (user.autopilotConfig as any) || {};
-      const isEnabled = cfg.enabled !== false;
+      // Strict opt-in: autopilot must be explicitly enabled (never run on null/unconfigured accounts or VOICE_TAKES mode)
+      const isEnabled = cfg.enabled === true && cfg.operatingMode !== 'VOICE_TAKES';
 
       if (!isEnabled && !force) {
-        summary.skipped.push({ userId: user.id, reason: 'Autopilot disabled in config' });
+        summary.skipped.push({ userId: user.id, reason: 'Autopilot not explicitly enabled' });
         continue;
       }
 
@@ -193,40 +194,40 @@ async function handleAutopilotCron(req: NextRequest) {
       }
 
       // Evaluate Tri-Engine Omnichannel Autopilot (𝕏, Personal LinkedIn, Company LinkedIn)
+      // Strict opt-in per engine: each engine defaults to disabled unless explicitly turned on
+      const isLegacySingleAutopilot = cfg.operatingMode === 'AUTOPILOT' && !cfg.personalEngine && !cfg.xEngine && !cfg.companyEngine;
+
       const xCfg = cfg.xEngine || {
-        enabled: true,
+        enabled: false,
         cadence: 'DAILY',
         customDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
         generationTime: '06:30',
         publishTime: '08:00',
         approvalMode: 'HIL',
-        customFocus: cfg.xEngine?.customFocus,
       };
 
       const personalCfg = cfg.personalEngine || {
-        enabled: true,
-        cadence: 'MON_WED_FRI',
-        customDays: ['Mon', 'Wed', 'Fri'],
-        generationTime: '07:00',
-        publishTime: '08:30',
-        approvalMode: 'HIL',
-        customFocus: cfg.personalEngine?.customFocus,
+        enabled: isLegacySingleAutopilot,
+        cadence: cfg.cadence || 'MON_WED_FRI',
+        customDays: cfg.customDays || ['Mon', 'Wed', 'Fri'],
+        generationTime: cfg.scheduleTime || '07:00',
+        publishTime: cfg.publishTime || '08:30',
+        approvalMode: cfg.approvalMode || 'HIL',
       };
 
       const companyCfg = cfg.companyEngine || {
-        enabled: true,
+        enabled: false,
         cadence: 'MON_TO_FRI',
         customDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
         generationTime: '08:30',
         publishTime: '10:00',
         approvalMode: 'HIL',
         orgId: (user as any).linkedinOrgId || null,
-        customFocus: cfg.companyEngine?.customFocus,
       };
 
       // --- ENGINE 1: 𝕏 Platform (Twitter) ---
-      // Only run automated 𝕏 engine if user has explicitly connected their 𝕏 account
-      if (user.xConnected && (xCfg.enabled !== false || force)) {
+      // Only run automated 𝕏 engine if user explicitly enabled it AND connected their 𝕏 account
+      if (user.xConnected && (xCfg.enabled === true || force)) {
         const isXDay = isCadenceActive(xCfg.cadence || 'DAILY', xCfg.customDays || ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], userTime.dayOfWeek);
         const isXWindow = isTimeInWindow(xCfg.generationTime || '06:30', userTime);
 
@@ -273,7 +274,8 @@ async function handleAutopilotCron(req: NextRequest) {
       }
 
       // --- ENGINE 2: Personal LinkedIn Profile ---
-      if (personalCfg.enabled !== false || force) {
+      // Strict opt-in: requires personalEngine.enabled === true AND LinkedIn profile connected (unless forced)
+      if ((personalCfg.enabled === true && Boolean(user.linkedinMemberId)) || force) {
         const isPersonalDay = isCadenceActive(personalCfg.cadence || 'MON_WED_FRI', personalCfg.customDays || ['Mon', 'Wed', 'Fri'], userTime.dayOfWeek);
         const isPersonalWindow = isTimeInWindow(personalCfg.generationTime || '07:00', userTime);
 
@@ -324,7 +326,9 @@ async function handleAutopilotCron(req: NextRequest) {
       }
 
       // --- ENGINE 3: LinkedIn Company Page ---
-      if (companyCfg.enabled !== false || force) {
+      // Strict opt-in: requires companyEngine.enabled === true AND an Organization ID configured (unless forced)
+      const resolvedOrgId = companyCfg.orgId || (user as any).linkedinOrgId;
+      if ((companyCfg.enabled === true && Boolean(resolvedOrgId)) || force) {
         const isCompanyDay = isCadenceActive(companyCfg.cadence || 'MON_TO_FRI', companyCfg.customDays || ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], userTime.dayOfWeek);
         const isCompanyWindow = isTimeInWindow(companyCfg.generationTime || '08:30', userTime);
 
@@ -372,65 +376,6 @@ async function handleAutopilotCron(req: NextRequest) {
         }
       }
 
-      continue;
-
-      // Legacy Single-Engine Evaluation
-      const cadence = cfg.cadence || 'MON_WED_FRI';
-      const customDays: string[] = cfg.customDays || ['Mon', 'Wed', 'Fri'];
-      const isDayActive = isCadenceActive(cadence, customDays, userTime.dayOfWeek);
-
-      if (!isDayActive && !force) {
-        summary.skipped.push({ userId: user.id, reason: `Today (${userTime.dayOfWeek}) is not an active cadence day` });
-        continue;
-      }
-
-      const targetTimeStr = cfg.scheduleTime || cfg.generationTime || '07:00';
-      const isWithinWindow = isTimeInWindow(targetTimeStr, userTime);
-
-      if (!isWithinWindow && !force) {
-        summary.skipped.push({
-          userId: user.id,
-          reason: `Not in window (local: ${userTime.hour}:${userTime.minute < 10 ? '0' : ''}${userTime.minute} ${timezone}, target: ${targetTimeStr})`,
-        });
-        continue;
-      }
-
-      const existingDraftToday = await prisma.post.findFirst({
-        where: {
-          userId: user.id,
-          createdAt: { gte: startOfDay },
-        },
-      });
-
-      if (existingDraftToday && !force) {
-        summary.skipped.push({
-          userId: user.id,
-          reason: `Post already drafted today (post ID: ${(existingDraftToday as any).id})`,
-        });
-        continue;
-      }
-
-      // Trigger Autopilot Cycle
-      console.log(`[Autopilot Cron] Triggering cycle for user ${user.email} (${user.id})`);
-      try {
-        const result = await executeMode2AutopilotCycle(user.id);
-        if (result.success) {
-          summary.generationsTriggered.push({
-            userId: user.id,
-            email: user.email,
-            headline: (result as any).headline,
-            score: result.score,
-          });
-        } else {
-          summary.skipped.push({
-            userId: user.id,
-            reason: `Autopilot generation failed: ${result.details}`,
-          });
-        }
-      } catch (genErr: any) {
-        const msg = genErr?.message || String(genErr);
-        summary.skipped.push({ userId: user.id, reason: `Execution exception: ${msg}` });
-      }
     }
 
     // -------------------------------------------------------------

@@ -380,7 +380,7 @@ export async function executeAutopilotDraftPipeline(params: {
       : rawCfg.personalEngine;
 
   const config: AutopilotConfig = params.config || {
-    enabled: engineSpecificCfg?.enabled ?? rawCfg.enabled ?? true,
+    enabled: engineSpecificCfg?.enabled ?? rawCfg.enabled ?? false,
     approvalMode: engineSpecificCfg?.approvalMode || rawCfg.approvalMode || 'HIL',
     cadence: engineSpecificCfg?.cadence || rawCfg.cadence || (targetEngine === 'X' ? 'DAILY' : targetEngine === 'COMPANY' ? 'MON_TO_FRI' : 'MON_WED_FRI'),
     customDays: engineSpecificCfg?.customDays || rawCfg.customDays,
@@ -794,7 +794,7 @@ export async function executeMode2AutopilotCycle(
       : rawCfg.personalEngine;
 
   const config: AutopilotConfig = options?.config || {
-    enabled: engineSpecificCfg?.enabled ?? rawCfg.enabled ?? true,
+    enabled: engineSpecificCfg?.enabled ?? rawCfg.enabled ?? false,
     approvalMode: engineSpecificCfg?.approvalMode || rawCfg.approvalMode || 'HIL',
     cadence: engineSpecificCfg?.cadence || rawCfg.cadence || (targetEngine === 'X' ? 'DAILY' : targetEngine === 'COMPANY' ? 'MON_TO_FRI' : 'MON_WED_FRI'),
     customDays: engineSpecificCfg?.customDays || rawCfg.customDays,
